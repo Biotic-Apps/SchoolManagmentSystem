@@ -17,7 +17,11 @@ export async function attendanceToday(
       ? { sectionId: { in: [...scope.sectionIds] } }
       : scope.sectionFilter();
   const where: Prisma.EnrollmentWhereInput = {
-    AND: [enrollment, { status: 'ACTIVE', branchId }],
+    AND: [
+      enrollment,
+      // Students enrolled after today (future-dated admission) are not due.
+      { status: 'ACTIVE', branchId, startDate: { lte: day } },
+    ],
   };
   const [students, entries] = await Promise.all([
     prisma.enrollment.findMany({ where, select: { studentId: true } }),

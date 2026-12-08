@@ -72,7 +72,10 @@ export class InvoiceLedgerService {
     return `INV-${branch.code}-${month}-${String(seq).padStart(4, '0')}`;
   }
 
-  /** Creates a DRAFT invoice; concessions never exceed the subtotal. */
+  /**
+   * Creates a DRAFT invoice; concessions plus the sibling discount never
+   * exceed the subtotal (total = subtotal − concession − sibling discount).
+   */
   async create(
     tx: Prisma.TransactionClient,
     input: NewInvoice,
@@ -87,6 +90,9 @@ export class InvoiceLedgerService {
     }
     if (concession > subtotal) throw new Error('Concession exceeds subtotal');
     const siblingDiscount = input.siblingDiscountMinor ?? 0n;
+    if (siblingDiscount < 0n || siblingDiscount > subtotal - concession) {
+      throw new Error('Sibling discount exceeds the amount after concessions');
+    }
     const numberingPeriod =
       input.period ?? input.dueDate.toISOString().slice(0, 7);
     return tx.invoice.create({
@@ -132,8 +138,9 @@ export class InvoiceLedgerService {
   }
 
   /**
-   * DRAFT → ISSUED: posts CHARGE (+subtotal), CONCESSION (−concession) and any
-   * late fee to the ledger, then spends advance credit on it.
+   * DRAFT → ISSUED: posts CHARGE (+subtotal), CONCESSION (−concession, and a
+   * separate one for the sibling discount) and any late fee to the ledger,
+   * then spends advance credit on it.
    */
   async issue(
     tx: Prisma.TransactionClient,
@@ -173,6 +180,12 @@ export class InvoiceLedgerService {
         ...base,
         type: 'CONCESSION',
         amountMinor: -invoice.concessionMinor,
+      },
+      {
+        ...base,
+        type: 'CONCESSION',
+        amountMinor: -invoice.siblingDiscountMinor,
+        reason: 'Sibling discount',
       },
       { ...base, type: 'LATE_FEE', amountMinor: invoice.lateFeeMinor },
     ]);

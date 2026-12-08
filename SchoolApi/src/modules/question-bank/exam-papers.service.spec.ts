@@ -91,11 +91,39 @@ describe('ExamPapersService', () => {
       sections: [{ title: 'A', questionIds: ['q1'], marks: 5 }],
     });
     await expect(
-      service.update(Scope.createGlobal(), 'p-1', { totalMarks: 50 }),
+      service.update(user, Scope.createGlobal(), 'p-1', { totalMarks: 50 }),
     ).rejects.toMatchObject({
       message:
         'Sections add up to 5 marks but the total is 50. Make them equal.',
     });
     expect(prisma.generatedPaper.update).not.toHaveBeenCalled();
+  });
+
+  it('lets a branch-scoped principal generate a paper for their school', async () => {
+    const { service, prisma } = setup();
+    const scope = Scope.createLimited({
+      schoolIds: [],
+      branchIds: ['branch-1'],
+      sectionIds: [],
+      memberSchoolIds: ['school-1'],
+      memberBranchIds: ['branch-1'],
+    });
+    await service.generate(user, scope, { ...dto, totalMarks: 2 });
+    expect(prisma.generatedPaper.create).toHaveBeenCalled();
+  });
+
+  it('refuses to generate for a school outside the scope', async () => {
+    const { service, prisma } = setup();
+    const scope = Scope.createLimited({
+      schoolIds: [],
+      branchIds: ['branch-9'],
+      sectionIds: [],
+      memberSchoolIds: ['school-9'],
+      memberBranchIds: ['branch-9'],
+    });
+    await expect(
+      service.generate(user, scope, { ...dto, totalMarks: 2 }),
+    ).rejects.toMatchObject({ message: 'School not in your scope' });
+    expect(prisma.generatedPaper.create).not.toHaveBeenCalled();
   });
 });

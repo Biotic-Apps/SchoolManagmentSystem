@@ -5,6 +5,7 @@ import type { AuthUser } from '../../core/common/types/auth-user';
 import { today } from '../../core/common/week';
 import type { PrismaService } from '../../core/prisma/prisma.service';
 import { Scope } from '../../core/rbac/scope/scope';
+import type { SchoolScheduleService } from '../school-day/school-schedule.service';
 import type { StudentPlacementService } from '../school-day/student-placement.service';
 import { MeetingRequestsService } from './meeting-requests.service';
 import type { MeetingNotifier } from './meeting-notifier';
@@ -65,6 +66,9 @@ function setup() {
   const meetings = { load: jest.fn().mockResolvedValue(requested) };
   const notifier = { send: jest.fn(), others: jest.fn() };
   const audit = { stage: jest.fn() };
+  const schedule = {
+    assertSchedulable: jest.fn().mockResolvedValue(undefined),
+  };
   const service = new MeetingRequestsService(
     prisma as unknown as PrismaService,
     placements as unknown as StudentPlacementService,
@@ -72,8 +76,9 @@ function setup() {
     meetings as unknown as MeetingsService,
     notifier as unknown as MeetingNotifier,
     audit as unknown as AuditService,
+    schedule as unknown as SchoolScheduleService,
   );
-  return { service, prisma, notifier, audit };
+  return { service, prisma, notifier, audit, schedule };
 }
 
 const parent = { id: 'parent', activeRole: 'PARENT' } as AuthUser;
@@ -167,6 +172,24 @@ describe('MeetingRequestsService', () => {
     await expect(
       service.request(parent, guardianScope, { ...dto, date: '2020-01-01' }),
     ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('checks the school calendar and hours for the asked time', async () => {
+    const { service, schedule, prisma } = setup();
+    schedule.assertSchedulable.mockRejectedValueOnce(new Error('closed'));
+    await expect(service.request(parent, guardianScope, dto)).rejects.toThrow(
+      'closed',
+    );
+    expect(schedule.assertSchedulable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        branchId: 'branch',
+        date: tomorrow,
+        startTime: '10:00',
+        endTime: '10:30',
+        hours: 'staff',
+      }),
+    );
+    expect(prisma.meeting.create).not.toHaveBeenCalled();
   });
 
   it('teacher accepts: REQUESTED → SCHEDULED at the final time, parent notified', async () => {

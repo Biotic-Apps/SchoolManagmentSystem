@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from '../../core/common/decorators/public.decorator';
 import { invalid, notFound } from '../../core/common/errors/errors';
 import { toJson } from '../../core/common/prisma-json';
+import { AuthThrottle } from '../../core/throttling/auth-throttle.decorator';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import {
   formatNumber,
@@ -15,9 +16,11 @@ import {
   PublicApplicationInputDto,
   PublicApplicationResultDto,
   PublicApplicationStatusDto,
+  PublicApplicationStatusQueryDto,
   PublicFormConfigDto,
   type PublicSchoolInfoDto,
 } from './dto/public-admission.dto';
+import { guardianPhoneMatches, maskName } from './public-status-lookup';
 
 @ApiTags('public-admissions')
 @Public()
@@ -149,19 +152,41 @@ export class PublicAdmissionsController {
     };
   }
 
-  @Get('status/:applicationNo')
+  /**
+   * Status of one application: school code + application number + a guardian
+   * phone from the application. POST keeps the phone out of URLs and logs;
+   * the strict per-IP auth throttle slows guessing. Any mismatch is the same
+   * 404, and the child's name comes back masked.
+   */
+  @Post('schools/:schoolCode/status')
+  @HttpCode(200)
+  @AuthThrottle()
   async status(
-    @Param('applicationNo') applicationNo: string,
+    @Param('schoolCode') schoolCode: string,
+    @Body() dto: PublicApplicationStatusQueryDto,
   ): Promise<PublicApplicationStatusDto> {
-    const row = await this.prisma.admissionApplication.findFirst({
-      where: { applicationNo },
-      include: { schoolClass: { select: { name: true } } },
+    const school = await this.prisma.school.findUnique({
+      where: { code: schoolCode, status: 'ACTIVE' },
+      select: { id: true },
     });
+    if (!school) throw notFound('Application');
+    // Numbers are per branch, so one school may hold the same number twice.
+    const rows = await this.prisma.admissionApplication.findMany({
+      where: {
+        schoolId: school.id,
+        applicationNo: dto.applicationNo.trim().toUpperCase(),
+      },
+      include: { schoolClass: { select: { name: true } } },
+      take: 20,
+    });
+    const row = rows.find((r) =>
+      guardianPhoneMatches(r.guardians, dto.guardianPhone),
+    );
     if (!row) throw notFound('Application');
 
     return {
       applicationNo: row.applicationNo,
-      childName: row.childName,
+      childName: maskName(row.childName),
       className: row.schoolClass.name,
       status: row.status,
       createdAt: row.createdAt.toISOString(),

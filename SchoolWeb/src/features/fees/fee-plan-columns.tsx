@@ -5,20 +5,22 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { EMPTY_VALUE, formatNumber } from "@/lib/format";
 import { NUMERIC_COLUMN } from "@/lib/table";
-import { canApprovePlan, monthlyTotalMinor } from "./structure-options";
+import { canApprovePlan, isOwnPlanEdit, monthlyTotalMinor } from "./structure-options";
 import type { FeePlan } from "./types";
 
 interface FeePlanHandlers {
   className: (plan: FeePlan) => string;
   canEdit: boolean;
   canApprove: boolean;
+  /** Signed-in user: the plan's creator / last editor sees a hint instead of Approve. */
+  currentUserId: string | null;
   approvingId?: string;
   onEdit: (plan: FeePlan) => void;
   onApprove: (plan: FeePlan) => void;
 }
 
 export function feePlanColumns(handlers: FeePlanHandlers): DataTableColumn<FeePlan>[] {
-  const { className, canEdit, canApprove, approvingId, onEdit, onApprove } = handlers;
+  const { className, canEdit, canApprove, currentUserId, approvingId, onEdit, onApprove } = handlers;
   return [
     { id: "class", header: "Class", className: "whitespace-nowrap font-medium", cell: (row) => className(row) || EMPTY_VALUE },
     { id: "name", header: "Plan", className: "min-w-40", cell: (row) => row.name },
@@ -56,7 +58,12 @@ export function feePlanColumns(handlers: FeePlanHandlers): DataTableColumn<FeePl
               Edit
             </Button>
           )}
-          {canApprove && canApprovePlan(row) && (
+          {canApprove && canApprovePlan(row) && isOwnPlanEdit(row, currentUserId) && (
+            <span className="text-caption text-fg-muted" title="Four-eyes rule: the creator or last editor cannot approve">
+              Needs another approver
+            </span>
+          )}
+          {canApprove && canApprovePlan(row) && !isOwnPlanEdit(row, currentUserId) && (
             <Button
               size="sm"
               loading={approvingId === row.id}

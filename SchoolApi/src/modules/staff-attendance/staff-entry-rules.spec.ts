@@ -1,5 +1,6 @@
 import { parseDate } from '../../core/common/dates';
 import {
+  assertPayrollOpen,
   assertStaffEntries,
   capAtToday,
   type StaffRef,
@@ -25,20 +26,85 @@ describe('assertStaffEntries', () => {
         ],
         staff,
         day,
-        'co',
+        { staffId: 'co', stored: null },
       ),
     ).not.toThrow();
   });
 
   it('blocks marking your own row (self-approval of payroll input)', () => {
     expect(() =>
+      assertStaffEntries([{ staffId: 'co', status: 'PRESENT' }], staff, day, {
+        staffId: 'co',
+        stored: null,
+      }),
+    ).toThrow('your own attendance');
+  });
+
+  it('skips the actor own row when it is unchanged and saves the rest (C8 side effect)', () => {
+    const stored = {
+      status: 'PRESENT',
+      checkIn: '07:30',
+      checkOut: null,
+      remark: null,
+    };
+    const saved = assertStaffEntries(
+      [
+        { staffId: 'co', status: 'PRESENT', checkIn: '07:30' },
+        { staffId: 't1', status: 'LATE', checkIn: '08:10' },
+      ],
+      staff,
+      day,
+      { staffId: 'co', stored },
+    );
+    expect(saved.map((e) => e.staffId)).toEqual(['t1']);
+  });
+
+  it('still refuses changing the actor own marked row', () => {
+    expect(() =>
       assertStaffEntries(
-        [{ staffId: 'co', status: 'PRESENT' }],
+        [
+          { staffId: 'co', status: 'ABSENT' },
+          { staffId: 't1', status: 'PRESENT' },
+        ],
         staff,
         day,
-        'co',
+        {
+          staffId: 'co',
+          stored: {
+            status: 'PRESENT',
+            checkIn: null,
+            checkOut: null,
+            remark: null,
+          },
+        },
       ),
     ).toThrow('your own attendance');
+    expect(() =>
+      assertStaffEntries(
+        [{ staffId: 'co', status: 'PRESENT', checkIn: '07:00' }],
+        staff,
+        day,
+        {
+          staffId: 'co',
+          stored: {
+            status: 'PRESENT',
+            checkIn: '07:30',
+            checkOut: null,
+            remark: null,
+          },
+        },
+      ),
+    ).toThrow('your own attendance');
+  });
+
+  it('returns every entry when the actor has no staff row', () => {
+    const saved = assertStaffEntries(
+      [{ staffId: 't1', status: 'PRESENT' }],
+      staff,
+      day,
+      null,
+    );
+    expect(saved).toHaveLength(1);
   });
 
   it('rejects check-out before check-in and times on an absent day', () => {
@@ -94,5 +160,29 @@ describe('capAtToday', () => {
     expect(capAtToday(parseDate('2026-11-20'), today)).toEqual(
       parseDate('2026-11-20'),
     );
+  });
+});
+
+describe('assertPayrollOpen', () => {
+  const day = parseDate('2026-11-16');
+
+  it('allows days with no payroll run or a run still being worked on', () => {
+    expect(() => assertPayrollOpen(day, null)).not.toThrow();
+    for (const status of ['DRAFT', 'CALCULATED', 'REVIEWED']) {
+      expect(() => assertPayrollOpen(day, { status })).not.toThrow();
+    }
+  });
+
+  it('locks a month whose payroll is approved, paid or closed (423)', () => {
+    for (const status of ['APPROVED', 'PARTIALLY_PAID', 'PAID', 'CLOSED']) {
+      expect(() => assertPayrollOpen(day, { status })).toThrow(
+        /Payroll for 2026-11 is .*can no longer be changed/,
+      );
+    }
+    try {
+      assertPayrollOpen(day, { status: 'CLOSED' });
+    } catch (e) {
+      expect(e).toMatchObject({ status: 423 });
+    }
   });
 });

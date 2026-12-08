@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { AsyncTask, ReportFormat } from '../../generated/prisma/client';
+import { AppError } from '../../core/common/errors/app-error';
 import { toJson } from '../../core/common/prisma-json';
 import { JobDispatcher } from '../../core/jobs/job-dispatcher';
 import type { QueueName } from '../../core/jobs/queues';
@@ -31,6 +32,15 @@ export interface TaskOutcome {
 }
 
 export type TaskJobData<T> = T & { taskId: string };
+
+/** Shown for unexpected failures; the raw error (SQL, config keys) is only logged. */
+export const TASK_FAILED_MESSAGE =
+  'This task could not be completed. Please try again, and contact support if it keeps failing.';
+
+/** User-facing text for a failed task: domain errors keep their message. */
+export function taskErrorMessage(error: unknown): string {
+  return error instanceof AppError ? error.message : TASK_FAILED_MESSAGE;
+}
 
 /**
  * Background work the caller can poll at `GET /jobs/:id` (also
@@ -95,7 +105,9 @@ export class AsyncTaskService {
 
   /**
    * Runs `work` with RUNNING/COMPLETED/FAILED bookkeeping. Without a taskId
-   * (scheduled runs) the work just runs. Errors are recorded and rethrown.
+   * (scheduled runs) the work just runs. Errors are logged, recorded (only
+   * AppError text is stored verbatim; anything else gets a generic message)
+   * and rethrown.
    */
   async track(
     taskId: string | undefined,
@@ -132,7 +144,11 @@ export class AsyncTaskService {
         });
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Task ${taskId ?? '(untracked)'} failed`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      const message = taskErrorMessage(error);
       if (taskId) {
         await this.prisma.asyncTask
           .update({

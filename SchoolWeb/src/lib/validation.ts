@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toIsoDate } from "./dates";
 
 // Shared field rules that mirror the API contract (docs/api/phase1-contract.md).
 
@@ -30,6 +31,11 @@ export const passwordRule = z
 export const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24-hour)");
 
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
+
+/** A date that is not after today (dates of birth). Compared as YYYY-MM-DD in local time. */
+export const pastIsoDate = isoDate.refine((value) => value <= toIsoDate(new Date()), {
+  message: "Date cannot be in the future",
+});
 
 export const optionalIsoDate = z.string().refine((value) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value), {
   message: "Pick a date",

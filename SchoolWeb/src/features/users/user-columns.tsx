@@ -39,9 +39,9 @@ export function userColumns(handlers: UserRowHandlers): DataTableColumn<UserSumm
       header: "Roles",
       cell: (row) => (
         <span className="flex flex-wrap gap-1">
-          {row.roles.map((role) => (
+          {row.roles.map((role, index) => (
             <Badge key={role} tone="primary">
-              {roleLabel(role)}
+              {roleLabel(role, row.roleNames?.[index])}
             </Badge>
           ))}
         </span>

@@ -1,6 +1,7 @@
 import { parseDate } from '../../core/common/dates';
 import type { PrismaService } from '../../core/prisma/prisma.service';
 import { refundsPaidWhere } from '../payments/refunds/refunds-paid';
+import { withheldBetween } from './withheld-deductions';
 
 /**
  * Profit & loss on one basis, CASH: money that came in or went out between
@@ -9,8 +10,10 @@ import { refundsPaidWhere } from '../payments/refunds/refunds-paid';
  * - Other income: income received.
  * - Expenses: vendor bill / expense payments made (not bills raised).
  * - Payroll: salaries paid (payroll payments) + the deductions withheld from
- *   salaries (income tax, EOBI, other) of runs approved for the months in the
- *   range — withheld money is still a staff cost even though staff did not get it.
+ *   salaries (income tax, EOBI, other) whose salary was settled in the range
+ *   (last payment date; approval day for a zero-net line). Only what the pay
+ *   could cover counts; the rest carries to next month and counts there.
+ *   Withheld money is still a staff cost even though staff did not get it.
  */
 export const PROFIT_LOSS_BASIS = 'CASH' as const;
 
@@ -127,6 +130,8 @@ export async function loadProfitLoss(
   to: string,
 ): Promise<ProfitLossFigures> {
   const range = { gte: parseDate(from), lte: parseDate(to) };
+  // Approval instants are UTC; a day earlier covers the school time zone.
+  const approvedSince = new Date(parseDate(from).getTime() - 86_400_000);
   const [fees, refunds, incomeGroups, expensePayments, salaries, withheld] =
     await Promise.all([
       prisma.payment.aggregate({
@@ -153,15 +158,27 @@ export async function loadProfitLoss(
         where: { paidOn: range, run: { branchId } },
         _sum: { amountMinor: true },
       }),
-      prisma.payrollLine.aggregate({
+      prisma.payrollLine.findMany({
         where: {
-          run: {
-            branchId,
-            month: { gte: from.slice(0, 7), lte: to.slice(0, 7) },
-            status: { in: [...PAYROLL_APPROVED] },
-          },
+          status: 'PAID',
+          run: { branchId, status: { in: [...PAYROLL_APPROVED] } },
+          OR: [
+            { payments: { some: { paidOn: { gte: range.gte } } } },
+            { netMinor: 0n, run: { approvedAt: { gte: approvedSince } } },
+          ],
         },
-        _sum: { deductionsMinor: true },
+        select: {
+          status: true,
+          netMinor: true,
+          basicMinor: true,
+          allowancesMinor: true,
+          overtimeMinor: true,
+          leaveDeductionMinor: true,
+          deductionsMinor: true,
+          detail: true,
+          payments: { select: { paidOn: true } },
+          run: { select: { approvedAt: true } },
+        },
       }),
     ]);
   const expenseCategoryIds = [
@@ -197,6 +214,6 @@ export async function loadProfitLoss(
       'Expense',
     ),
     salariesPaidMinor: salaries._sum.amountMinor ?? 0n,
-    withheldMinor: withheld._sum.deductionsMinor ?? 0n,
+    withheldMinor: withheldBetween(withheld, from, to),
   });
 }

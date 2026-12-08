@@ -36,6 +36,8 @@ export interface ImportDetail {
   totals: ImportTotals;
   errors: ImportRowError[];
   preview: ImportPreviewRow[];
+  /** Column order of the preview (template order; absent on older imports). */
+  previewColumns?: string[];
   reconciliation?: ImportReconciliation | null;
   error?: string | null;
 }

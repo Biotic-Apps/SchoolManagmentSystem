@@ -9,6 +9,8 @@ export interface UserSummary {
   phone: string | null;
   status: UserStatus;
   roles: string[];
+  /** Names in the same order as `roles` (absent on older APIs). */
+  roleNames?: string[];
   branchNames: string[];
   lastLoginAt: string | null;
   /** Phase 5: set while the account is locked after failed sign-ins (absent on older APIs). */

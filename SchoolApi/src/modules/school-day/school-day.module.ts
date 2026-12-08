@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { BranchesModule } from '../branches/branches.module';
 import { BranchDailyJob } from './branch-daily-job';
 import { SchoolPeopleService } from './school-people.service';
+import { SchoolScheduleService } from './school-schedule.service';
 import { StudentPlacementService } from './student-placement.service';
 import { WorkingDayService } from './working-day.service';
 
@@ -14,6 +15,7 @@ import { WorkingDayService } from './working-day.service';
     BranchDailyJob,
     SchoolPeopleService,
     StudentPlacementService,
+    SchoolScheduleService,
   ],
   exports: [
     BranchesModule,
@@ -21,6 +23,7 @@ import { WorkingDayService } from './working-day.service';
     BranchDailyJob,
     SchoolPeopleService,
     StudentPlacementService,
+    SchoolScheduleService,
   ],
 })
 export class SchoolDayModule {}

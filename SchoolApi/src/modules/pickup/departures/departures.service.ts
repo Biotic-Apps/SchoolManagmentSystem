@@ -11,6 +11,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { localDateTime, localTime } from '../../school-day/clock';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { SchoolScheduleService } from '../../school-day/school-schedule.service';
 import {
   StudentPlacementService,
   type StudentPlacement,
@@ -26,6 +27,8 @@ import { studentScopeWhere } from './departure-scope';
 import { authorizePickup, type Picker } from './pickup-authorization';
 
 const DAY_MS = 86_400_000;
+/** A forgotten gate entry may be recorded up to a week later. */
+export const DEPARTURE_BACKDATE_DAYS = 7;
 
 interface ResolvedPicker {
   picker: Picker;
@@ -41,6 +44,7 @@ export class DeparturesService {
     private readonly people: SchoolPeopleService,
     private readonly notifications: NotificationService,
     private readonly audit: AuditService,
+    private readonly schedule: SchoolScheduleService,
   ) {}
 
   async record(
@@ -64,6 +68,14 @@ export class DeparturesService {
     }
     const at = dto.at ? new Date(dto.at) : new Date();
     assertNotFuture(at, 'Departure time');
+    await this.schedule.assertRecentPast({
+      studentId: dto.studentId,
+      branchId: placement.branchId,
+      at,
+      label: 'Departure',
+      maxDaysBack: DEPARTURE_BACKDATE_DAYS,
+      workingDay: true,
+    });
     if (dto.earlyLeaveId) await this.assertApprovedLeave(dto, at);
 
     const row = await this.prisma.$transaction(async (tx) => {

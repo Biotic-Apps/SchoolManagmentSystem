@@ -16,6 +16,7 @@ import {
   IsDateOnly,
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
+import { Trim } from '../../../core/common/validation/trim';
 
 export class EntryInputDto {
   @IsUUID()
@@ -88,6 +89,7 @@ export class CorrectionInputDto {
   @IsIn(Object.values(AttendanceStatus))
   newStatus!: AttendanceStatus;
 
+  @Trim()
   @IsString()
   @MinLength(3)
   @MaxLength(500)

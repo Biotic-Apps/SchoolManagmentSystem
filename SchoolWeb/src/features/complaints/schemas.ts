@@ -7,6 +7,7 @@ export const complaintSchema = z.object({
   subject: requiredText("a subject", 150),
   description: requiredText("the details", 4000),
   studentId: z.string(),
+  againstUserId: z.string(),
   anonymous: z.boolean(),
   attachmentFileIds: z.array(z.string()),
 });
@@ -17,6 +18,7 @@ export const complaintDefaults = (studentId?: string | null): ComplaintFormValue
   subject: "",
   description: "",
   studentId: studentId ?? "",
+  againstUserId: "",
   anonymous: false,
   attachmentFileIds: [],
 });
@@ -27,6 +29,7 @@ export function toComplaintInput(values: ComplaintFormValues): ComplaintInput {
     subject: values.subject.trim(),
     description: values.description.trim(),
     studentId: blankToUndefined(values.studentId),
+    againstUserId: blankToUndefined(values.againstUserId),
     anonymous: values.anonymous || undefined,
     attachmentFileIds: values.attachmentFileIds.length ? values.attachmentFileIds : undefined,
   };

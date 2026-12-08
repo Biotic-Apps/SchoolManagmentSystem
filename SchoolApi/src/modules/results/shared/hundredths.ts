@@ -33,8 +33,12 @@ export const decimalToNumber = (
     ? null
     : hundredthsToNumber(toHundredths(value));
 
-/** Integer division rounded half up (non-negative inputs). */
-export function divRound(numerator: number, denominator: number): number {
+/**
+ * Integer division truncated toward zero (non-negative inputs). Percents use
+ * this so the stored/displayed value, the grade band and pass/fail never
+ * claim more than the student scored (79.995 % → 79.99 %, grade of 79).
+ */
+export function divTrunc(numerator: number, denominator: number): number {
   if (denominator <= 0) throw new Error('denominator must be positive');
-  return Math.floor((numerator * 2 + denominator) / (denominator * 2));
+  return (numerator - (numerator % denominator)) / denominator;
 }

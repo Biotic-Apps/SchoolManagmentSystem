@@ -51,7 +51,7 @@ export function useBillOrder(orderId: string) {
   return useApiMutation({
     mutationFn: () => http.post<unknown>(`/purchase-orders/${orderId}/bill`),
     invalidate: [inventoryKeys.all, ["expenses"]],
-    success: "Vendor bill created. Find it under Expenses & Vendors to submit and pay it.",
+    success: "Vendor bill created and sent for approval. Find it under Expenses & Vendors, where it is approved and paid.",
     // The confirm dialog shows the error.
     toastError: false,
   });

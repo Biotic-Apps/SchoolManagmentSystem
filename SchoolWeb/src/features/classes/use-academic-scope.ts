@@ -34,7 +34,8 @@ export function useAcademicScope(initial: { branchId?: string | null; sessionId?
     classId,
     setClassId,
     isLoading: picker.isLoading || sessions.isLoading,
-    error: picker.error,
+    // A 403 on sessions must surface, not read as "no session yet".
+    error: picker.error ?? sessions.error,
   };
 }
 

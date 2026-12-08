@@ -1,12 +1,19 @@
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import type { Exam, MarkSheet } from "../../types";
 
+/** "please recheck" → "please recheck."; keeps the comment's own ending punctuation. */
+const withFullStop = (comment: string) => {
+  const text = comment.trim();
+  return /[.!?…]$/.test(text) ? text : `${text}.`;
+};
+
 /** Reviewer's return comment, or why the sheet is read-only. */
 export function MarkSheetBanner({ exam, sheet, editable }: { exam: Exam; sheet: MarkSheet; editable: boolean }) {
   if (sheet.status === "RETURNED") {
     return (
       <InlineNotice tone="warning">
-        Returned for correction{sheet.comment ? `: ${sheet.comment}` : "."} Fix the marks and submit again.
+        <span className="block">Returned for correction{sheet.comment ? `: ${withFullStop(sheet.comment)}` : "."}</span>
+        <span className="block">Fix the marks and submit again.</span>
       </InlineNotice>
     );
   }

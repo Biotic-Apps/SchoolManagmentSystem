@@ -108,6 +108,25 @@ export class UsersRepository {
     });
   }
 
+  /** Which of email / phone another account already uses (unique columns). */
+  async contactsInUse(
+    contact: { email?: string; phone?: string },
+    exceptUserId?: string,
+  ): Promise<{ email: boolean; phone: boolean }> {
+    const or: Prisma.UserWhereInput[] = [];
+    if (contact.email) or.push({ email: contact.email });
+    if (contact.phone) or.push({ phone: contact.phone });
+    if (or.length === 0) return { email: false, phone: false };
+    const rows = await this.prisma.user.findMany({
+      where: { OR: or, ...(exceptUserId && { NOT: { id: exceptUserId } }) },
+      select: { email: true, phone: true },
+    });
+    return {
+      email: !!contact.email && rows.some((r) => r.email === contact.email),
+      phone: !!contact.phone && rows.some((r) => r.phone === contact.phone),
+    };
+  }
+
   findById(id: string) {
     return this.prisma.user.findUnique({
       where: { id },

@@ -16,7 +16,11 @@ import type {
   SaveStaffAttendanceDto,
   StaffAttendanceDayDto,
 } from './dto/staff-attendance.dto';
-import { assertStaffEntries, capAtToday } from './staff-entry-rules';
+import {
+  assertPayrollOpen,
+  assertStaffEntries,
+  capAtToday,
+} from './staff-entry-rules';
 
 /** Staff register per branch day, marked by office/principal (flows §7.2). */
 @Injectable()
@@ -30,12 +34,14 @@ export class StaffAttendanceService {
   ) {}
 
   async day(
+    user: AuthUser,
     scope: Scope,
     branchId: string,
     date?: string,
   ): Promise<StaffAttendanceDayDto> {
     await this.managedBranch(scope, branchId);
     const day = date ? parseDate(date) : today();
+    const actor = await this.people.staffOfUser(user.id);
     const staff = await this.prisma.staff.findMany({
       where: { branchId, status: { in: ['ACTIVE', 'ON_LEAVE'] } },
       orderBy: { name: 'asc' },
@@ -55,6 +61,7 @@ export class StaffAttendanceService {
           checkIn: row?.checkIn ?? null,
           checkOut: row?.checkOut ?? null,
           remark: row?.remark ?? null,
+          self: s.id === actor?.id,
         };
       }),
     };
@@ -69,20 +76,36 @@ export class StaffAttendanceService {
     const date = parseDate(dto.date);
     if (date > today()) throw invalid('Attendance cannot be marked ahead');
     await this.workingDays.assertWorkingDay(branch.id, date);
+    const payrollRun = await this.prisma.payrollRun.findUnique({
+      where: {
+        branchId_month: {
+          branchId: branch.id,
+          month: formatDate(date).slice(0, 7),
+        },
+      },
+      select: { status: true },
+    });
+    assertPayrollOpen(date, payrollRun);
     const ids = dto.entries.map((e) => e.staffId);
     const known = await this.prisma.staff.findMany({
       where: { id: { in: ids }, branchId: branch.id },
       select: { id: true, name: true, joinDate: true },
     });
     const actor = await this.people.staffOfUser(user.id);
-    assertStaffEntries(
+    const ownStored = actor
+      ? await this.prisma.staffAttendance.findUnique({
+          where: { staffId_date: { staffId: actor.id, date } },
+          select: { status: true, checkIn: true, checkOut: true, remark: true },
+        })
+      : null;
+    const entries = assertStaffEntries(
       dto.entries,
       new Map(known.map((s) => [s.id, s])),
       date,
-      actor?.id ?? null,
+      actor ? { staffId: actor.id, stored: ownStored } : null,
     );
     await this.prisma.$transaction(
-      dto.entries.map((e) => {
+      entries.map((e) => {
         const values = {
           status: e.status,
           checkIn: e.checkIn ?? null,
@@ -109,9 +132,9 @@ export class StaffAttendanceService {
       entityId: branch.id,
       schoolId: branch.schoolId,
       branchId: branch.id,
-      after: { date: dto.date, entries: dto.entries },
+      after: { date: dto.date, entries },
     });
-    return this.day(scope, branch.id, dto.date);
+    return this.day(user, scope, branch.id, dto.date);
   }
 
   async mine(

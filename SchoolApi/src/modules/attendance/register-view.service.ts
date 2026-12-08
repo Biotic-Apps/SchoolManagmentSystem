@@ -16,7 +16,7 @@ export class RegisterViewService {
   async build(section: Section, date: Date): Promise<RegisterDto> {
     const [register, roster] = await Promise.all([
       this.repository.find(section.id, date),
-      this.repository.roster(section.id),
+      this.repository.roster(section.id, date),
     ]);
     const leave = await this.repository.onLeave(
       roster.map((s) => s.studentId),

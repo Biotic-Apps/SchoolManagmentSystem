@@ -5,8 +5,8 @@ import { FilterBar } from "@/components/shared/FilterBar";
 import { FilterSelect } from "@/components/shared/FilterSelect";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
-import { EMPTY_VALUE, formatDateTime, humanize } from "@/lib/format";
-import { toTimelineEntry } from "../entry";
+import { EMPTY_VALUE, formatDateTime } from "@/lib/format";
+import { auditRecordLabel, toTimelineEntry } from "../entry";
 import type { AuditLog } from "../types";
 import { AUDIT_AREA_OPTIONS, useAuditListPage } from "../use-audit-list";
 
@@ -25,7 +25,19 @@ const COLUMNS: DataTableColumn<AuditLog>[] = [
       </div>
     ),
   },
-  { id: "entity", header: "Record", cell: (log) => humanize(log.entityType) },
+  {
+    id: "entity",
+    header: "Record",
+    cell: (log) => {
+      const record = auditRecordLabel(log);
+      return (
+        <div className="flex flex-col gap-0.5">
+          <span>{record.name ?? record.type}</span>
+          {record.name && <span className="text-caption text-fg-muted">{record.type}</span>}
+        </div>
+      );
+    },
+  },
   { id: "ip", header: "IP address", cell: (log) => log.ip || EMPTY_VALUE, className: "whitespace-nowrap font-mono text-caption" },
 ];
 

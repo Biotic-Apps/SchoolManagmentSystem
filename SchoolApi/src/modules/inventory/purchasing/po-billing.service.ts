@@ -82,16 +82,16 @@ export class PoBillingService {
     return this.expenses.viewById(expenseId);
   }
 
-  private async category(tx: Prisma.TransactionClient, schoolId: string) {
-    const category =
-      (await tx.expenseCategory.findFirst({
-        where: { schoolId, code: BILL_CATEGORY, status: 'ACTIVE' },
-      })) ??
-      (await tx.expenseCategory.findFirst({
-        where: { schoolId, status: 'ACTIVE' },
-        orderBy: { code: 'asc' },
-      }));
-    if (!category) throw conflict('No expense category configured');
-    return category;
+  /**
+   * Purchase-order bills always go to the school's SUPPLIES category (one of
+   * the documented default categories), created on first use rather than
+   * falling back to an unrelated category such as Repairs.
+   */
+  private category(tx: Prisma.TransactionClient, schoolId: string) {
+    return tx.expenseCategory.upsert({
+      where: { schoolId_code: { schoolId, code: BILL_CATEGORY } },
+      update: {},
+      create: { schoolId, code: BILL_CATEGORY, name: 'Supplies' },
+    });
   }
 }

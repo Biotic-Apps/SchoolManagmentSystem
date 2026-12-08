@@ -12,6 +12,7 @@ import { today } from '../../../core/common/week';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { SchoolScheduleService } from '../../school-day/school-schedule.service';
 import type {
   CreateSlotsDto,
   MeetingSlotDto,
@@ -28,6 +29,7 @@ export class SlotsService {
     private readonly prisma: PrismaService,
     private readonly people: SchoolPeopleService,
     private readonly audit: AuditService,
+    private readonly schedule: SchoolScheduleService,
   ) {}
 
   async list(scope: Scope, query: SlotQueryDto): Promise<MeetingSlotDto[]> {
@@ -65,6 +67,16 @@ export class SlotsService {
     const days = inputs.map((s) =>
       assertMeetingTimes(s.date, s.startTime, s.endTime),
     );
+    for (const s of inputs) {
+      await this.schedule.assertSchedulable({
+        branchId: staff.branchId,
+        date: s.date,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        hours: 'staff',
+        label: 'Slot',
+      });
+    }
     inputs.forEach((a, i) => {
       const clash = inputs.findIndex(
         (b, j) => j < i && a.date === b.date && overlaps(a, b),

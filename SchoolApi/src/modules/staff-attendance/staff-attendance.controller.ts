@@ -25,10 +25,11 @@ export class StaffAttendanceController {
   @RequirePermission('attendance.view')
   @ApiData(StaffAttendanceDayDto)
   day(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Query() query: StaffAttendanceQueryDto,
   ): Promise<StaffAttendanceDayDto> {
-    return this.attendance.day(scope, query.branchId, query.date);
+    return this.attendance.day(user, scope, query.branchId, query.date);
   }
 
   @Put()

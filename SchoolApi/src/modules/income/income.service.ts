@@ -8,6 +8,7 @@ import {
   toPageResult,
   toSkipTake,
 } from '../../core/common/pagination/paginate';
+import { assertNotFutureDay } from '../../core/common/time-checks';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { UrlSigner } from '../../core/files/url-signer';
 import { PrismaService } from '../../core/prisma/prisma.service';
@@ -81,6 +82,7 @@ export class IncomeService {
     scope: Scope,
     dto: CreateIncomeDto,
   ): Promise<IncomeDto> {
+    assertNotFutureDay(dto.receivedOn, 'receivedOn');
     const branch = await this.access.manage(scope, dto.branchId);
     const row = await this.prisma.income.create({
       data: {
@@ -115,6 +117,7 @@ export class IncomeService {
     id: string,
     dto: UpdateIncomeDto,
   ): Promise<IncomeDto> {
+    if (dto.receivedOn) assertNotFutureDay(dto.receivedOn, 'receivedOn');
     const before = await this.findManaged(scope, id);
     await this.prisma.income.update({
       where: { id },

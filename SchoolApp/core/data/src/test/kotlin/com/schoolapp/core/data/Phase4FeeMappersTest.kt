@@ -223,7 +223,7 @@ class Phase4FeeMappersTest {
         val fraction = FinanceDashboardDto(billedMinor = 1_000, collectedMinor = 800, collectionRate = 0.8, todayCollectedMinor = 50).toModel()
         assertEquals(80.0, fraction.collectionRate, 0.001)
         assertEquals(50L, fraction.todayCollectedMinor)
-        val percent = FinanceDashboardDto(billedMinor = 1_000, collectedMinor = 800, collectionRate = 80.0).toModel()
-        assertEquals(80.0, percent.collectionRate, 0.001)
+        val over = FinanceDashboardDto(billedMinor = 1_000, collectedMinor = 1_600, collectionRate = 1.6).toModel()
+        assertEquals(160.0, over.collectionRate, 0.001)
     }
 }

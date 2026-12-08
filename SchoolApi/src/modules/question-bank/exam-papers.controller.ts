@@ -71,11 +71,12 @@ export class ExamPapersController {
   @RequirePermission('questions.add')
   @ApiData(ExamPaperDto)
   update(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateExamPaperDto,
   ): Promise<ExamPaperDto> {
-    return this.examPapers.update(scope, id, body);
+    return this.examPapers.update(user, scope, id, body);
   }
 
   @Get(':id/pdf')

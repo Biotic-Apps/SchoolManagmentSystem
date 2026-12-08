@@ -42,10 +42,16 @@ export class StudentAttendanceService {
 
     // Future days are not "unmarked" yet: list working days up to today only.
     const until = to > today() ? today() : to;
+    // Nor are days before the student joined the school.
+    const { admissionDate } = await this.prisma.student.findUniqueOrThrow({
+      where: { id: studentId },
+      select: { admissionDate: true },
+    });
+    const first = admissionDate > from ? admissionDate : from;
     const [days, entries] = await Promise.all([
-      until < from
+      until < first
         ? Promise.resolve([])
-        : this.workingDays.between(student.branchId, from, until),
+        : this.workingDays.between(student.branchId, first, until),
       this.prisma.attendanceEntry.findMany({
         where: {
           studentId,

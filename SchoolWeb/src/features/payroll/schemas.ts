@@ -74,7 +74,8 @@ export const adjustmentSchema = z.object({
   month,
   kind: z.string().min(1, "Choose a kind"),
   amount: moneyText("the amount"),
-  reason: requiredText("a reason", 500),
+  // The API needs at least 3 characters.
+  reason: requiredText("a reason", 500).refine((value) => value.length >= 3, "Write a reason of at least 3 characters"),
 });
 export type AdjustmentValues = z.infer<typeof adjustmentSchema>;
 

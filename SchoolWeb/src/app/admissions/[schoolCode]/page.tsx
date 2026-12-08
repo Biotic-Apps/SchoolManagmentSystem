@@ -111,6 +111,7 @@ export default function PublicAdmissionPage() {
 
   // Status checker
   const [statusQuery, setStatusQuery] = useState("");
+  const [statusPhone, setStatusPhone] = useState("");
   const [statusLoading, setStatusLoading] = useState(false);
   const [statusError, setStatusError] = useState("");
   const [statusResult, setStatusResult] = useState<ApplicationStatus | null>(null);
@@ -177,10 +178,15 @@ export default function PublicAdmissionPage() {
     setStatusResult(null);
     setStatusLoading(true);
     try {
-      const res = await checkStatus(statusQuery.trim());
+      const res = await checkStatus(schoolCode, statusQuery.trim(), statusPhone.trim());
       setStatusResult(res);
     } catch (err: unknown) {
-      setStatusError(err instanceof Error ? err.message : "Could not find application");
+      // Wrong number or phone answer the same way on purpose.
+      setStatusError(
+        err instanceof Error && !/not found/i.test(err.message)
+          ? err.message
+          : "No application matches this number and phone. Check both and try again.",
+      );
     } finally {
       setStatusLoading(false);
     }
@@ -252,6 +258,7 @@ export default function PublicAdmissionPage() {
               setResult(null);
               setTab("status");
               setStatusQuery(result.applicationNo);
+              setStatusPhone(guardianPhone);
             }}
           >
             Check Status
@@ -317,6 +324,17 @@ export default function PublicAdmissionPage() {
                 placeholder="e.g. APP-2026-0001"
                 value={statusQuery}
                 onChange={(e) => setStatusQuery(e.target.value)}
+                required
+              />
+            </Field>
+            <Field label="Guardian Phone" required>
+              <Input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="The phone number given on the application"
+                value={statusPhone}
+                onChange={(e) => setStatusPhone(e.target.value)}
                 required
               />
             </Field>
@@ -453,6 +471,7 @@ export default function PublicAdmissionPage() {
                 <Input
                   type="date"
                   value={dob}
+                  max={new Date().toISOString().slice(0, 10)}
                   onChange={(e) => setDob(e.target.value)}
                   required
                 />

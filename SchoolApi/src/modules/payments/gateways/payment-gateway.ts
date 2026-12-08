@@ -1,5 +1,9 @@
 import type { Invoice, Payment } from '../../../generated/prisma/client';
 
+/** Shown when the selected gateway has no credentials on the server (the key is only logged). */
+export const GATEWAY_UNAVAILABLE =
+  'Online payment is not available right now. Please pay at the school office or upload a payment proof.';
+
 export interface GatewayCallbackRequest {
   headers: Record<string, string | string[] | undefined>;
   body: unknown;

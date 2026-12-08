@@ -60,7 +60,7 @@ export const feePlanDefaults = (plan: FeePlan | null): FeePlanFormValues => ({
   name: plan?.name ?? "",
   items: plan?.items.length
     ? plan.items.map((item) => ({
-        feeHeadId: item.feeHeadId,
+        feeHeadId: item.feeHead?.id ?? "",
         amount: toMoneyText(item.amountMinor),
         frequency: item.frequency,
         dueDay: String(item.dueDay),

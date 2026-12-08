@@ -26,13 +26,18 @@ export function toUserSummary(row: UserRow): UserSummaryDto {
   const branchNames = row.roleAssignments
     .map((a) => a.branch?.name)
     .filter((n): n is string => !!n);
+  const roles = sortRoleKeys(row.roleAssignments.map((a) => a.role.key));
+  const nameOf = new Map(
+    row.roleAssignments.map((a) => [a.role.key, a.role.name]),
+  );
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     phone: row.phone,
     status: row.status,
-    roles: sortRoleKeys(row.roleAssignments.map((a) => a.role.key)),
+    roles,
+    roleNames: roles.map((key) => nameOf.get(key) ?? key),
     branchNames: [...new Set(branchNames)].sort(),
     lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
     lockedUntil:

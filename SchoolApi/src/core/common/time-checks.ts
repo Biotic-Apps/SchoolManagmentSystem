@@ -31,3 +31,14 @@ export function assertNotPastDay(
 export function onSchoolDay(day: Date, at: Date): boolean {
   return formatDate(day) === schoolDate(at);
 }
+
+/** Rejects a `YYYY-MM-DD` after today's school date (Asia/Karachi). */
+export function assertNotFutureDay(
+  date: string,
+  label: string,
+  now = new Date(),
+): void {
+  if (date > schoolDate(now)) {
+    throw invalid(`${label} cannot be in the future`);
+  }
+}

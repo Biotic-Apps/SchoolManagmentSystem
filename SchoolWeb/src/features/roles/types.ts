@@ -3,6 +3,9 @@ export interface Permission {
   module: string;
   action: string;
   description: string;
+  /** Other permissions this one needs to be useful. */
+  requires?: string[];
+  requiresReason?: string;
 }
 
 export interface Role {

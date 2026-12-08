@@ -60,7 +60,7 @@ export class CreateAdjustmentDto {
 
   @ApiProperty()
   @IsString()
-  @MinLength(3)
+  @MinLength(3, { message: 'Write a reason of at least 3 characters' })
   @MaxLength(500)
   reason!: string;
 }
@@ -90,7 +90,7 @@ export class AdjustmentDto {
 export class CancelAdjustmentDto {
   @ApiProperty({ minLength: 3, maxLength: 500 })
   @IsString()
-  @MinLength(3)
+  @MinLength(3, { message: 'Write a reason of at least 3 characters' })
   @MaxLength(500)
   reason!: string;
 }

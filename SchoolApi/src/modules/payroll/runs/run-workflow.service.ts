@@ -21,6 +21,8 @@ import {
 import { assertCalculable } from '../calculation/payroll-calculation.service';
 import { PayrollAccess } from '../payroll-access.service';
 import type { PayrollRunDto } from './dto/run.dto';
+import { payslipMonth } from '../payslips/payslip-pdf';
+import { assertRunMonthEnded } from './run-month';
 import { RunViewService } from './run-view.service';
 
 /** calculate (job) → review → … → close. Approval and payments live elsewhere. */
@@ -75,7 +77,7 @@ export class RunWorkflowService {
     await this.notifications.notify({
       userIds: approvers,
       category: 'PAYROLL',
-      title: `Payroll ${run.month} ready for approval`,
+      title: `Payroll ${payslipMonth(run.month)} ready for approval`,
       body: 'The payroll run was reviewed and awaits your approval.',
       data: { runId: run.id },
     });
@@ -96,6 +98,7 @@ export class RunWorkflowService {
         unpaidLines: unpaid,
       });
     }
+    assertRunMonthEnded(run.month, 'closed');
     await this.transition(run, 'CLOSED', {
       closedById: user.id,
       closedAt: new Date(),

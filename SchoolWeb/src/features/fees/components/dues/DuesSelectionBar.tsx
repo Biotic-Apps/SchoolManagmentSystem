@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { BellRing } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -10,10 +11,12 @@ interface DuesSelectionBarProps {
   hasRows: boolean;
   sending: boolean;
   onSend: () => void;
+  /** Extra action on the selection (family challan of the selected siblings). */
+  extra?: ReactNode;
 }
 
 /** Select students on the page and send fee reminders to their guardians. */
-export function DuesSelectionBar({ selection, hasRows, sending, onSend }: DuesSelectionBarProps) {
+export function DuesSelectionBar({ selection, hasRows, sending, onSend, extra }: DuesSelectionBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex items-center gap-2">
@@ -26,10 +29,13 @@ export function DuesSelectionBar({ selection, hasRows, sending, onSend }: DuesSe
           Clear
         </Button>
       )}
-      <Button className="sm:ml-auto" disabled={selection.count === 0} loading={sending} onClick={onSend}>
-        <BellRing />
-        Send reminders
-      </Button>
+      <span className="flex gap-2 sm:ml-auto">
+        {selection.count > 0 && extra}
+        <Button disabled={selection.count === 0} loading={sending} onClick={onSend}>
+          <BellRing />
+          Send reminders
+        </Button>
+      </span>
     </div>
   );
 }

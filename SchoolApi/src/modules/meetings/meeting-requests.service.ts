@@ -6,6 +6,7 @@ import { conflict, forbidden, notFound } from '../../core/common/errors/errors';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
+import { SchoolScheduleService } from '../school-day/school-schedule.service';
 import { StudentPlacementService } from '../school-day/student-placement.service';
 import type { MeetingReasonDto } from './dto/meeting-input.dto';
 import type {
@@ -40,6 +41,7 @@ export class MeetingRequestsService {
     private readonly meetings: MeetingsService,
     private readonly notifier: MeetingNotifier,
     private readonly audit: AuditService,
+    private readonly schedule: SchoolScheduleService,
   ) {}
 
   /** Returns the new meeting id. */
@@ -63,6 +65,14 @@ export class MeetingRequestsService {
     }
     const endTime = dto.endTime ?? addMinutes(dto.startTime, REQUEST_MINUTES);
     const date = assertMeetingTimes(dto.date, dto.startTime, endTime);
+    await this.schedule.assertSchedulable({
+      branchId: placement.branchId,
+      date: dto.date,
+      startTime: dto.startTime,
+      endTime,
+      hours: 'staff',
+      label: 'Meeting',
+    });
     const pending = await this.prisma.meeting.findFirst({
       where: {
         status: 'REQUESTED',
@@ -123,11 +133,16 @@ export class MeetingRequestsService {
     const row = await this.loadAsHost(user, scope, id);
     const startTime = dto.startTime ?? row.startTime;
     const endTime = dto.endTime ?? row.endTime;
-    const date = assertMeetingTimes(
-      dto.date ?? formatDate(row.date),
+    const day = dto.date ?? formatDate(row.date);
+    const date = assertMeetingTimes(day, startTime, endTime);
+    await this.schedule.assertSchedulable({
+      branchId: row.branchId,
+      date: day,
       startTime,
       endTime,
-    );
+      hours: 'staff',
+      label: 'Meeting',
+    });
     const updated = await this.decide(row, {
       status: 'SCHEDULED',
       date,

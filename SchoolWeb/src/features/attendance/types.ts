@@ -96,6 +96,8 @@ export interface StaffAttendanceEntry {
   checkIn: string | null;
   checkOut: string | null;
   remark: string | null;
+  /** The caller's own row: read-only (nobody marks their own attendance). */
+  self?: boolean;
 }
 
 export interface StaffAttendanceDay {

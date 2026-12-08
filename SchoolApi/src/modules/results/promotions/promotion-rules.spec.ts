@@ -61,7 +61,8 @@ describe('promotion rules', () => {
 
   it('averages and counts failed subjects', () => {
     expect(averagePercentH([])).toBeNull();
-    expect(averagePercentH([5000, 6001])).toBe(5501); // 5500.5 → 5501
+    expect(averagePercentH([5000, 6001])).toBe(5500); // 5500.5 → 5500 (truncated)
+    expect(averagePercentH([3999, 4000])).toBe(3999); // 39.995 stays below 40
     expect(
       failedSubjectCount([
         {

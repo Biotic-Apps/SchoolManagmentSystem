@@ -23,7 +23,7 @@ export function useStudentsPage() {
     setTab: (value: string) => setTab(value as StudentsTabId),
     ready: !!scope.branchId && !!scope.sessionId,
     noBranch: !scope.isLoading && !scope.error && !scope.branchId,
-    noSession: !scope.isLoading && !!scope.branchId && !scope.sessionId,
+    noSession: !scope.isLoading && !scope.error && !!scope.branchId && !scope.sessionId,
     canAdd: can("students.add") && !!scope.sessionId,
     register,
     canPrintCards: can("students.edit") && !!scope.sessionId,

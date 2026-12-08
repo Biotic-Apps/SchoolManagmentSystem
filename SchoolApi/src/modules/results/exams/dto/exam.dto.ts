@@ -43,6 +43,7 @@ export class UpdateExamDto {
   termId?: string;
 
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(100)
@@ -82,6 +83,7 @@ export class CreateExamDto {
   @IsUUID()
   termId?: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(100)

@@ -24,7 +24,7 @@ export function useClasses(params: Query, enabled = true) {
 export function useClassOptions(schoolId: string | null) {
   const query = useClasses({ ...OPTIONS_PAGE, schoolId }, !!schoolId);
   const options: Option[] = (query.data?.data ?? []).map((item) => ({ id: item.id, name: item.name }));
-  return { options, isLoading: query.isLoading };
+  return { options, isLoading: query.isLoading, error: query.error };
 }
 
 export function useSaveClass() {

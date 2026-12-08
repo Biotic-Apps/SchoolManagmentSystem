@@ -11,7 +11,11 @@ import type { RegisterLockPolicy } from './register-lock';
 import type { RegisterSubmitAction } from './register-submit.action';
 import type { RegisterViewService } from './register-view.service';
 import type { RegisterWriter } from './register-writer';
+import type { RegistersRepository } from './registers.repository';
 import { RegistersService } from './registers.service';
+import type { ApprovalService } from '../../core/approvals/approval.service';
+import { today } from '../../core/common/week';
+import { formatDate } from '../../core/common/dates';
 
 function setup() {
   const stored = new Map<string, string>();
@@ -34,8 +38,18 @@ function setup() {
         },
       ),
     },
+    section: {
+      findUniqueOrThrow: jest
+        .fn()
+        .mockResolvedValue({ name: 'A', schoolClass: { name: 'Grade 1' } }),
+    },
     $transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>) =>
       fn({
+        attendanceEntry: {
+          groupBy: jest
+            .fn()
+            .mockResolvedValue([{ status: 'ABSENT', _count: { _all: 2 } }]),
+        },
         clientRequest: {
           create: jest.fn(
             ({
@@ -57,6 +71,14 @@ function setup() {
       roster: [],
       filledStudentIds: null,
     }),
+    assertComplete: jest.fn().mockResolvedValue([]),
+  };
+  const submitAction = { onHeld: jest.fn(), apply: jest.fn() };
+  const gate = { run: jest.fn().mockResolvedValue({ status: 'APPLIED' }) };
+  const approvals = { create: jest.fn().mockResolvedValue({ id: 'appr-1' }) };
+  const repository = {
+    roster: jest.fn().mockResolvedValue([{ studentId: 'st' }]),
+    onLeave: jest.fn().mockResolvedValue(new Set()),
   };
   const absences = { notify: jest.fn() };
   const section = { id: 'sec', schoolId: 's', branchId: 'b', sessionId: 'ses' };
@@ -71,8 +93,8 @@ function setup() {
       build: jest.fn().mockResolvedValue({ id: 'reg-1' }),
     } as unknown as RegisterViewService,
     writer as unknown as RegisterWriter,
-    {} as RegisterSubmitAction,
-    {} as ProbationGate,
+    submitAction as unknown as RegisterSubmitAction,
+    gate as unknown as ProbationGate,
     new ClientRequestService(prisma as unknown as PrismaService),
     { assertWorkingDay: jest.fn() } as unknown as WorkingDayService,
     { stage: jest.fn() } as unknown as AuditService,
@@ -80,8 +102,10 @@ function setup() {
       isPastLock: jest.fn().mockResolvedValue(false),
     } as unknown as RegisterLockPolicy,
     absences as unknown as AbsenceNotifier,
+    repository as unknown as RegistersRepository,
+    approvals as unknown as ApprovalService,
   );
-  return { service, writer, absences };
+  return { service, writer, absences, approvals, submitAction, gate };
 }
 
 describe('RegistersService idempotency', () => {
@@ -140,5 +164,73 @@ describe('RegistersService dates and late marks', () => {
       entries: [{ studentId: 'new', status: 'ABSENT' }],
     });
     expect(absences.notify).toHaveBeenCalledWith('reg-1');
+  });
+});
+
+describe('RegistersService late first submission (past day)', () => {
+  const scope = {} as Scope;
+  const past = formatDate(new Date(today().getTime() - 2 * 86_400_000));
+  const dto = {
+    sectionId: 'sec',
+    date: past,
+    entries: [{ studentId: 'st', status: 'ABSENT' as const }],
+  };
+
+  it('holds the register for principal approval instead of submitting', async () => {
+    const { service, approvals, submitAction, gate, absences } = setup();
+    await service.submit(
+      { id: 'teacher', activeRole: 'TEACHER' } as AuthUser,
+      scope,
+      dto,
+    );
+    expect(gate.run).not.toHaveBeenCalled();
+    expect(absences.notify).not.toHaveBeenCalled();
+    expect(approvals.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'ATTENDANCE_CORRECTION',
+        entityType: 'AttendanceRegister',
+        entityId: 'reg-1',
+        branchId: 'b',
+        steps: [{ approverRole: 'PRINCIPAL' }],
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        payload: expect.objectContaining({ registerId: 'reg-1', absent: 2 }),
+      }),
+      expect.anything(),
+    );
+    expect(submitAction.onHeld).toHaveBeenCalledWith(
+      expect.objectContaining({ registerId: 'reg-1' }),
+      'appr-1',
+      expect.anything(),
+    );
+  });
+
+  it("routes a principal's late register to the super admin", async () => {
+    const { service, approvals } = setup();
+    await service.submit(
+      { id: 'p', activeRole: 'PRINCIPAL' } as AuthUser,
+      scope,
+      dto,
+    );
+    expect(approvals.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        branchId: null,
+        steps: [{ approverRole: 'SUPER_ADMIN' }],
+      }),
+      expect.anything(),
+    );
+  });
+
+  it('submits today directly (no approval)', async () => {
+    const { service, approvals, gate } = setup();
+    await service.submit(
+      { id: 'teacher', activeRole: 'TEACHER' } as AuthUser,
+      scope,
+      {
+        ...dto,
+        date: formatDate(today()),
+      },
+    );
+    expect(approvals.create).not.toHaveBeenCalled();
+    expect(gate.run).toHaveBeenCalled();
   });
 });

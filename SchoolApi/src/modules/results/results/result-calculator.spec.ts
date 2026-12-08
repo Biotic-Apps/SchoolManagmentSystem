@@ -60,7 +60,7 @@ describe('result calculator', () => {
     );
     expect(result.totalH).toBe(19550);
     expect(result.maxTotal).toBe(225);
-    expect(result.percentH).toBe(8689); // 86.888… → 86.89
+    expect(result.percentH).toBe(8688); // 86.888… → 86.88 (truncated)
     expect(result.grade).toBe('A');
     expect(result.remark).toBe('Excellent');
     expect(result.passed).toBe(true);
@@ -75,7 +75,7 @@ describe('result calculator', () => {
     });
   });
 
-  it('rounds percent half up on hundredths', () => {
+  it('truncates percent to hundredths (never rounds up)', () => {
     const one: PaperSpec[] = [{ ...papers[0], maxMarks: 8, passMarks: 0 }];
     // 1/8 = 12.5 % exactly; 1/3 = 33.333…; 2/3 = 66.666…
     expect(computeStudent(one, marks({ p1: m(1) }), scheme).percentH).toBe(
@@ -86,8 +86,47 @@ describe('result calculator', () => {
       3333,
     );
     expect(computeStudent(three, marks({ p1: m(2) }), scheme).percentH).toBe(
-      6667,
+      6666,
     );
+  });
+
+  describe('grade band boundary at 80 %', () => {
+    const two: PaperSpec[] = [
+      { ...papers[0], maxMarks: 100, passMarks: 0 },
+      { ...papers[1], maxMarks: 100, passMarks: 0 },
+    ];
+    const grade = (a: number, b: number) =>
+      computeStudent(two, marks({ p1: m(a), p2: m(b) }), scheme);
+
+    it('79.99 % → 79.99, B', () => {
+      const r = grade(79.99, 79.99);
+      expect(r.percentH).toBe(7999);
+      expect(r.grade).toBe('B');
+    });
+
+    it('79.995 % → 79.99, B (not rounded up to an A)', () => {
+      const r = grade(79.99, 80);
+      expect(r.totalH).toBe(15999);
+      expect(r.percentH).toBe(7999);
+      expect(r.grade).toBe('B');
+    });
+
+    it('80.00 % → 80.00, A', () => {
+      const r = grade(80, 80);
+      expect(r.percentH).toBe(8000);
+      expect(r.grade).toBe('A');
+    });
+  });
+
+  it('does not pass at 39.995 % against a 40 % scheme', () => {
+    const two: PaperSpec[] = [
+      { ...papers[0], maxMarks: 100, passMarks: 0 },
+      { ...papers[1], maxMarks: 100, passMarks: 0 },
+    ];
+    const r = computeStudent(two, marks({ p1: m(39.99), p2: m(40) }), scheme);
+    expect(r.percentH).toBe(3999);
+    expect(r.grade).toBe('F');
+    expect(r.passed).toBe(false);
   });
 
   it('uses floor(percent) for the band', () => {
@@ -105,7 +144,7 @@ describe('result calculator', () => {
       scheme,
     );
     expect(result.totalH).toBe(15000);
-    expect(result.percentH).toBe(6667);
+    expect(result.percentH).toBe(6666);
     expect(result.passed).toBe(false);
     expect(result.subjects[2]).toMatchObject({
       absent: true,

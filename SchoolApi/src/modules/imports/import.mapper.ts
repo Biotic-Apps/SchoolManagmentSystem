@@ -34,6 +34,25 @@ export function toSummary(batch: BatchRow): ImportSummaryDto {
   };
 }
 
+type PreviewRow = Record<string, unknown>;
+
+/** Stored preview: `{ columns, rows }`, or a bare row array from older imports. */
+function previewParts(stored: unknown): {
+  preview: PreviewRow[];
+  previewColumns?: string[];
+} {
+  if (Array.isArray(stored)) return { preview: stored as PreviewRow[] };
+  const value = stored as { columns?: unknown; rows?: unknown } | null;
+  return {
+    preview: Array.isArray(value?.rows) ? (value.rows as PreviewRow[]) : [],
+    ...(Array.isArray(value?.columns) && {
+      previewColumns: value.columns.filter(
+        (column): column is string => typeof column === 'string',
+      ),
+    }),
+  };
+}
+
 /** Never includes `rows` or `created` (internal; no passwords are kept). */
 export function toDetail(batch: BatchRow): ImportDetailDto {
   return {
@@ -42,10 +61,7 @@ export function toDetail(batch: BatchRow): ImportDetailDto {
       0,
       500,
     ) as unknown as ImportRowErrorDto[],
-    preview: (Array.isArray(batch.preview) ? batch.preview : []) as Record<
-      string,
-      unknown
-    >[],
+    ...previewParts(batch.preview),
     reconciliation: (batch.reconciliation ?? null) as Record<
       string,
       unknown

@@ -16,6 +16,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import { RoleKey } from '../../../core/rbac/role-key.enum';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { SchoolScheduleService } from '../../school-day/school-schedule.service';
 import { StudentPlacementService } from '../../school-day/student-placement.service';
 import type {
   CreateEarlyLeaveDto,
@@ -23,6 +24,7 @@ import type {
   EarlyLeaveQueryDto,
 } from '../dto/pickup.dto';
 import { EARLY_LEAVE_ENTITY } from './early-leave-approval.handler';
+import { assertLeaveNotPassed } from './early-leave-rules';
 import { EARLY_LEAVE_INCLUDE, EarlyLeaveMapper } from './early-leave.mapper';
 
 /** Contract §11: early-leave requests decided by class teacher or principal. */
@@ -36,6 +38,7 @@ export class EarlyLeaveService {
     private readonly notifications: NotificationService,
     private readonly audit: AuditService,
     private readonly mapper: EarlyLeaveMapper,
+    private readonly schedule: SchoolScheduleService,
   ) {}
 
   async request(
@@ -45,6 +48,14 @@ export class EarlyLeaveService {
   ): Promise<EarlyLeaveDto> {
     assertNotPastDay(dto.date, 'Early leave date');
     const placement = await this.placements.read(scope, dto.studentId);
+    await this.schedule.assertSchedulable({
+      branchId: placement.branchId,
+      sessionId: placement.sessionId,
+      date: dto.date,
+      startTime: dto.time,
+      hours: 'students',
+      label: 'Early leave',
+    });
     if (dto.pickupPersonId) {
       const person = await this.prisma.pickupPerson.findUnique({
         where: { id: dto.pickupPersonId },
@@ -165,6 +176,7 @@ export class EarlyLeaveService {
     if (!allowed) throw forbiddenScope();
     if (leave.status !== 'REQUESTED' || !leave.approvalId)
       throw conflict('Early leave is no longer awaiting a decision');
+    if (decision === 'APPROVED') assertLeaveNotPassed(leave);
     await this.approvals.decideAuthorized(user.id, leave.approvalId, {
       decision,
       comment,

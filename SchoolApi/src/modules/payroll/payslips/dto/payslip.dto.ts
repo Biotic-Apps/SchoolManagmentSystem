@@ -70,7 +70,12 @@ export class PayBreakdownDto {
   @ApiProperty({ type: [BreakdownItemDto] })
   deductions!: BreakdownItemDto[];
   totalEarningsMinor!: number;
+  @ApiProperty({ description: 'Taken off this month (after any carry)' })
   totalDeductionsMinor!: number;
+  @ApiProperty({
+    description: 'Recovery moved to next month (net stopped at 0)',
+  })
+  carriedForwardMinor!: number;
   @ApiPropertyOptional({ type: AttendanceSummaryDto, nullable: true })
   attendance!: AttendanceSummaryDto | null;
   @ApiPropertyOptional({ type: OvertimeSummaryDto, nullable: true })

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { AuditService } from '../../../core/audit/audit.service';
 import { isPrismaKnownError } from '../../../core/common/errors/prisma-error.mapper';
 import { PrismaService } from '../../../core/prisma/prisma.service';
@@ -17,15 +17,21 @@ import {
 export interface GenerationResult {
   count: number;
   skipped: number;
+  /** Students whose invoice could not be created (logged; a re-run retries them). */
+  failed: number;
 }
 
 /**
  * Creates DRAFT invoices for a branch, session and month from approved plan
  * snapshots, active concessions and activity fees. Idempotent per
- * student + period (the partial unique index backs the skip).
+ * student + period (the partial unique index backs the skip). Each invoice
+ * is its own transaction: one student's failure is logged and counted, and
+ * the rest of the run continues.
  */
 @Injectable()
 export class InvoiceGeneratorService {
+  private readonly logger = new Logger(InvoiceGeneratorService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly context: GenerationContextService,
@@ -69,6 +75,7 @@ export class InvoiceGeneratorService {
         : null;
 
     let count = 0;
+    let failed = 0;
     let skipped = invoiced.size;
     for (const student of pending) {
       const plan = plans.get(student.classId);
@@ -153,9 +160,13 @@ export class InvoiceGeneratorService {
           skipped += 1;
           continue;
         }
-        throw error;
+        failed += 1;
+        this.logger.error(
+          `Invoice generation failed for student ${student.studentId} (${period})`,
+          error instanceof Error ? error.stack : String(error),
+        );
       }
     }
-    return { count, skipped };
+    return { count, skipped, failed };
   }
 }

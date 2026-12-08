@@ -42,7 +42,7 @@ export function AdjustmentsTab({ branchId }: { branchId: string | null }) {
         emptyDescription="Nothing extra this month. Use Add adjustment for a bonus, arrears, a fine, a deduction or an advance / loan recovery."
       />
       {tab.create.open && (
-        <AdjustmentFormDialog month={tab.month} staffId={tab.staffId} staffOptions={tab.staffOptions} onClose={tab.create.close} />
+        <AdjustmentFormDialog month={tab.month} staffId={tab.staffId} staffOptions={tab.formStaffOptions} onClose={tab.create.close} />
       )}
     </div>
   );

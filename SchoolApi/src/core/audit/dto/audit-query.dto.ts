@@ -19,11 +19,14 @@ export class AuditQueryDto extends PaginationQueryDto {
   @MaxLength(60)
   entityId?: string;
 
-  /** Exact action (`user.create`) or a prefix ending in a dot (`auth.`). */
+  /**
+   * Exact action (`user.create`) or a prefix ending in a dot (`auth.`); several, comma-separated,
+   * match any of them (`payment.,payments.`).
+   */
   @IsOptional()
   @IsString()
-  @MaxLength(80)
-  @Matches(/^[a-z0-9_.-]+$/i)
+  @MaxLength(200)
+  @Matches(/^[a-z0-9_.,-]+$/i)
   action?: string;
 
   @IsOptional()

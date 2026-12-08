@@ -55,7 +55,7 @@ export function InvoicesTab({ branchId, schoolId }: InvoicesTabProps) {
       <JobProgressNotice
         jobId={tab.jobId}
         label="Generating invoices"
-        doneLabel="Invoices generated. New drafts are in the list."
+        doneLabel={generationDoneLabel}
         invalidate={[feesKeys.all]}
       />
       <InvoiceFilters tab={tab} />
@@ -105,4 +105,13 @@ export function InvoicesTab({ branchId, schoolId }: InvoicesTabProps) {
       <InvoiceDetailDrawer invoiceId={tab.openId} onClose={tab.closeInvoice} />
     </div>
   );
+}
+
+/** Summary of a finished generation run; students whose invoice failed are called out. */
+function generationDoneLabel(result: { count?: number; failed?: unknown } | null | undefined): string {
+  const count = result?.count ?? 0;
+  const failed = typeof result?.failed === "number" ? result.failed : 0;
+  const created = `${count} new draft ${count === 1 ? "invoice" : "invoices"} in the list.`;
+  if (failed === 0) return `Invoices generated. ${created}`;
+  return `${created} ${failed} ${failed === 1 ? "student" : "students"} could not be invoiced. Run Generate invoices again; if it keeps failing, contact support.`;
 }

@@ -23,7 +23,7 @@ export class AttendanceSummaryService {
     date?: string,
   ): Promise<SectionAttendanceDto[]> {
     const day = date ? parseDate(date) : today();
-    const sections = await this.sections(scope, branchId);
+    const sections = await this.sections(scope, branchId, day);
     const registers = await this.prisma.attendanceRegister.findMany({
       where: { sectionId: { in: sections.map((s) => s.id) }, date: day },
       include: { entries: { select: { status: true } } },
@@ -69,7 +69,7 @@ export class AttendanceSummaryService {
     }));
   }
 
-  private async sections(scope: Scope, branchId: string) {
+  private async sections(scope: Scope, branchId: string, day: Date) {
     const branch = await this.prisma.branch.findUnique({
       where: { id: branchId },
     });
@@ -86,7 +86,14 @@ export class AttendanceSummaryService {
       orderBy: [{ schoolClass: { levelOrder: 'asc' } }, { name: 'asc' }],
       include: {
         schoolClass: { select: { name: true } },
-        _count: { select: { enrollments: { where: { status: 'ACTIVE' } } } },
+        // Students enrolled after the day are not on that day's register.
+        _count: {
+          select: {
+            enrollments: {
+              where: { status: 'ACTIVE', startDate: { lte: day } },
+            },
+          },
+        },
       },
     });
   }

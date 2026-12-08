@@ -32,7 +32,7 @@ export function ImportResult({ flow }: { flow: ImportFlow }) {
       <ImportCommitBar flow={flow} />
       {detail.status === "COMMITTED" && <ReconciliationSummary detail={detail} />}
       {showResults && <ImportErrorsTable errors={detail.errors} />}
-      {showResults && <ImportPreviewTable preview={detail.preview} />}
+      {showResults && <ImportPreviewTable preview={detail.preview} order={detail.previewColumns} />}
       <div className="flex justify-end">
         <Button variant="ghost" onClick={flow.reset} disabled={flow.busy}>
           Start a new import

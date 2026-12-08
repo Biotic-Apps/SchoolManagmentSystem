@@ -6,11 +6,11 @@ import { conflict, notFound } from '../../../core/common/errors/errors';
 import { isPrismaKnownError } from '../../../core/common/errors/prisma-error.mapper';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
-import { RoleKey } from '../../../core/rbac/role-key.enum';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import type { CorrectionInputDto } from '../dto/register-input.dto';
 import type { CorrectionDto } from '../dto/register.dto';
 import { RegisterAccessService } from '../register-access.service';
+import { correctionApprover } from './correction-approver';
 
 /** Changes to a submitted/locked register go through principal approval. */
 @Injectable()
@@ -46,6 +46,7 @@ export class CorrectionService {
       throw conflict('The entry already has this status');
 
     const name = `${entry.student.firstName} ${entry.student.lastName}`;
+    const route = correctionApprover(user, section.branchId);
     const row = await this.prisma
       .$transaction(async (tx) => {
         const correction = await tx.attendanceCorrection.create({
@@ -63,7 +64,7 @@ export class CorrectionService {
             entityType: 'AttendanceCorrection',
             entityId: correction.id,
             schoolId: section.schoolId,
-            branchId: section.branchId,
+            branchId: route.branchId,
             requestedById: user.id,
             title: `Attendance correction: ${name} ${formatDate(entry.register.date)} ${entry.status} -> ${dto.newStatus}`,
             // Shown in the approval drawer: who, which day, old → new, why.
@@ -77,7 +78,7 @@ export class CorrectionService {
               reason: dto.reason,
             },
             reason: dto.reason,
-            steps: [{ approverRole: RoleKey.PRINCIPAL }],
+            steps: [{ approverRole: route.approverRole }],
           },
           tx,
         );

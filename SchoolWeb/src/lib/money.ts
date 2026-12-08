@@ -22,10 +22,12 @@ export const moneyText = (label: string, { required = true, allowZero = false } 
   z
     .string()
     .trim()
-    .refine((value) => (!required && !value) || toMinor(value) !== null, {
-      message: `Enter ${label} as an amount, e.g. 1500 or 1500.50`,
+    .refine((value) => !required || !!value, { message: `Enter ${label}` })
+    .refine((value) => !value.startsWith("-"), { message: `${capital(label)} cannot be negative` })
+    .refine((value) => !value || value.startsWith("-") || toMinor(value) !== null, {
+      message: `Enter ${label} in rupees, e.g. 1500 or 1500.50`,
     })
-    .refine((value) => !value || allowZero || (toMinor(value) ?? 0) > 0, { message: `${capital(label)} must be more than 0` });
+    .refine((value) => !value || allowZero || (toMinor(value) ?? 1) > 0, { message: `${capital(label)} must be more than 0` });
 
 function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);

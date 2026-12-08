@@ -2,10 +2,13 @@ import { useState } from "react";
 import { currentPeriod } from "@/lib/period";
 import { useFinanceDashboard } from "./dashboard-api";
 
-/** The API may send the rate as a fraction (0–1) or a percentage (0–100). */
-function toPercent(rate: number | null | undefined): number | null {
+/**
+ * The API sends collected / billed as a fraction (0.87 = 87%). It can exceed 1
+ * when arrears or advances are collected (1.6 = 160%), so it is always scaled.
+ */
+export function toPercent(rate: number | null | undefined): number | null {
   if (rate === null || rate === undefined || Number.isNaN(rate)) return null;
-  return rate <= 1 ? rate * 100 : rate;
+  return rate * 100;
 }
 
 export function useFinanceOverview(branchId: string | null) {

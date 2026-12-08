@@ -91,3 +91,22 @@ export function setKeys(current: string[], keys: string[], on: boolean): string[
   const remove = new Set(keys);
   return current.filter((key) => !remove.has(key));
 }
+
+export interface MissingDependency {
+  permission: Permission;
+  missing: Permission[];
+}
+
+/** Selected permissions whose `requires` are not selected yet (unknown keys are ignored). */
+export function missingDependencies(catalogue: Permission[], selected: ReadonlySet<string>): MissingDependency[] {
+  const byKey = new Map(catalogue.map((permission) => [permission.key, permission]));
+  const result: MissingDependency[] = [];
+  for (const permission of catalogue) {
+    if (!selected.has(permission.key) || !permission.requires?.length) continue;
+    const missing = permission.requires
+      .filter((key) => !selected.has(key))
+      .flatMap((key) => (byKey.has(key) ? [byKey.get(key)!] : []));
+    if (missing.length) result.push({ permission, missing });
+  }
+  return result;
+}

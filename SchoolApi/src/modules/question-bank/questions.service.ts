@@ -12,6 +12,7 @@ import type {
   UpdateQuestionDto,
 } from './dto/question.dto';
 import { toQuestionDto } from './question-bank.mapper';
+import { canEditBankItem, canWriteSchoolBank } from './question-bank-access';
 import { QuestionsRepository } from './questions.repository';
 import { toJson } from '../../core/common/prisma-json';
 import { Prisma } from '../../generated/prisma/client';
@@ -53,7 +54,7 @@ export class QuestionsService {
     scope: Scope,
     dto: CreateQuestionDto,
   ): Promise<QuestionDto> {
-    if (!scope.canManageSchool(dto.schoolId))
+    if (!canWriteSchoolBank(scope, dto.schoolId))
       throw invalid('School not in your scope');
     // Validate subject belongs to this school
     const subject = await this.prisma.subject.findUnique({
@@ -86,12 +87,13 @@ export class QuestionsService {
   }
 
   async update(
+    user: AuthUser,
     scope: Scope,
     id: string,
     dto: UpdateQuestionDto,
   ): Promise<QuestionDto> {
     const existing = await this.repository.findById(id);
-    if (!existing || !scope.canManageSchool(existing.schoolId))
+    if (!existing || !canEditBankItem(scope, user.id, existing))
       throw notFound('Question');
 
     const answerChanged =
@@ -130,9 +132,13 @@ export class QuestionsService {
     return toQuestionDto(row);
   }
 
-  async archive(scope: Scope, id: string): Promise<QuestionDto> {
+  async archive(
+    user: AuthUser,
+    scope: Scope,
+    id: string,
+  ): Promise<QuestionDto> {
     const existing = await this.repository.findById(id);
-    if (!existing || !scope.canManageSchool(existing.schoolId))
+    if (!existing || !canEditBankItem(scope, user.id, existing))
       throw notFound('Question');
     const row = await this.repository.update(id, { status: 'ARCHIVED' });
     return toQuestionDto(row);

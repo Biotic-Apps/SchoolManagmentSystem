@@ -17,6 +17,10 @@ import type {
   SalaryStructuresDto,
 } from './dto/salary-structure.dto';
 import { toSalaryStructureDto } from './salary-structure.mapper';
+import {
+  assertMayChangeStructure,
+  type StructureTarget,
+} from './structure-guard';
 
 /** Append-only salary structure history per staff member. */
 @Injectable()
@@ -59,6 +63,31 @@ export class SalaryStructureService {
     };
   }
 
+  /** Roles of the staff member now, and whether they are the branch principal. */
+  private async targetOf(staff: {
+    userId: string | null;
+    branchId: string;
+  }): Promise<StructureTarget> {
+    if (!staff.userId) return { roles: [], isBranchPrincipal: false };
+    const now = new Date();
+    const [assignments, principalUserId] = await Promise.all([
+      this.prisma.roleAssignment.findMany({
+        where: {
+          userId: staff.userId,
+          revokedAt: null,
+          validFrom: { lte: now },
+          OR: [{ validUntil: null }, { validUntil: { gt: now } }],
+        },
+        select: { role: { select: { key: true } } },
+      }),
+      this.people.principalOf(staff.branchId),
+    ]);
+    return {
+      roles: assignments.map((a) => a.role.key),
+      isBranchPrincipal: principalUserId === staff.userId,
+    };
+  }
+
   async put(
     user: AuthUser,
     scope: Scope,
@@ -69,6 +98,7 @@ export class SalaryStructureService {
     if (staff.userId === user.id) {
       throw forbidden('You cannot change your own salary structure');
     }
+    assertMayChangeStructure(user.activeRole, await this.targetOf(staff));
     const tooMuch = deductionsError(dto);
     if (tooMuch) throw invalid(tooMuch);
     const row = await this.prisma.salaryStructure.create({

@@ -6,6 +6,7 @@ import { today } from '../../core/common/week';
 import type { PrismaService } from '../../core/prisma/prisma.service';
 import { Scope } from '../../core/rbac/scope/scope';
 import type { SchoolPeopleService } from '../school-day/school-people.service';
+import type { SchoolScheduleService } from '../school-day/school-schedule.service';
 import type { StudentPlacementService } from '../school-day/student-placement.service';
 import type { MeetingNotifier } from './meeting-notifier';
 import { SlotBookingService } from './slot-booking.service';
@@ -59,8 +60,11 @@ function setup() {
     {} as SchoolPeopleService,
     notifier as unknown as MeetingNotifier,
     { stage: jest.fn() } as unknown as AuditService,
+    {
+      assertSchedulable: jest.fn().mockResolvedValue(undefined),
+    } as unknown as SchoolScheduleService,
   );
-  return { service, tx, notifier };
+  return { service, tx, notifier, prisma };
 }
 
 const parent = { id: 'parent', activeRole: 'PARENT' } as AuthUser;
@@ -109,5 +113,19 @@ describe('SlotBookingService', () => {
     await expect(service.create(parent, scope, dto)).rejects.toMatchObject({
       code: ErrorCode.CONFLICT,
     });
+  });
+
+  it('refuses a slot of today whose start time has passed', async () => {
+    const { service, tx, prisma } = setup();
+    prisma.meetingSlot.findUnique.mockResolvedValueOnce({
+      ...slot,
+      date: today(),
+      startTime: '00:00',
+    });
+    await expect(service.create(parent, scope, dto)).rejects.toMatchObject({
+      code: ErrorCode.VALIDATION_FAILED,
+      message: 'This slot has already started',
+    });
+    expect(tx.meetingSlot.updateMany).not.toHaveBeenCalled();
   });
 });

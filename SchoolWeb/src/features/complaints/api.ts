@@ -29,6 +29,22 @@ export function useComplaints(params: Query, enabled = true) {
   });
 }
 
+export interface ComplaintSubject {
+  userId: string;
+  name: string;
+  role: string;
+}
+
+/** Staff the filer may name as the person a complaint is about (scoped by the API). */
+export function useComplaintSubjects(studentId?: string) {
+  return useQuery({
+    queryKey: ["complaints", "subjects", studentId ?? ""],
+    queryFn: async () =>
+      (await http.get<ComplaintSubject[]>("/complaints/subjects", studentId ? { studentId } : {})).data,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useComplaint(id: string | null) {
   return useQuery({
     queryKey: complaintKeys.detail(id ?? ""),

@@ -17,7 +17,12 @@ import { RequirePermission } from '../../core/rbac/require-permission.decorator'
 import { CurrentScope } from '../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { ComplaintActionsService } from './complaint-actions.service';
+import { ComplaintSubjectsService } from './complaint-subjects.service';
 import { ComplaintsService } from './complaints.service';
+import {
+  ComplaintSubjectDto,
+  ComplaintSubjectsQueryDto,
+} from './dto/complaint-subject.dto';
 import {
   AssignComplaintDto,
   ComplaintQueryDto,
@@ -34,6 +39,7 @@ export class ComplaintsController {
   constructor(
     private readonly complaints: ComplaintsService,
     private readonly actions: ComplaintActionsService,
+    private readonly subjectsService: ComplaintSubjectsService,
   ) {}
 
   @Post()
@@ -55,6 +61,17 @@ export class ComplaintsController {
     @Query() query: ComplaintQueryDto,
   ): Promise<PageResult<ComplaintDto>> {
     return this.complaints.list(user, scope, query);
+  }
+
+  /** Staff a new complaint can be about (id, name, role only; scoped to the filer). */
+  @Get('subjects')
+  @ApiData(ComplaintSubjectDto, { isArray: true })
+  subjects(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Query() query: ComplaintSubjectsQueryDto,
+  ): Promise<ComplaintSubjectDto[]> {
+    return this.subjectsService.list(user, scope, query.studentId);
   }
 
   @Get(':id')

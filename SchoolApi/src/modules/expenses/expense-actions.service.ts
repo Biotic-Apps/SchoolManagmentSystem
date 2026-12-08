@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
-import { parseDate } from '../../core/common/dates';
+import { formatDate, parseDate } from '../../core/common/dates';
 import { conflict } from '../../core/common/errors/errors';
+import { assertNotFutureDay } from '../../core/common/time-checks';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
@@ -33,6 +34,8 @@ export class ExpenseActionsService {
       if (!EDITABLE_STATUSES.includes(expense.status)) {
         throw conflict(`Expense is already ${expense.status}`);
       }
+      // Drafts saved before the bill-date check existed may still be future-dated.
+      assertNotFutureDay(formatDate(expense.billDate), 'billDate');
       await this.submission.submit(tx, user, expense);
     });
     return this.reader.viewById(id);
@@ -44,6 +47,7 @@ export class ExpenseActionsService {
     id: string,
     dto: ExpensePaymentInputDto,
   ): Promise<ExpenseDto> {
+    assertNotFutureDay(dto.paidOn, 'paidOn');
     await this.reader.findManaged(scope, id);
     const payment = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM expenses WHERE id = ${id}::uuid FOR UPDATE`;

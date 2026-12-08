@@ -13,6 +13,13 @@ export function StructureSummary({ structure }: { structure: SalaryStructure }) 
   return (
     <div className="flex flex-col gap-5">
       <p className="text-label text-fg-muted">Effective from {formatPeriod(structure.effectiveFrom)}</p>
+      {totals.net < 0 && (
+        <p role="alert" className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-label text-fg">
+          Deductions ({formatMoney(totals.deductions)}) are more than basic + allowances ({formatMoney(totals.gross)}). Each month only
+          the pay can be taken; the remaining {formatMoney(-totals.net)} carries to the next month and keeps growing. Change the salary to
+          fix it.
+        </p>
+      )}
       <AmountList
         title="Earnings"
         rows={[

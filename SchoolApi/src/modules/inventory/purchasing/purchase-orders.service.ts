@@ -9,6 +9,7 @@ import {
   toSkipTake,
 } from '../../../core/common/pagination/paginate';
 import { toJson } from '../../../core/common/prisma-json';
+import { assertNotFutureDay } from '../../../core/common/time-checks';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
@@ -75,6 +76,7 @@ export class PurchaseOrdersService {
     id: string,
     dto: ReceiveOrderDto,
   ): Promise<PurchaseOrderDto> {
+    assertNotFutureDay(dto.receivedOn, 'receivedOn');
     await this.views.findOrder(scope, id);
     await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${id}::uuid FOR UPDATE`;

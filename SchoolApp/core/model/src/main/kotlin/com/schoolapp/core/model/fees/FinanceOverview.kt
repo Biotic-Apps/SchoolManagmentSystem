@@ -1,6 +1,6 @@
 package com.schoolapp.core.model.fees
 
-/** `GET /dashboard/finance`; [collectionRate] is 0–100. */
+/** `GET /dashboard/finance`; [collectionRate] is a percent (can exceed 100). */
 data class FinanceOverview(
     val billedMinor: Long,
     val collectedMinor: Long,

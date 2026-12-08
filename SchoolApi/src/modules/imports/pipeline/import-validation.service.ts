@@ -84,7 +84,7 @@ export class ImportValidationService {
     result: {
       rows: unknown[];
       totals: { rows: number; valid: number; invalid: number };
-      preview?: unknown[];
+      preview?: unknown;
     },
   ): Promise<void> {
     const ok = errors.length === 0 && result.totals.valid > 0;

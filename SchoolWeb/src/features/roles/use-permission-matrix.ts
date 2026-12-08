@@ -5,5 +5,5 @@ import { buildPermissionMatrix } from "./permission-matrix";
 export function usePermissionMatrix() {
   const query = usePermissionCatalogue();
   const matrix = useMemo(() => buildPermissionMatrix(query.data ?? []), [query.data]);
-  return { matrix, total: query.data?.length ?? 0, query };
+  return { matrix, catalogue: query.data ?? [], total: query.data?.length ?? 0, query };
 }

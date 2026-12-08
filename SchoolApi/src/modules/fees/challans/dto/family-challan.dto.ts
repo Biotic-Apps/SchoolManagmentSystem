@@ -1,8 +1,10 @@
 import { IsArray, IsOptional, IsUUID, ValidateIf } from 'class-validator';
 
 export class FamilyChallanDto {
+  /** Optional: limit to one branch. Omitted, every open invoice of the family is printed (one header per branch). */
+  @IsOptional()
   @IsUUID()
-  branchId!: string;
+  branchId?: string;
 
   @IsOptional()
   @IsUUID()

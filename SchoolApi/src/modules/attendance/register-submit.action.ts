@@ -51,7 +51,7 @@ export class RegisterSubmitAction
     const locked = await this.repository.lock(tx, row.sectionId, row.date);
     if (!locked || locked.status === 'LOCKED')
       throw conflict('The register can no longer be submitted');
-    const roster = await this.repository.roster(row.sectionId, tx);
+    const roster = await this.repository.roster(row.sectionId, row.date, tx);
     const ids = roster.map((s) => s.studentId);
     const leave = await this.repository.onLeave(ids, row.date, tx);
     // Submitted after the lock time (late, or a probation review approved

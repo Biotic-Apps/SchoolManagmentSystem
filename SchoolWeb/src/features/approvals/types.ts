@@ -11,6 +11,8 @@ export interface ApprovalStep {
   order: number;
   approverRole: string | null;
   approverUserId: string | null;
+  /** This approver's limit (minor units); within it their approval is final. Null = no limit. */
+  amountLimitMinor?: number | null;
   decision: ApprovalDecision | null;
   comment: string | null;
   decidedAt: string | null;

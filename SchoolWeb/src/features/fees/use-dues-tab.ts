@@ -75,6 +75,8 @@ export function useDuesTab(branchId: string | null) {
     columns,
     pagination: paginationFrom(query.data?.meta, list.setPage),
     classOptions: classes.options,
+    /** Selected students, e.g. siblings for one family challan. */
+    selectedIds: [...selected],
     selection: { count: selected.size, allOnPage, toggleAll, clear: () => setSelected(new Set()) },
     canRemind,
     sendReminders,

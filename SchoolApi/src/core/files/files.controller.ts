@@ -70,11 +70,25 @@ export class FilesController {
   ): Promise<StreamableFile> {
     const { file, stream } = await this.files.open(id, query.exp, query.sig);
     const inline = file.mime.startsWith('image/');
-    const name = encodeURIComponent(file.originalName);
     return new StreamableFile(stream, {
       type: file.mime,
       length: file.size,
-      disposition: `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${name}`,
+      disposition: contentDisposition(inline, file.originalName),
     });
   }
+}
+
+/**
+ * `attachment; filename="x.pdf"; filename*=UTF-8''x.pdf` — the plain ASCII name is the fallback
+ * for clients that ignore the RFC 5987 form, so a saved file always keeps its name and extension.
+ */
+export function contentDisposition(
+  inline: boolean,
+  originalName: string,
+): string {
+  const ascii = originalName
+    .replace(/[^\x20-\x7e]/g, '_')
+    .replace(/["\\]/g, '_');
+  const encoded = encodeURIComponent(originalName);
+  return `${inline ? 'inline' : 'attachment'}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }

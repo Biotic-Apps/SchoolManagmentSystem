@@ -6,7 +6,7 @@ import {
   toPageResult,
   toSkipTake,
 } from '../../../core/common/pagination/paginate';
-import { containsInsensitive } from '../../../core/common/search';
+import { everyWordMatches } from '../../../core/common/search';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { FeeAccessService } from '../shared/fee-access.service';
@@ -35,7 +35,15 @@ export class InvoiceReader {
     if (query.branchId && !scope.guardian) {
       await this.access.readBranch(scope, query.branchId);
     }
-    const search = containsInsensitive(query.search);
+    const search = everyWordMatches(
+      query.search,
+      (word): Prisma.InvoiceWhereInput[] => [
+        { invoiceNo: word },
+        { student: { firstName: word } },
+        { student: { lastName: word } },
+        { student: { admissionNo: word } },
+      ],
+    );
     const filters: Prisma.InvoiceWhereInput = {
       branchId: query.branchId,
       period: query.period,
@@ -43,16 +51,7 @@ export class InvoiceReader {
       studentId: query.studentId,
       status: query.status,
     };
-    const matches: Prisma.InvoiceWhereInput = search
-      ? {
-          OR: [
-            { invoiceNo: search },
-            { student: { firstName: search } },
-            { student: { lastName: search } },
-            { student: { admissionNo: search } },
-          ],
-        }
-      : {};
+    const matches: Prisma.InvoiceWhereInput = search ?? {};
     // AND keeps the visibility rules from being overridden by filters.
     const where: Prisma.InvoiceWhereInput = {
       AND: [this.visible(scope), filters, matches],

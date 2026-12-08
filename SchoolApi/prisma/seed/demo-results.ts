@@ -220,9 +220,7 @@ async function createResults(
       });
       const total = subjects.reduce((sum, s) => sum + (s.marks ?? 0), 0);
       const maxTotal = SUBJECTS.length * 100;
-      const hundredths = Math.floor(
-        (total * 10_000 * 2 + maxTotal) / (maxTotal * 2),
-      ); // percent × 100, half-up
+      const hundredths = Math.floor((total * 10_000) / maxTotal); // percent × 100, truncated
       const percent = hundredths / 100;
       const grade = gradeOf(Math.floor(percent));
       const passed = subjects.every((s) => s.passed) && percent >= PASS_PERCENT;

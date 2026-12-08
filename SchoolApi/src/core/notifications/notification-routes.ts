@@ -20,6 +20,9 @@ function parentRoute(category: string, data: Data): string | null {
     }
     case 'NOTICE':
       return '/messages'; // "Messages, Notices & Requests"
+    case 'APPROVAL':
+      // Decisions on the parent's own requests (early leave, health changes…) are under Requests.
+      return '/messages';
     case 'PICKUP':
       // Early-leave requests live under Requests; people and departures on the child profile.
       return id(data, 'earlyLeaveId') ? '/messages' : '/students';
@@ -44,8 +47,10 @@ function parentRoute(category: string, data: Data): string | null {
       return '/certificates';
     case 'MEETING':
       return '/meetings';
-    case 'COMPLAINT':
-      return '/complaints';
+    case 'COMPLAINT': {
+      const complaint = id(data, 'complaintId');
+      return complaint ? `/complaints?open=${complaint}` : '/complaints';
+    }
     default:
       return null;
   }
@@ -86,8 +91,10 @@ function staffRoute(category: string, data: Data): string | null {
       return '/attendance';
     case 'DIARY':
       return '/diary';
-    case 'COMPLAINT':
-      return '/complaints';
+    case 'COMPLAINT': {
+      const complaint = id(data, 'complaintId');
+      return complaint ? `/complaints?open=${complaint}` : '/complaints';
+    }
     case 'MEETING':
       return '/meetings';
     case 'HEALTH':

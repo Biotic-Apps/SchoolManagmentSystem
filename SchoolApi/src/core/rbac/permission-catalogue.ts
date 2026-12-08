@@ -71,3 +71,57 @@ export const PERMISSION_CATALOGUE: readonly PermissionKey[] = [
   ...MODULE_PERMISSIONS,
   ...SPECIAL_PERMISSIONS,
 ];
+
+/**
+ * Actions that mean something for each module — the ones the API or web actually check.
+ * The role editor only offers these; other `module.action` keys stay valid (old roles and
+ * default grants may hold them) but are never shown as choices.
+ */
+export const MODULE_ACTIONS: Readonly<
+  Record<PermissionModule, readonly PermissionAction[]>
+> = {
+  dashboard: ['view'],
+  schools: ['view', 'add', 'edit', 'delete'],
+  branches: ['view', 'add', 'edit', 'delete'],
+  users: ['view', 'add', 'edit'],
+  roles: ['view', 'add', 'edit', 'delete'],
+  sessions: ['view', 'add', 'edit'],
+  classes: ['view', 'add', 'edit', 'delete'],
+  admissions: ['view', 'add', 'edit', 'approve'],
+  students: ['view', 'add', 'edit'],
+  guardians: ['view', 'add', 'edit'],
+  staff: ['view', 'add', 'edit'],
+  timetable: ['view', 'add', 'edit', 'publish'],
+  diary: ['view', 'edit', 'approve', 'publish'],
+  activities: ['view', 'add', 'edit', 'approve'],
+  notices: ['view', 'add', 'edit', 'publish'],
+  attendance: ['view', 'add', 'edit', 'submit', 'approve'],
+  exams: ['view', 'add', 'edit', 'submit', 'approve', 'publish', 'delete'],
+  homework: ['view', 'add', 'edit', 'submit', 'delete'],
+  questions: ['view', 'add', 'edit', 'delete'],
+  progress: ['view', 'edit'],
+  fees: ['view', 'add', 'edit', 'approve'],
+  payroll: ['view', 'add', 'edit', 'approve'],
+  expenses: ['view', 'add', 'edit', 'submit'],
+  inventory: ['view', 'add', 'edit'],
+  health: ['view', 'edit', 'submit'],
+  pickup: ['view', 'add', 'edit', 'approve'],
+  messages: ['view', 'add'],
+  meetings: ['view', 'add'],
+  complaints: ['view', 'edit'],
+  certificates: ['view', 'add', 'approve'],
+  approvals: ['view', 'approve'],
+  reports: ['view', 'export'],
+  settings: ['view', 'edit'],
+  profile: ['view'],
+};
+
+/** The keys the role editor offers: meaningful module actions plus the special keys. */
+export const OFFERED_PERMISSIONS: readonly PermissionKey[] = [
+  ...PERMISSION_MODULES.flatMap((module) =>
+    MODULE_ACTIONS[module].map(
+      (action): ModulePermission => `${module}.${action}`,
+    ),
+  ),
+  ...SPECIAL_PERMISSIONS,
+];

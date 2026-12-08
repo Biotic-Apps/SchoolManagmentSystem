@@ -16,7 +16,7 @@ function useReviewerOptions(staff: StaffDetail, branchId: string | null) {
     .filter((member) => member.roles.some((role) => REVIEWER_ROLES.includes(role)))
     .map((member) => ({
       id: member.userId as string,
-      name: `${member.name} (${member.roles.filter((role) => REVIEWER_ROLES.includes(role)).map(roleLabel).join(", ")})`,
+      name: `${member.name} (${member.roles.filter((role) => REVIEWER_ROLES.includes(role)).map((role) => roleLabel(role)).join(", ")})`,
     }));
   return { options, isLoading: query.isLoading };
 }

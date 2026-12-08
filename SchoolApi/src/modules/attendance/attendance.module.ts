@@ -3,6 +3,7 @@ import { AbsenceNotifier } from './absence-notifier';
 import { AttendanceSummaryService } from './attendance-summary.service';
 import { CorrectionApprovalHandler } from './corrections/correction-approval.handler';
 import { CorrectionService } from './corrections/correction.service';
+import { LateRegisterApprovalHandler } from './corrections/late-register-approval.handler';
 import { AttendanceLockProcessor } from './jobs/attendance-lock.processor';
 import { QrScanController } from './qr/qr-scan.controller';
 import { QrScanService } from './qr/qr-scan.service';
@@ -29,6 +30,7 @@ import { StudentAttendanceService } from './student-attendance.service';
     RegistersService,
     CorrectionService,
     CorrectionApprovalHandler,
+    LateRegisterApprovalHandler,
     StudentAttendanceService,
     AttendanceSummaryService,
     AttendanceLockProcessor,

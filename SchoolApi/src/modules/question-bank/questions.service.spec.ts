@@ -72,6 +72,41 @@ describe('QuestionsService.create', () => {
   });
 });
 
+describe('QuestionsService.create for branch-scoped staff', () => {
+  const branchScope = (sectionLimited: boolean) =>
+    Scope.createLimited({
+      schoolIds: [],
+      branchIds: sectionLimited ? [] : ['branch-1'],
+      sectionIds: sectionLimited ? ['sec-1'] : [],
+      memberSchoolIds: ['school-1'],
+      memberBranchIds: ['branch-1'],
+      sectionLimited,
+    });
+
+  it('lets a principal/coordinator (branch scope) add to their school bank', async () => {
+    const { service, repository } = setup();
+    await service.create(user, branchScope(false), dto);
+    expect(repository.create).toHaveBeenCalled();
+  });
+
+  it('lets a teacher (section scope) add to their school bank', async () => {
+    const { service, repository } = setup();
+    await service.create(user, branchScope(true), dto);
+    expect(repository.create).toHaveBeenCalled();
+  });
+
+  it('still refuses another school', async () => {
+    const { service, repository } = setup();
+    await expect(
+      service.create(user, branchScope(false), {
+        ...dto,
+        schoolId: 'school-2',
+      }),
+    ).rejects.toMatchObject({ message: 'School not in your scope' });
+    expect(repository.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('QuestionsService answer rules', () => {
   it('refuses an MCQ whose answer is not an option (400)', async () => {
     const { service, repository } = setup();
@@ -115,7 +150,9 @@ describe('QuestionsService answer rules', () => {
     repo.findById = jest.fn().mockResolvedValue(stored);
     repo.update = jest.fn();
     await expect(
-      service.update(Scope.createGlobal(), 'q-1', { correctAnswer: 'Berlin' }),
+      service.update(user, Scope.createGlobal(), 'q-1', {
+        correctAnswer: 'Berlin',
+      }),
     ).rejects.toMatchObject({
       message: 'The correct answer must be one of the options',
     });

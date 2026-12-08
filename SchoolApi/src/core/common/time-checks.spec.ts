@@ -1,5 +1,10 @@
 import { parseDate } from './dates';
-import { assertNotFuture, assertNotPastDay, onSchoolDay } from './time-checks';
+import {
+  assertNotFuture,
+  assertNotFutureDay,
+  assertNotPastDay,
+  onSchoolDay,
+} from './time-checks';
 
 // 27-Nov-2026 00:30 in Karachi is still 26-Nov in UTC.
 const NOW = new Date('2026-11-26T19:30:00.000Z');
@@ -11,6 +16,14 @@ describe('time checks (school day in Asia/Karachi)', () => {
     );
     expect(() => assertNotPastDay('2026-11-27', 'Date', NOW)).not.toThrow();
     expect(() => assertNotPastDay('2026-12-02', 'Date', NOW)).not.toThrow();
+  });
+
+  it('rejects a date after the school day, using the school time zone', () => {
+    expect(() => assertNotFutureDay('2026-11-28', 'paidOn', NOW)).toThrow(
+      'paidOn cannot be in the future',
+    );
+    expect(() => assertNotFutureDay('2026-11-27', 'paidOn', NOW)).not.toThrow();
+    expect(() => assertNotFutureDay('2026-11-01', 'paidOn', NOW)).not.toThrow();
   });
 
   it('rejects instants in the future beyond the clock-skew allowance', () => {

@@ -25,6 +25,7 @@ import { ComplaintAttachments } from './complaint-attachments';
 import { ComplaintNotifier } from './complaint-notifier';
 import { ComplaintOriginService } from './complaint-origin.service';
 import { ComplaintRouterService } from './complaint-router.service';
+import { ComplaintSubjectsService } from './complaint-subjects.service';
 import { routeComplaint } from './complaint-routing';
 import {
   attachmentIds,
@@ -52,6 +53,7 @@ export class ComplaintsService {
     private readonly sequences: SequenceService,
     private readonly notifier: ComplaintNotifier,
     private readonly audit: AuditService,
+    private readonly subjects: ComplaintSubjectsService,
   ) {}
 
   async create(
@@ -65,7 +67,12 @@ export class ComplaintsService {
     const origin = placement
       ? { schoolId: placement.schoolId, branchId: placement.branchId }
       : await this.origins.resolve(user, scope);
-    const againstUserId = await this.checkAgainst(user, dto.againstUserId);
+    const againstUserId = await this.checkAgainst(
+      user,
+      scope,
+      dto.againstUserId,
+      dto.studentId,
+    );
     const fileIds = await this.attachments.assertUsable(
       dto.attachmentFileIds,
       origin.schoolId,
@@ -210,16 +217,17 @@ export class ComplaintsService {
 
   private async checkAgainst(
     user: AuthUser,
+    scope: Scope,
     againstUserId: string | undefined,
+    studentId: string | undefined,
   ): Promise<string | null> {
     if (!againstUserId) return null;
     if (againstUserId === user.id) {
       throw invalid('You cannot file a complaint against yourself');
     }
-    const exists = await this.prisma.user.count({
-      where: { id: againstUserId },
-    });
-    if (!exists) throw notFound('User');
+    // Only staff the filer could pick in the form (same school/branch, or
+    // the child's teachers for parents) — not any user id of any school.
+    await this.subjects.assertAllowed(user, scope, againstUserId, studentId);
     return againstUserId;
   }
 }

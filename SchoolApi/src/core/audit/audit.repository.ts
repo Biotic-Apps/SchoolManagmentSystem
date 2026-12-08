@@ -14,6 +14,19 @@ export function actionFilter(
   return action.endsWith('.') ? { startsWith: action } : { equals: action };
 }
 
+/** One action filter, or any of several comma-separated ones (an area spread over prefixes). */
+export function actionWhere(
+  action: string | undefined,
+): Prisma.AuditLogWhereInput {
+  const parts = (action ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return {};
+  if (parts.length === 1) return { action: actionFilter(parts[0]) };
+  return { OR: parts.map((part) => ({ action: actionFilter(part) })) };
+}
+
 @Injectable()
 export class AuditRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -22,11 +35,11 @@ export class AuditRepository {
     const where: Prisma.AuditLogWhereInput = {
       AND: [
         scope.branchFilter(),
+        actionWhere(query.action),
         {
           entityType: query.entityType,
           entityId: query.entityId,
           actorId: query.actorId,
-          action: actionFilter(query.action),
           branchId: query.branchId,
           at: {
             gte: query.from ? parseDate(query.from) : undefined,

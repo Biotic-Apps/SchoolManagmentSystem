@@ -6,6 +6,7 @@ import { FilterSelect } from "@/components/shared/FilterSelect";
 import { JobProgressNotice } from "@/components/shared/JobProgressNotice";
 import { MIN_DAYS_OPTIONS } from "../../due-options";
 import { useDuesTab } from "../../use-dues-tab";
+import { FamilyChallanButton } from "../invoices/FamilyChallanButton";
 import { StudentLedgerDialog } from "../ledger/StudentLedgerDialog";
 import { RecordPaymentDialog } from "../payments/RecordPaymentDialog";
 import { DuesSelectionBar } from "./DuesSelectionBar";
@@ -40,6 +41,7 @@ export function DuesTab({ branchId }: { branchId: string | null }) {
           hasRows={!!tab.rows?.length}
           sending={tab.sending}
           onSend={tab.sendReminders}
+          extra={<FamilyChallanButton studentIds={tab.selectedIds} branchId={branchId} />}
         />
       )}
       <JobProgressNotice jobId={tab.reminderJobId} label="Sending reminders" doneLabel="Reminders sent to guardians." />

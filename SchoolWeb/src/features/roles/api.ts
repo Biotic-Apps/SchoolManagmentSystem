@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { rememberRoleNames } from "@/config/roles";
 import { http } from "@/lib/http";
 import { withRowFlash } from "@/lib/row-highlight";
 import { useApiMutation } from "@/lib/use-api-mutation";
@@ -21,7 +22,14 @@ export function usePermissionCatalogue() {
 export function useRoles() {
   return useQuery({
     queryKey: roleKeys.list,
-    queryFn: async () => (await http.get<Role[]>("/roles")).data,
+    queryFn: async () => {
+      const roles = (await http.get<Role[]>("/roles")).data;
+      rememberRoleNames(
+        roles.map((role) => role.key),
+        roles.map((role) => role.name),
+      );
+      return roles;
+    },
   });
 }
 

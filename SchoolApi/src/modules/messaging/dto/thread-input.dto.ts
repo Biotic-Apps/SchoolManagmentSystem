@@ -10,8 +10,10 @@ import {
   MinLength,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../../core/common/pagination/pagination-query.dto';
+import { Trim } from '../../../core/common/validation/trim';
 
 export class SendMessageDto {
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(5000)
@@ -32,6 +34,7 @@ export class CreateThreadDto extends SendMessageDto {
   @IsUUID()
   staffUserId?: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(200)

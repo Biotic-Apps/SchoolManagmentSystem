@@ -66,23 +66,83 @@ function previewValue(value: unknown): unknown {
   return value;
 }
 
-/** First 20 rows for display: row number, validity, public fields flattened. */
-export function previewOf(rows: StoredRow[]): Record<string, unknown>[] {
-  return rows.slice(0, 20).map((row) => {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+const nestedKey = (key: string, inner: string): string =>
+  `${key}${inner[0].toUpperCase()}${inner.slice(1)}`;
+
+export interface ImportPreview {
+  /** Column order as the template/parser defines it (jsonb storage loses key order). */
+  columns: string[];
+  rows: Record<string, unknown>[];
+}
+
+/**
+ * First 20 rows for display: row number, validity, public fields flattened. A nested object
+ * (the guardian) becomes its own columns at the parent's position; a row without it leaves them
+ * blank instead of adding an always-empty parent column.
+ */
+export function previewOf(stored: StoredRow[]): ImportPreview {
+  const sample = stored.slice(0, 20);
+  const nested = new Set<string>();
+  for (const row of sample)
+    for (const [key, value] of Object.entries(row.data))
+      if (isPlainObject(value)) nested.add(key);
+
+  const columns = new Set<string>(['row', 'valid']);
+  const rows = sample.map((row) => {
     const out: Record<string, unknown> = {
       row: row.row,
       valid: row.errors.length === 0,
     };
     for (const [key, value] of Object.entries(row.data)) {
       if (INTERNAL.test(key) || value === undefined) continue;
-      if (value && typeof value === 'object' && !Array.isArray(value)) {
-        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-          out[`${key}${k[0].toUpperCase()}${k.slice(1)}`] = v;
+      if (nested.has(key)) {
+        if (!isPlainObject(value)) continue;
+        for (const [k, v] of Object.entries(value)) {
+          if (INTERNAL.test(k)) continue;
+          columns.add(nestedKey(key, k));
+          out[nestedKey(key, k)] = v;
         }
       } else {
+        columns.add(key);
         out[key] = previewValue(value);
       }
     }
     return out;
   });
+  return { columns: orderColumns(sample, nested, columns), rows };
+}
+
+/** Parser order (the data object's key order, which follows the template), nested keys in place. */
+function orderColumns(
+  sample: StoredRow[],
+  nested: Set<string>,
+  present: Set<string>,
+): string[] {
+  const order: string[] = ['row', 'valid'];
+  const seen = new Set(order);
+  const push = (key: string) => {
+    if (present.has(key) && !seen.has(key)) {
+      seen.add(key);
+      order.push(key);
+    }
+  };
+  // Top-level keys in parser order first, so a nested object first seen on a later row keeps its slot.
+  const slots = [...new Set(sample.flatMap((row) => Object.keys(row.data)))];
+  for (const key of slots) {
+    if (!nested.has(key)) {
+      push(key);
+      continue;
+    }
+    for (const row of sample) {
+      const value = row.data[key];
+      if (isPlainObject(value))
+        for (const inner of Object.keys(value)) push(nestedKey(key, inner));
+    }
+  }
+  for (const key of present) push(key);
+  return order;
 }

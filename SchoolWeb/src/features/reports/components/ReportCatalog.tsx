@@ -29,7 +29,7 @@ export function ReportCatalog({ query, groups, onSelect }: ReportCatalogProps) {
   if (!groups.length) {
     return (
       <Card>
-        <EmptyState icon={BarChart3} title="No reports available" description="Reports for your role appear here." />
+        <EmptyState icon={BarChart3} title="No reports available" description="Each report also needs the matching view permission (for example View attendance or View fees). Ask your administrator if a report you need is missing." />
       </Card>
     );
   }

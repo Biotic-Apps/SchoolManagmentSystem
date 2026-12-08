@@ -15,6 +15,7 @@ function toneFor(percent: number) {
 }
 
 export function CollectionRateCard({ percent, loading }: CollectionRateCardProps) {
+  const shown = percent === null ? EMPTY_VALUE : `${Math.round(percent)}%`;
   return (
     <Card>
       <CardContent className="flex flex-col gap-3">
@@ -24,14 +25,18 @@ export function CollectionRateCard({ percent, loading }: CollectionRateCardProps
             <Skeleton className="h-6 w-16" />
           ) : (
             <span className="text-card-title font-semibold tabular-nums text-fg">
-              {percent === null ? EMPTY_VALUE : `${Math.round(percent)}%`}
+              {shown}
             </span>
           )}
         </div>
         {!loading && percent !== null && (
-          <ProgressBar percent={percent} tone={toneFor(percent)} label="Collection rate" />
+          <ProgressBar percent={percent} valueText={shown} tone={toneFor(percent)} label="Collection rate" />
         )}
-        <span className="text-caption text-fg-muted">Collected against billed for the month.</span>
+        <span className="text-caption text-fg-muted">
+          {percent !== null && percent > 100
+            ? "More was collected than billed this month (arrears or advance payments)."
+            : "Collected against billed for the month."}
+        </span>
       </CardContent>
     </Card>
   );

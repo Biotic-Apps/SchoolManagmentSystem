@@ -5,6 +5,7 @@ import {
   IsArray,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   ValidateNested,
 } from 'class-validator';
@@ -39,6 +40,20 @@ export class PublicApplicationInputDto {
   @IsString()
   @MaxLength(2000)
   notes?: string;
+}
+
+/** Status lookup: the number alone is guessable, so a guardian phone is required too. */
+export class PublicApplicationStatusQueryDto {
+  @IsString()
+  @MaxLength(40)
+  @Matches(/S/, { message: 'applicationNo is required' })
+  applicationNo!: string;
+
+  /** A guardian phone given on the application. */
+  @IsString()
+  @MaxLength(30)
+  @Matches(/d{7,}/, { message: 'guardianPhone must be a phone number' })
+  guardianPhone!: string;
 }
 
 // ── Output DTOs ─────────────────────────────────────────────
@@ -87,6 +102,7 @@ export class PublicApplicationResultDto {
 
 export class PublicApplicationStatusDto {
   applicationNo!: string;
+  /** Masked (initials only): the lookup is public. */
   childName!: string;
   className!: string;
   status!: ApplicationStatus;

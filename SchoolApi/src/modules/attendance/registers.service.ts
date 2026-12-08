@@ -10,6 +10,8 @@ import { today } from '../../core/common/week';
 import { ClientRequestService } from '../../core/idempotency/client-request.service';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import { ProbationGate } from '../../core/probation/probation-gate';
+import { ApprovalService } from '../../core/approvals/approval.service';
+import { isSuperAdmin } from '../../core/rbac/actor';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { WorkingDayService } from '../school-day/working-day.service';
 import type {
@@ -28,6 +30,9 @@ import {
 } from './register-submit.action';
 import { RegisterViewService } from './register-view.service';
 import { RegisterWriter } from './register-writer';
+import { RegistersRepository } from './registers.repository';
+import { correctionApprover } from './corrections/correction-approver';
+import { LATE_REGISTER_ENTITY } from './corrections/late-register-approval.handler';
 import type { RegisterAction } from './register-state';
 
 /** Student attendance registers: draft (H)(X)(O), submit (P)(X)(O). */
@@ -45,6 +50,8 @@ export class RegistersService {
     private readonly audit: AuditService,
     private readonly lock: RegisterLockPolicy,
     private readonly absences: AbsenceNotifier,
+    private readonly repository: RegistersRepository,
+    private readonly approvals: ApprovalService,
   ) {}
 
   async get(scope: Scope, sectionId: string, date: string) {
@@ -102,6 +109,22 @@ export class RegistersService {
       userId: user.id,
       onBehalfOfStaffId: actor.onBehalfOfStaffId,
     };
+    // A past day first submitted after its lock: the marks reach parents
+    // (absence notices) and the record only once approved, like a correction.
+    if (date < today() && !isSuperAdmin(user)) {
+      const approvalId = await this.holdLate(
+        user,
+        actor.section,
+        date,
+        payload,
+      );
+      this.stage(actor.section, registerId, 'attendance.submit_request', {
+        result: 'PENDING_REVIEW',
+        late: true,
+        approvalId,
+      });
+      return this.view.build(actor.section, date);
+    }
     const result = await this.gate.run(
       { userId: user.id, onBehalfOfStaffId: actor.onBehalfOfStaffId },
       {
@@ -184,6 +207,60 @@ export class RegistersService {
       studentIds: result.filledStudentIds,
     });
     await this.absences.notify(registerId);
+  }
+
+  /** Holds a late register (PENDING_REVIEW) behind an approval; returns its id. */
+  private async holdLate(
+    user: AuthUser,
+    section: Section,
+    date: Date,
+    payload: RegisterSubmitPayload,
+  ): Promise<string> {
+    const names = await this.prisma.section.findUniqueOrThrow({
+      where: { id: section.id },
+      select: { name: true, schoolClass: { select: { name: true } } },
+    });
+    const route = correctionApprover(user, section.branchId);
+    return this.prisma.$transaction(async (tx) => {
+      const roster = await this.repository.roster(section.id, date, tx);
+      const ids = roster.map((s) => s.studentId);
+      const leave = await this.repository.onLeave(ids, date, tx);
+      await this.writer.assertComplete(tx, payload.registerId, ids, leave);
+      const marks = await tx.attendanceEntry.groupBy({
+        by: ['status'],
+        where: { registerId: payload.registerId },
+        _count: { _all: true },
+      });
+      const day = formatDate(date);
+      const reason = `Submitted on ${formatDate(today())}, after attendance for ${day} closed`;
+      const approval = await this.approvals.create(
+        {
+          type: 'ATTENDANCE_CORRECTION',
+          entityType: LATE_REGISTER_ENTITY,
+          entityId: payload.registerId,
+          schoolId: section.schoolId,
+          branchId: route.branchId,
+          requestedById: user.id,
+          title: `Late attendance: ${names.schoolClass.name} ${names.name} ${day}`,
+          // Shown in the approval drawer; also replayed on approval.
+          payload: {
+            ...payload,
+            className: names.schoolClass.name,
+            sectionName: names.name,
+            date: day,
+            ...Object.fromEntries(
+              marks.map((m) => [m.status.toLowerCase(), m._count._all]),
+            ),
+            reason,
+          },
+          reason,
+          steps: [{ approverRole: route.approverRole }],
+        },
+        tx,
+      );
+      await this.submitAction.onHeld(payload, approval.id, tx);
+      return approval.id;
+    });
   }
 
   private async checkDate(section: Section, value: string): Promise<Date> {

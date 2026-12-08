@@ -23,7 +23,7 @@ export class FinanceDashboardDto {
   collectedMinor!: number;
   outstandingMinor!: number;
   overdueMinor!: number;
-  /** collected / billed, 2 decimals (0.87 = 87%). */
+  /** collected / billed as a fraction, 2 decimals (0.87 = 87%); above 1 when arrears or advances are collected (1.6 = 160%). */
   collectionRate!: number;
   expensesMinor!: number;
   payrollMinor!: number;

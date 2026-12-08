@@ -81,6 +81,11 @@ export class StaffAttendanceRowDto {
   checkIn!: string | null;
   checkOut!: string | null;
   remark!: string | null;
+  @ApiProperty({
+    description:
+      "The caller's own row: read-only for them (nobody marks their own attendance)",
+  })
+  self!: boolean;
 }
 
 export class StaffAttendanceDayDto {

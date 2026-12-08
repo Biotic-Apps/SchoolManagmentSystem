@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { Gender } from '../../../generated/prisma/client';
 import { IsOptionalDateOnly } from '../../../core/common/validation/is-date-only';
+import { NotFutureDate } from '../../../core/common/validation/not-future-date';
 import { ID_NUMBER_PATTERN } from './child-input.dto';
 
 export class UpdateStudentDto {
@@ -24,6 +25,7 @@ export class UpdateStudentDto {
   lastName?: string;
 
   @IsOptionalDateOnly()
+  @NotFutureDate()
   dob?: string;
 
   @IsOptional()

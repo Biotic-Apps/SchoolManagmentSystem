@@ -5,6 +5,7 @@ import { ComplaintEscalationService } from './complaint-escalation.service';
 import { ComplaintNotifier } from './complaint-notifier';
 import { ComplaintOriginService } from './complaint-origin.service';
 import { ComplaintRouterService } from './complaint-router.service';
+import { ComplaintSubjectsService } from './complaint-subjects.service';
 import { ComplaintsController } from './complaints.controller';
 import { ComplaintsService } from './complaints.service';
 import { SlaCheckProcessor } from './jobs/sla-check.processor';
@@ -20,6 +21,7 @@ import { SlaCheckProcessor } from './jobs/sla-check.processor';
     ComplaintNotifier,
     ComplaintOriginService,
     ComplaintRouterService,
+    ComplaintSubjectsService,
     SlaCheckProcessor,
   ],
 })

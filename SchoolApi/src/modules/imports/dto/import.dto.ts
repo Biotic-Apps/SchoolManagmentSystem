@@ -94,6 +94,9 @@ export class ImportDetailDto extends ImportSummaryDto {
   errors!: ImportRowErrorDto[];
   @ApiProperty({ type: 'array', items: { type: 'object' } })
   preview!: Record<string, unknown>[];
+  /** Preview column order (template order); absent on imports validated before it existed. */
+  @ApiPropertyOptional({ type: [String] })
+  previewColumns?: string[];
   @ApiPropertyOptional({ type: 'object', additionalProperties: true })
   reconciliation!: Record<string, unknown> | null;
   error!: string | null;

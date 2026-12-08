@@ -48,7 +48,7 @@ export function useStaffAttendanceEditor(branchId: string, date: string) {
   };
 
   const markAllPresent = () => {
-    for (const row of rows) if (!row.status) update(row.staffId, { status: "PRESENT" });
+    for (const row of rows) if (!row.status && !row.self) update(row.staffId, { status: "PRESENT" });
   };
 
   const submit = () =>
@@ -56,8 +56,9 @@ export function useStaffAttendanceEditor(branchId: string, date: string) {
       {
         branchId,
         date,
+        // The own row is read-only; the API refuses any change to it.
         entries: rows
-          .filter((row): row is StaffRow & { status: AttendanceStatus } => !!row.status)
+          .filter((row): row is StaffRow & { status: AttendanceStatus } => !!row.status && !row.self)
           .map((row) => ({
             staffId: row.staffId,
             status: row.status,

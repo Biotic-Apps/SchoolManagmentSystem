@@ -3,7 +3,8 @@ import type { DataTableColumn } from "@/components/shared/DataTable";
 import { RowActions } from "@/components/shared/RowActions";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatDate } from "@/lib/format";
-import { formatTimeRange } from "@/lib/time";
+import { toIsoDate } from "@/lib/dates";
+import { formatTimeRange, pad } from "@/lib/time";
 import { modeLabel } from "./options";
 import type { Meeting } from "./types";
 
@@ -56,14 +57,29 @@ export function meetingColumns(handlers: MeetingRowHandlers): DataTableColumn<Me
               { id: "accept", label: "Accept request", icon: CalendarCheck, onSelect: () => handlers.onAccept(row) },
               { id: "decline", label: "Decline request", icon: CalendarX, danger: true, onSelect: () => handlers.onDecline(row) },
             ].map((action) => ({ ...action, hidden: row.status !== "REQUESTED" })),
+            // Outcomes only once the meeting has started (the API refuses earlier).
             ...[
               { id: "complete", label: "Complete", icon: CircleCheck, onSelect: () => handlers.onComplete(row) },
               { id: "no-show", label: "Mark no-show", icon: UserX, onSelect: () => handlers.onNoShow(row) },
-              { id: "cancel", label: "Cancel meeting", icon: CircleX, danger: true, onSelect: () => handlers.onCancel(row) },
-            ].map((action) => ({ ...action, hidden: row.status !== "SCHEDULED" })),
+            ].map((action) => ({ ...action, hidden: row.status !== "SCHEDULED" || !hasStarted(row) })),
+            {
+              id: "cancel",
+              label: "Cancel meeting",
+              icon: CircleX,
+              danger: true,
+              onSelect: () => handlers.onCancel(row),
+              hidden: row.status !== "SCHEDULED",
+            },
           ]}
         />
       ),
     },
   ];
+}
+
+/** The meeting's start (school-local date and time) is now or earlier. */
+export function hasStarted(meeting: Pick<Meeting, "date" | "startTime">, now = new Date()): boolean {
+  const today = toIsoDate(now);
+  if (meeting.date !== today) return meeting.date < today;
+  return meeting.startTime <= `${pad(now.getHours())}:${pad(now.getMinutes())}`;
 }

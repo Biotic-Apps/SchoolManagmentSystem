@@ -18,6 +18,7 @@ import type {
   UpdateExamPaperDto,
 } from './dto/exam-paper.dto';
 import { toExamPaperDto } from './question-bank.mapper';
+import { canEditBankItem, canWriteSchoolBank } from './question-bank-access';
 import { QuestionsRepository } from './questions.repository';
 import { sectionsTotal } from './question-rules';
 
@@ -86,7 +87,7 @@ export class ExamPapersService {
     scope: Scope,
     dto: GenerateExamPaperDto,
   ): Promise<ExamPaperDto> {
-    if (!scope.canManageSchool(dto.schoolId))
+    if (!canWriteSchoolBank(scope, dto.schoolId))
       throw invalid('School not in your scope');
     assertTotal(dto.totalMarks, sectionsTotal(dto.sections));
 
@@ -138,6 +139,7 @@ export class ExamPapersService {
   }
 
   async update(
+    user: AuthUser,
     scope: Scope,
     id: string,
     dto: UpdateExamPaperDto,
@@ -145,7 +147,7 @@ export class ExamPapersService {
     const existing = await this.prisma.generatedPaper.findUnique({
       where: { id },
     });
-    if (!existing || !scope.canManageSchool(existing.schoolId))
+    if (!existing || !canEditBankItem(scope, user.id, existing))
       throw notFound('Exam paper');
     if (dto.totalMarks !== undefined) {
       const stored = existing.sections as unknown as PaperSectionDto[];

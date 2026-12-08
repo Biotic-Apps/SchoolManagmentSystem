@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { invalid, notFound, forbidden } from '../../core/common/errors/errors';
 import type { AuthUser } from '../../core/common/types/auth-user';
+import { AuditService } from '../../core/audit/audit.service';
 import { UrlSigner } from '../../core/files/url-signer';
 import { QUEUES } from '../../core/jobs/queues';
 import type { Scope } from '../../core/rbac/scope/scope';
@@ -35,6 +36,7 @@ export class ReportsService {
     private readonly tasks: AsyncTaskService,
     private readonly targets: ReportScopeService,
     private readonly signer: UrlSigner,
+    private readonly audit: AuditService,
   ) {}
 
   catalog(user: AuthUser, scope: Scope): ReportCatalogEntryDto[] {
@@ -73,6 +75,20 @@ export class ReportsService {
       branchId: target.branchId,
       format: dto.format,
       params: { key: report.key, ...params },
+    });
+    // Exports of student, fee and payroll data must be traceable (report.download covers the file).
+    this.audit.stage({
+      action: 'report.run',
+      entityType: 'Report',
+      entityId: jobId,
+      schoolId: target.schoolId,
+      branchId: target.branchId,
+      after: {
+        name: report.title,
+        key: report.key,
+        format: dto.format,
+        params,
+      },
     });
     return { jobId };
   }

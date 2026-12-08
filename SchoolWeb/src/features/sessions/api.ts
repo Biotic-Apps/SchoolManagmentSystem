@@ -40,7 +40,7 @@ export function useSessionOptions(branchId: string | null) {
     name: session.status === "ACTIVE" ? `${session.name} (active)` : session.name,
   }));
   const activeId = sessions.find((session) => session.status === "ACTIVE")?.id ?? sessions[0]?.id ?? null;
-  return { sessions, options, activeId, isLoading: query.isLoading };
+  return { sessions, options, activeId, isLoading: query.isLoading, error: query.error };
 }
 
 export function useSaveAcademicSession() {

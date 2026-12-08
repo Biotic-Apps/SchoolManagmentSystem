@@ -20,6 +20,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { localDateTime } from '../../school-day/clock';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { SchoolScheduleService } from '../../school-day/school-schedule.service';
 import { StudentPlacementService } from '../../school-day/student-placement.service';
 import type {
   CloseIncidentDto,
@@ -31,6 +32,8 @@ import { studentScopeWhere } from './incident-scope';
 import { INCIDENT_INCLUDE, IncidentMapper } from './incident.mapper';
 
 const DAY_MS = 86_400_000;
+/** Incidents are reported soon after they happen; older ones are typos. */
+export const INCIDENT_BACKDATE_DAYS = 30;
 
 /** Contract §10: incidents reported by staff; guardians alerted at once. */
 @Injectable()
@@ -43,6 +46,7 @@ export class IncidentsService {
     private readonly notifications: NotificationService,
     private readonly audit: AuditService,
     private readonly mapper: IncidentMapper,
+    private readonly schedule: SchoolScheduleService,
   ) {}
 
   async report(
@@ -53,6 +57,13 @@ export class IncidentsService {
     if (scope.guardian) throw forbidden('Only staff report incidents');
     assertNotFuture(new Date(dto.occurredAt), 'Incident time');
     const placement = await this.placements.read(scope, dto.studentId);
+    await this.schedule.assertRecentPast({
+      studentId: dto.studentId,
+      branchId: placement.branchId,
+      at: new Date(dto.occurredAt),
+      label: 'Incident time',
+      maxDaysBack: INCIDENT_BACKDATE_DAYS,
+    });
     const fileIds = [...new Set(dto.attachmentFileIds ?? [])];
     for (const fileId of fileIds) {
       await this.files.assertUsable(fileId, {

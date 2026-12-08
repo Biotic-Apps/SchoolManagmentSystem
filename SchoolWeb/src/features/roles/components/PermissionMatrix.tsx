@@ -4,12 +4,13 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { usePermissionMatrix } from "../use-permission-matrix";
 import { usePermissionSelection } from "../use-permission-selection";
+import { PermissionDependencyHints } from "./PermissionDependencyHints";
 import { PermissionGrid } from "./PermissionGrid";
 import { SpecialPermissionList } from "./SpecialPermissionList";
 
 /** Module × action permission editor bound to the surrounding role form. */
 export function PermissionMatrix({ readOnly }: { readOnly: boolean }) {
-  const { matrix, total, query } = usePermissionMatrix();
+  const { matrix, catalogue, total, query } = usePermissionMatrix();
   const selection = usePermissionSelection(matrix.rows);
 
   if (query.isLoading) return <Skeleton className="h-64 w-full" />;
@@ -25,6 +26,7 @@ export function PermissionMatrix({ readOnly }: { readOnly: boolean }) {
       </div>
       <PermissionGrid rows={matrix.rows} selection={selection} readOnly={readOnly} />
       <SpecialPermissionList permissions={matrix.specials} selection={selection} readOnly={readOnly} />
+      {!readOnly && <PermissionDependencyHints catalogue={catalogue} selection={selection} />}
       {selection.error && (
         <p role="alert" className="text-caption text-error">
           {selection.error}

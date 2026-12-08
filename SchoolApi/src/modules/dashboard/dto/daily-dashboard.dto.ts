@@ -39,6 +39,10 @@ export class AttendanceTodayDto {
 
 export class SectionRegisterStatusDto {
   sectionId!: string;
+  @ApiProperty({ type: String, nullable: true })
+  className!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  sectionName!: string | null;
   @ApiProperty({
     enum: ['UNMARKED', 'DRAFT', 'SUBMITTED', 'LOCKED', 'PENDING_REVIEW'],
   })

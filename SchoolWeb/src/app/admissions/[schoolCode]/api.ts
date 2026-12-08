@@ -78,7 +78,16 @@ export async function submitApplication(
   return json<ApplicationResult>(res);
 }
 
-export async function checkStatus(applicationNo: string): Promise<ApplicationStatus> {
-  const res = await fetch(`${BASE}/status/${encodeURIComponent(applicationNo)}`);
+/** Needs the application number and a guardian phone given on the form; the child name comes back masked. */
+export async function checkStatus(
+  schoolCode: string,
+  applicationNo: string,
+  guardianPhone: string,
+): Promise<ApplicationStatus> {
+  const res = await fetch(`${BASE}/schools/${encodeURIComponent(schoolCode)}/status`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ applicationNo, guardianPhone }),
+  });
   return json<ApplicationStatus>(res);
 }

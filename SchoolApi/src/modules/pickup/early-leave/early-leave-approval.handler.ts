@@ -6,6 +6,7 @@ import { AuditService } from '../../../core/audit/audit.service';
 import { formatDate } from '../../../core/common/dates';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { assertLeaveNotPassed } from './early-leave-rules';
 
 export const EARLY_LEAVE_ENTITY = 'EarlyLeave';
 
@@ -28,10 +29,16 @@ export class EarlyLeaveApprovalHandler
     this.registry.register(this);
   }
 
-  onApproved(
+  async onApproved(
     request: ApprovalRequest,
     tx: Prisma.TransactionClient,
   ): Promise<void> {
+    // The approvals inbox decides here too: a stale request cannot be approved.
+    const leave = await tx.earlyLeave.findUnique({
+      where: { id: request.entityId },
+      select: { date: true, time: true, status: true },
+    });
+    if (leave?.status === 'REQUESTED') assertLeaveNotPassed(leave);
     return this.apply(request, tx, 'APPROVED');
   }
 

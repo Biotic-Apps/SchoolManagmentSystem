@@ -15,6 +15,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { Trim } from '../../../core/common/validation/trim';
 import {
   IsDateOnly,
   IsOptionalDateOnly,
@@ -162,6 +163,7 @@ export class CreateOverrideDto {
   @IsUUID()
   substituteStaffId!: string;
 
+  @Trim()
   @IsString()
   @MinLength(3)
   @MaxLength(300)

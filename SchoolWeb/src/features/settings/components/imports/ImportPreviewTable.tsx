@@ -5,8 +5,8 @@ import type { ImportPreviewRow } from "../../import-types";
 import { previewColumns, type KeyedPreviewRow } from "../../preview-columns";
 
 /** First parsed rows; the table scrolls sideways inside its own container. */
-export function ImportPreviewTable({ preview }: { preview: ImportPreviewRow[] }) {
-  const columns = useMemo(() => previewColumns(preview), [preview]);
+export function ImportPreviewTable({ preview, order }: { preview: ImportPreviewRow[]; order?: string[] }) {
+  const columns = useMemo(() => previewColumns(preview, order), [preview, order]);
   const rows: KeyedPreviewRow[] = useMemo(
     () => preview.map((values, index) => ({ key: String(index), values })),
     [preview],

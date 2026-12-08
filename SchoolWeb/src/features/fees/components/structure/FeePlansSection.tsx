@@ -13,6 +13,7 @@ export function FeePlansSection({ tab }: { tab: FeeStructureTab }) {
     className: tab.className,
     canEdit: tab.canEdit,
     canApprove: tab.canApprove,
+    currentUserId: tab.currentUserId,
     approvingId: tab.approvingId,
     onEdit: (plan) => tab.planDialog.show(plan),
     onApprove: tab.approvePlan,

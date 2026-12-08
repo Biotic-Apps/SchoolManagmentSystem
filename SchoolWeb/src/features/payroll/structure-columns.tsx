@@ -28,7 +28,15 @@ export const structureStaffColumns: DataTableColumn<PayrollStaffRow>[] = [
     id: "gross",
     header: "Gross",
     className: cn(NUMERIC_COLUMN, "whitespace-nowrap"),
-    cell: (row) => (row.salary ? <MoneyText amountMinor={row.salary.grossMinor} /> : "—"),
+    cell: (row) =>
+      !row.salary ? (
+        "—"
+      ) : (
+        <span className="flex flex-col items-end gap-1">
+          <MoneyText amountMinor={row.salary.grossMinor} />
+          {row.salary.deductionsMinor > row.salary.grossMinor && <Badge tone="warning">Deductions exceed pay</Badge>}
+        </span>
+      ),
   },
   {
     id: "overtime",

@@ -11,6 +11,7 @@ import { errorMessage } from "@/lib/error-messages";
 import { useDialogState } from "@/lib/use-dialog-state";
 import type { Invoice } from "../../types";
 import { useParentFees } from "../../use-parent-fees";
+import { FamilyChallanButton } from "../invoices/FamilyChallanButton";
 import { FeeSummaryCards } from "../ledger/FeeSummaryCards";
 import { ParentInvoiceDrawer } from "./ParentInvoiceDrawer";
 import { ParentProofsSection } from "./ParentProofsSection";
@@ -25,19 +26,22 @@ export function ParentFeesView() {
 
   const { payable, onlineGateway } = fees;
 
-  const actions = fees.hasOpenInvoice && (
-    <div className="flex gap-2">
-      {onlineGateway && (
+  const actions = (fees.hasOpenInvoice || fees.familyStudentIds.length > 1) && (
+    <div className="flex flex-wrap gap-2">
+      {fees.familyStudentIds.length > 0 && <FamilyChallanButton studentIds={fees.familyStudentIds} />}
+      {fees.hasOpenInvoice && onlineGateway && (
         // Starts with the oldest unpaid invoice; the dialog lets the parent pick another.
         <Button variant="primary" onClick={() => payOnline.show(payable[0])}>
           <CreditCard />
           Pay Online
         </Button>
       )}
-      <Button variant="secondary" onClick={() => upload.show()}>
-        <Upload />
-        Upload payment proof
-      </Button>
+      {fees.hasOpenInvoice && (
+        <Button variant="secondary" onClick={() => upload.show()}>
+          <Upload />
+          Upload payment proof
+        </Button>
+      )}
     </div>
   );
 

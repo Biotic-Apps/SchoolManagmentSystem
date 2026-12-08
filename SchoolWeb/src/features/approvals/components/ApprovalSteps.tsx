@@ -1,7 +1,7 @@
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatDateTime } from "@/lib/format";
-import { approverLabel, decidedByName, stepStatus } from "../step-format";
+import { approverLabel, decidedByName, stepLimitLabel, stepStatus } from "../step-format";
 import type { ApprovalRequest } from "../types";
 
 export function ApprovalSteps({ request }: { request: ApprovalRequest }) {
@@ -16,6 +16,7 @@ export function ApprovalSteps({ request }: { request: ApprovalRequest }) {
         <ol className="flex flex-col gap-3">
           {steps.map((step) => {
             const by = decidedByName(step.decidedBy);
+            const limit = stepLimitLabel(step);
             return (
               <li key={step.order} className="flex gap-3 rounded-input border border-border p-3">
                 <span className="grid size-7 shrink-0 place-items-center rounded-full bg-selected text-caption font-semibold text-on-selected">
@@ -26,6 +27,7 @@ export function ApprovalSteps({ request }: { request: ApprovalRequest }) {
                     <span className="text-label font-medium text-fg">{approverLabel(step)}</span>
                     <StatusBadge status={stepStatus(step, request)} />
                   </div>
+                  {limit && <span className="text-caption text-fg-muted">{limit}</span>}
                   {step.decidedAt && (
                     <span className="text-caption text-fg-muted">
                       {by ? `${by} · ` : ""}

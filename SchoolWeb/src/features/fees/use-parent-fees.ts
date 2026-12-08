@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useActiveChild } from "@/features/auth/use-active-child";
+import { useSession } from "@/features/auth/session-context";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { useFeeSummary } from "./ledger-api";
 import { useChildInvoices, useChildProofs } from "./parent-api";
@@ -10,6 +11,9 @@ import type { Invoice } from "./types";
 /** PARENT: fees of the child picked in the Topbar. */
 export function useParentFees() {
   const child = useActiveChild();
+  const { session } = useSession();
+  // All verified children: the family challan prints every child's open invoices.
+  const familyStudentIds = session?.activeRole === "PARENT" ? session.children.map((c) => c.id) : [];
   const studentId = child?.id ?? null;
   const summary = useFeeSummary(studentId);
   const invoices = useChildInvoices(studentId);
@@ -28,6 +32,7 @@ export function useParentFees() {
   const onlineGateway = summary.data?.onlineGatewayEnabled ? (summary.data.onlineGateway ?? null) : null;
   return {
     child,
+    familyStudentIds,
     summary,
     invoices,
     rows,

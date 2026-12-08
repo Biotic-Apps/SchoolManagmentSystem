@@ -31,6 +31,8 @@ export function useGuardianDetail(guardianId: string | null) {
     guardian,
     children,
     canEdit,
+    // Family challan: the API prints open invoices of VERIFIED links only.
+    canFamilyChallan: can("fees.view") && children.some((child) => child.status === "VERIFIED"),
     canLinkChild: can("students.edit"),
     onUnlink: canEdit ? removeChild : undefined,
     edit,

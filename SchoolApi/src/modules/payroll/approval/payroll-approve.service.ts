@@ -11,7 +11,9 @@ import { sumMinor } from '../../finance-core/money';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
 import { PayrollAccess } from '../payroll-access.service';
 import type { PayrollRunDto } from '../runs/dto/run.dto';
+import { assertRunMonthEnded } from '../runs/run-month';
 import { RunViewService } from '../runs/run-view.service';
+import { payslipMonth } from '../payslips/payslip-pdf';
 import { routeLines } from './approval-routing';
 import { LINES_ENTITY, RUN_ENTITY } from './payroll-approval.handler';
 
@@ -44,6 +46,7 @@ export class PayrollApproveService {
     if (run.pendingApprovalIds.length > 0) {
       throw conflict('Payroll run is awaiting super admin approval');
     }
+    assertRunMonthEnded(run.month, 'approved');
     // Super admins may approve their own prepared run (they are often the only
     // admin user). Their own salary line is still routed to another super admin
     // via routeLines(), so self-pay is never silently approved.
@@ -76,7 +79,9 @@ export class PayrollApproveService {
     const pick = (ids: string[]) => lines.filter((l) => ids.includes(l.id));
     const direct = pick(routing.branch);
     const routed = pick(routing.superAdmin);
-    const title = `Payroll ${run.month}`;
+    const title = `Payroll ${payslipMonth(run.month)}`;
+    const names = (rows: typeof lines) =>
+      rows.map((l) => l.staff.name).join(', ');
 
     const created = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.payrollRun.updateMany({
@@ -102,7 +107,12 @@ export class PayrollApproveService {
               branchId: run.branchId,
               requestedById: run.reviewedById!,
               title,
-              payload: { runId: run.id, lineIds: routing.branch },
+              payload: {
+                runId: run.id,
+                month: run.month,
+                lineCount: direct.length,
+                lineIds: routing.branch,
+              },
               amountMinor: sumMinor(direct.map((l) => l.netMinor)),
               steps: [{ approverUserId: user.id }],
             },
@@ -116,8 +126,13 @@ export class PayrollApproveService {
               entityType: LINES_ENTITY,
               branchId: null,
               requestedById: user.id,
-              title: `${title}: ${routed.map((l) => l.staff.name).join(', ')}`,
-              payload: { runId: run.id, lineIds: routing.superAdmin },
+              title: `${title}: ${names(routed)}`,
+              payload: {
+                runId: run.id,
+                month: run.month,
+                staffNames: names(routed),
+                lineIds: routing.superAdmin,
+              },
               reason: 'Salary of the approver or the branch principal',
               amountMinor: sumMinor(routed.map((l) => l.netMinor)),
               steps: [{ approverRole: RoleKey.SUPER_ADMIN }],

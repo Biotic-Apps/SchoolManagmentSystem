@@ -11,6 +11,7 @@ import {
 import { EnquiryStatus, Gender } from '../../../generated/prisma/client';
 import { ListQueryDto } from '../../../core/common/pagination/list-query.dto';
 import { IsOptionalDateOnly } from '../../../core/common/validation/is-date-only';
+import { NotFutureDate } from '../../../core/common/validation/not-future-date';
 import { PHONE_PATTERN } from '../../me/dto/update-me.dto';
 
 export class EnquiryDto {
@@ -48,6 +49,7 @@ export class CreateEnquiryDto {
   childName!: string;
 
   @IsOptionalDateOnly()
+  @NotFutureDate()
   dob?: string;
 
   @IsString()
@@ -97,6 +99,7 @@ export class ConvertEnquiryDto {
   gender!: Gender;
 
   @IsOptionalDateOnly()
+  @NotFutureDate()
   dob?: string;
 }
 

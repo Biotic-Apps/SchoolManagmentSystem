@@ -49,6 +49,34 @@ export class UsersService {
     return toPageResult(rows.map(toUserSummary), total, query);
   }
 
+  /** A taken email or phone is a field error on that field, not a generic conflict. */
+  private async assertContactFree(
+    value: { email?: string; phone?: string },
+    exceptUserId?: string,
+  ): Promise<void> {
+    const taken = await this.repository.contactsInUse(value, exceptUserId);
+    const details = [
+      ...(taken.email
+        ? [
+            {
+              field: 'email',
+              message: `${value.email} is already used by another account`,
+            },
+          ]
+        : []),
+      ...(taken.phone
+        ? [
+            {
+              field: 'phone',
+              message: `${value.phone} is already used by another account`,
+            },
+          ]
+        : []),
+    ];
+    if (details.length)
+      throw invalid(details.map((d) => d.message).join('; '), details);
+  }
+
   async get(scope: Scope, id: string): Promise<UserDetailDto> {
     return toUserDetail(await this.find(scope, id));
   }
@@ -59,6 +87,7 @@ export class UsersService {
     dto: CreateUserDto,
   ): Promise<CreatedUserDto> {
     if (!dto.email && !dto.phone) throw invalid('email or phone is required');
+    await this.assertContactFree(contact(dto));
     const resolved = await Promise.all(
       dto.assignments.map((a) => this.resolver.resolve(a, user.id)),
     );
@@ -106,6 +135,7 @@ export class UsersService {
     dto: UpdateUserDto,
   ): Promise<UserDetailDto> {
     const before = await this.find(scope, id);
+    await this.assertContactFree(contact(dto), id);
     const row = await this.repository.update(id, {
       name: dto.name?.trim(),
       ...contact(dto),

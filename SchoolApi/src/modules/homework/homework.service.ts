@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, SubmissionStatus } from '../../generated/prisma/client';
 import { parseDate } from '../../core/common/dates';
-import { forbidden, invalid, notFound } from '../../core/common/errors/errors';
+import {
+  conflict,
+  forbidden,
+  forbiddenScope,
+  invalid,
+  notFound,
+} from '../../core/common/errors/errors';
 import { today } from '../../core/common/week';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { FileRefService } from '../../core/files/file-ref.service';
@@ -117,6 +123,9 @@ export class HomeworkService {
       branchId: section.branchId,
       schoolId: section.schoolId,
     });
+    this.assertTeaches(user, scope, section, dto.subjectId);
+    const dueDate = parseDate(dto.dueDate);
+    if (dueDate < today()) throw invalid('dueDate cannot be in the past');
     // Validate file attachments
     for (const fileId of dto.attachmentFileIds ?? []) {
       await this.files.assertUsable(fileId, {
@@ -125,7 +134,6 @@ export class HomeworkService {
         purposes: ['ATTACHMENT', 'DOCUMENT'],
       });
     }
-    const dueDate = parseDate(dto.dueDate);
     const row = await this.prisma.homework.create({
       data: {
         schoolId: section.schoolId,
@@ -159,6 +167,9 @@ export class HomeworkService {
     });
     if (!hw) throw notFound('Homework');
     scope.assertReadSection(hw.section);
+    this.assertTeaches(user, scope, hw.section, hw.subjectId);
+    if (dto.dueDate !== undefined && parseDate(dto.dueDate) < today())
+      throw invalid('dueDate cannot be in the past');
     // Validate new attachments
     if (dto.attachmentFileIds) {
       for (const fileId of dto.attachmentFileIds) {
@@ -185,7 +196,11 @@ export class HomeworkService {
     return this.mapper.toHomeworkDto(row);
   }
 
-  async archive(scope: Scope, homeworkId: string): Promise<HomeworkDto> {
+  async archive(
+    user: AuthUser,
+    scope: Scope,
+    homeworkId: string,
+  ): Promise<HomeworkDto> {
     const hw = await this.prisma.homework.findUnique({
       where: { id: homeworkId },
       include: {
@@ -194,6 +209,11 @@ export class HomeworkService {
     });
     if (!hw) throw notFound('Homework');
     scope.assertReadSection(hw.section);
+    if (!user.permissions.has('homework.delete')) {
+      if (hw.assignedById !== user.id)
+        throw forbidden('You can only remove homework you set');
+      this.assertTeaches(user, scope, hw.section, hw.subjectId);
+    }
     const row = await this.prisma.homework.update({
       where: { id: homeworkId },
       data: { status: 'ARCHIVED' },
@@ -236,6 +256,16 @@ export class HomeworkService {
     if (!dto.text && !dto.fileIds?.length) {
       throw invalid('Submission must include text or at least one file');
     }
+    // A graded submission is final: the teacher returns it to reopen it
+    // (re-submitting would silently wipe the marks and feedback).
+    const previous = await this.prisma.homeworkSubmission.findUnique({
+      where: { homeworkId_studentId: { homeworkId, studentId } },
+      select: { status: true },
+    });
+    if (previous?.status === 'GRADED')
+      throw conflict(
+        'This homework has been graded; ask the teacher to return it before submitting again',
+      );
     const isLate = today() > hw.dueDate;
     const status: SubmissionStatus = isLate ? 'LATE' : 'SUBMITTED';
     // Upsert to allow re-submission
@@ -314,6 +344,12 @@ export class HomeworkService {
     });
     if (!sub) throw notFound('Submission');
     scope.assertReadSection(sub.homework.section);
+    this.assertTeaches(
+      user,
+      scope,
+      sub.homework.section,
+      sub.homework.subjectId,
+    );
     if (sub.homework.maxMarks != null && dto.marks != null) {
       if (dto.marks > sub.homework.maxMarks) {
         throw invalid(
@@ -356,6 +392,12 @@ export class HomeworkService {
     });
     if (!sub) throw notFound('Submission');
     scope.assertReadSection(sub.homework.section);
+    this.assertTeaches(
+      user,
+      scope,
+      sub.homework.section,
+      sub.homework.subjectId,
+    );
     const row = await this.prisma.homeworkSubmission.update({
       where: { id: submissionId },
       data: {
@@ -367,6 +409,28 @@ export class HomeworkService {
       include: SUBMISSION_INCLUDE,
     });
     return this.mapper.toSubmissionDto(row);
+  }
+
+  /**
+   * Same rule as the diary: the subject (or class) teacher of the section,
+   * or branch management with teacherwork.proxy.
+   */
+  private assertTeaches(
+    user: AuthUser,
+    scope: Scope,
+    section: { id: string; branchId: string; schoolId: string },
+    subjectId: string,
+  ): void {
+    if (scope.canTeach(section.id, subjectId)) return;
+    if (
+      user.permissions.has('teacherwork.proxy') &&
+      scope.canManageBranch({
+        id: section.branchId,
+        schoolId: section.schoolId,
+      })
+    )
+      return;
+    throw forbiddenScope('You do not teach this subject in this section');
   }
 
   // ─── Student / Parent: view own submission & grade ──────────

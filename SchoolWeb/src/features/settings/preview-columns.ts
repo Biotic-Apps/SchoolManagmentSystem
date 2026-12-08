@@ -21,9 +21,9 @@ function formatCell(key: string, value: unknown): string {
 
 export type KeyedPreviewRow = { key: string; values: ImportPreviewRow };
 
-/** Columns from the union of keys of the parsed rows, in first-seen order. */
-export function previewColumns(rows: ImportPreviewRow[]): DataTableColumn<KeyedPreviewRow>[] {
-  const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+/** Columns in the API's order (template order), then any other keys of the parsed rows in first-seen order. */
+export function previewColumns(rows: ImportPreviewRow[], order: readonly string[] = []): DataTableColumn<KeyedPreviewRow>[] {
+  const keys = [...new Set([...order, ...rows.flatMap((row) => Object.keys(row))])];
   return keys.map((key) => {
     const numeric = rows.every((row) => row[key] === null || row[key] === undefined || typeof row[key] === "number");
     return {

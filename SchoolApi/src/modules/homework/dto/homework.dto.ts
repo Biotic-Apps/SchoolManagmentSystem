@@ -16,6 +16,7 @@ import {
   IsDateOnly,
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
+import { Trim } from '../../../core/common/validation/trim';
 import type { Attachment } from '../homework.mapper';
 
 // ─── Query DTOs ──────────────────────────────────────────────
@@ -59,11 +60,13 @@ export class CreateHomeworkDto {
   @IsUUID()
   subjectId!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(500)
   title!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(4000)
@@ -86,12 +89,14 @@ export class CreateHomeworkDto {
 }
 
 export class UpdateHomeworkDto {
+  @Trim()
   @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(500)
   title?: string;
 
+  @Trim()
   @IsOptional()
   @IsString()
   @MinLength(1)
@@ -115,6 +120,7 @@ export class UpdateHomeworkDto {
 }
 
 export class SubmitHomeworkDto {
+  @Trim()
   @IsOptional()
   @IsString()
   @MaxLength(4000)
@@ -146,6 +152,14 @@ export class GradeSubmissionDto {
 }
 
 // ─── Response DTOs ───────────────────────────────────────────
+
+export class ReturnSubmissionDto {
+  @Trim()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(2000)
+  feedback!: string;
+}
 
 export class HomeworkDto {
   id!: string;

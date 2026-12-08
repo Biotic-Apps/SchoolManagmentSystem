@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "@/features/auth/session-context";
 import { useCan } from "@/features/auth/use-can";
 import { useDialogState } from "@/lib/use-dialog-state";
@@ -20,9 +21,16 @@ export function useComplaintsRoute() {
   if (can("complaints.view") && BRANCH_WIDE_ROLES.has(role)) boxes.push("all");
 
   const [box, setBox] = useState<ComplaintBox>("mine");
-  const [open, setOpen] = useState<OpenComplaint | null>(null);
-  const form = useDialogState<true>();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const activeBox = boxes.includes(box) ? box : "mine";
+  // `?open=<complaintId>` (notification deep link) opens that complaint.
+  const [open, setOpen] = useState<OpenComplaint | null>(() => {
+    const id = params.get("open");
+    return id ? { id, box: activeBox } : null;
+  });
+  const form = useDialogState<true>();
 
   return {
     boxes,
@@ -30,7 +38,10 @@ export function useComplaintsRoute() {
     setBox: (value: string) => setBox(value as ComplaintBox),
     open,
     openComplaint: (id: string) => setOpen({ id, box: activeBox }),
-    closeComplaint: () => setOpen(null),
+    closeComplaint: () => {
+      setOpen(null);
+      if (params.get("open")) router.replace(pathname, { scroll: false });
+    },
     form,
   };
 }

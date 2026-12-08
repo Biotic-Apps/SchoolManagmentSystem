@@ -1,5 +1,5 @@
 import type { PromotionDecisionKind } from '../../../generated/prisma/client';
-import { divRound } from '../shared/hundredths';
+import { divTrunc } from '../shared/hundredths';
 
 export interface PromotionInput {
   /** Highest levelOrder of the school. */
@@ -39,10 +39,10 @@ export function suggestPromotion(input: PromotionInput): PromotionSuggestion {
   return { decision: 'REPEAT', note: null };
 }
 
-/** Mean of percents (hundredths), half up; null for none. */
+/** Mean of percents (hundredths), truncated like each percent; null for none. */
 export function averagePercentH(values: readonly number[]): number | null {
   if (values.length === 0) return null;
-  return divRound(
+  return divTrunc(
     values.reduce((sum, v) => sum + v, 0),
     values.length,
   );

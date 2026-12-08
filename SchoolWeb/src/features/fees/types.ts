@@ -19,9 +19,10 @@ export interface FeeHead {
   refundable: boolean;
 }
 
+/** GET /fee-plans item: the API sends the head as `feeHead { id, name }` (no `feeHeadId`). */
 export interface FeePlanItem {
-  feeHeadId: string;
-  feeHead?: PersonRef;
+  id?: string;
+  feeHead: PersonRef;
   amountMinor: number;
   frequency: FeeFrequency;
   dueDay: number;
@@ -38,6 +39,9 @@ export interface FeePlan {
   items: FeePlanItem[];
   lateFee: { amountMinor: number; afterDays: number } | null;
   approvalId?: string | null;
+  /** Four-eyes: neither may approve the draft. */
+  createdById?: string;
+  updatedById?: string | null;
 }
 
 export interface FeePlanInput {

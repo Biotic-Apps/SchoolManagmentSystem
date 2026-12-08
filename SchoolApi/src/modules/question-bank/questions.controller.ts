@@ -66,20 +66,22 @@ export class QuestionsController {
   @RequirePermission('questions.edit')
   @ApiData(QuestionDto)
   update(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateQuestionDto,
   ): Promise<QuestionDto> {
-    return this.questions.update(scope, id, body);
+    return this.questions.update(user, scope, id, body);
   }
 
   @Delete(':id')
   @RequirePermission('questions.delete')
   @ApiData(QuestionDto)
   archive(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<QuestionDto> {
-    return this.questions.archive(scope, id);
+    return this.questions.archive(user, scope, id);
   }
 }

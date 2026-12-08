@@ -158,57 +158,42 @@ export class GenerationContextService {
     });
   }
 
-  /** Map each student to their 1-based child index among siblings in the school. */
+  /**
+   * Maps each student to their 1-based child index among their siblings in
+   * the school (active children of the same verified guardian, oldest
+   * admission first). Siblings that are not being invoiced in this run still
+   * count, so a re-run or a single-class run gives the same index.
+   */
   async siblingIndices(
     schoolId: string,
     studentIds: string[],
   ): Promise<Map<string, number>> {
     if (studentIds.length === 0) return new Map();
-    const links = await this.prisma.studentGuardian.findMany({
-      where: {
-        studentId: { in: studentIds },
-        schoolId,
-        status: 'VERIFIED',
-      },
-      select: { studentId: true, guardianId: true },
+    const own = await this.prisma.studentGuardian.findMany({
+      where: { studentId: { in: studentIds }, schoolId, status: 'VERIFIED' },
+      select: { guardianId: true },
     });
-    // Group students by guardian
-    const guardianStudents = new Map<string, Set<string>>();
-    for (const link of links) {
-      const set = guardianStudents.get(link.guardianId) ?? new Set();
-      set.add(link.studentId);
-      guardianStudents.set(link.guardianId, set);
-    }
-    // For each student, find their largest sibling group
-    const studentGroup = new Map<string, Set<string>>();
-    for (const [, students] of guardianStudents) {
-      if (students.size < 2) continue;
-      for (const sid of students) {
-        const existing = studentGroup.get(sid);
-        if (!existing || students.size > existing.size)
-          studentGroup.set(sid, students);
-      }
-    }
-    // Assign indices by admission date order within each group
-    const indices = new Map<string, number>();
-    const processed = new Set<string>();
-    for (const [studentId, group] of studentGroup) {
-      if (processed.has(studentId)) continue;
-      const groupArr = [...group];
-      const students = await this.prisma.student.findMany({
-        where: { id: { in: groupArr }, schoolId, status: 'ACTIVE' },
-        select: { id: true, admissionDate: true },
-        orderBy: { admissionDate: 'asc' },
-      });
-      students.forEach((s, i) => {
-        indices.set(s.id, i + 1);
-        processed.add(s.id);
-      });
-    }
-    for (const sid of studentIds) {
-      if (!indices.has(sid)) indices.set(sid, 1);
-    }
-    return indices;
+    const guardianIds = [...new Set(own.map((l) => l.guardianId))];
+    const links =
+      guardianIds.length > 0
+        ? await this.prisma.studentGuardian.findMany({
+            where: {
+              guardianId: { in: guardianIds },
+              schoolId,
+              status: 'VERIFIED',
+            },
+            select: { studentId: true, guardianId: true },
+          })
+        : [];
+    const children = await this.prisma.student.findMany({
+      where: {
+        id: { in: [...new Set(links.map((l) => l.studentId))] },
+        schoolId,
+        status: 'ACTIVE',
+      },
+      select: { id: true, admissionDate: true },
+    });
+    return siblingIndexMap(studentIds, links, children);
   }
 
   async headNames(ids: string[]): Promise<Map<string, string>> {
@@ -218,4 +203,47 @@ export class GenerationContextService {
     });
     return new Map(rows.map((r) => [r.id, r.name]));
   }
+}
+
+/**
+ * Pure part of {@link GenerationContextService.siblingIndices}: groups active
+ * children by guardian and numbers each child within its largest group by
+ * admission date (then id, so ties are stable). Students with no sibling get 1.
+ */
+export function siblingIndexMap(
+  studentIds: string[],
+  links: { studentId: string; guardianId: string }[],
+  children: { id: string; admissionDate: Date | null }[],
+): Map<string, number> {
+  const active = new Map(children.map((c) => [c.id, c]));
+  const byGuardian = new Map<string, Set<string>>();
+  for (const link of links) {
+    if (!active.has(link.studentId)) continue;
+    const set = byGuardian.get(link.guardianId) ?? new Set<string>();
+    set.add(link.studentId);
+    byGuardian.set(link.guardianId, set);
+  }
+  const largest = new Map<string, Set<string>>();
+  for (const group of byGuardian.values()) {
+    if (group.size < 2) continue;
+    for (const id of group) {
+      const current = largest.get(id);
+      if (!current || group.size > current.size) largest.set(id, group);
+    }
+  }
+  const time = (id: string) =>
+    active.get(id)?.admissionDate?.getTime() ?? Number.MAX_SAFE_INTEGER;
+  const indices = new Map<string, number>();
+  for (const id of studentIds) {
+    const group = largest.get(id);
+    if (!group) {
+      indices.set(id, 1);
+      continue;
+    }
+    const ordered = [...group].sort(
+      (a, b) => time(a) - time(b) || a.localeCompare(b),
+    );
+    indices.set(id, ordered.indexOf(id) + 1);
+  }
+  return indices;
 }

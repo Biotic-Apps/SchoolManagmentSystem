@@ -6,6 +6,7 @@ import type { NotificationService } from '../../../core/notifications/notificati
 import type { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import type { SchoolPeopleService } from '../../school-day/school-people.service';
+import type { SchoolScheduleService } from '../../school-day/school-schedule.service';
 import type { StudentPlacementService } from '../../school-day/student-placement.service';
 import type { CreateIncidentDto } from '../dto/health-incident.dto';
 import type { IncidentMapper } from './incident.mapper';
@@ -13,6 +14,7 @@ import { IncidentsService } from './incidents.service';
 
 function setup() {
   const placements = { read: jest.fn().mockRejectedValue(new Error('next')) };
+  const schedule = { assertRecentPast: jest.fn() };
   const service = new IncidentsService(
     {} as PrismaService,
     placements as unknown as StudentPlacementService,
@@ -21,6 +23,7 @@ function setup() {
     {} as NotificationService,
     {} as AuditService,
     {} as IncidentMapper,
+    schedule as unknown as SchoolScheduleService,
   );
   return { service, placements };
 }

@@ -131,6 +131,19 @@ export class FilesService {
     const file = await this.repository.findActive(id);
     if (!file) throw notFound('File');
     assertServable(file);
-    return { file, stream: await this.storage.read(file.storageKey) };
+    const stream = await this.storage.read(file.storageKey);
+    // Report exports carry student, fee and payroll data: every download is traced. Signed
+    // report links are only issued to the requester (the file's owner).
+    if (file.purpose === 'REPORT') {
+      await this.audit.recordNow({
+        action: 'report.download',
+        entityType: 'File',
+        entityId: file.id,
+        schoolId: file.schoolId,
+        actorId: file.uploadedById,
+        after: { name: file.originalName, mime: file.mime, size: file.size },
+      });
+    }
+    return { file, stream };
   }
 }

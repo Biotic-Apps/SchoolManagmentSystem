@@ -29,6 +29,9 @@ export function normaliseDetail(raw: Raw): ImportDetail {
     totals: totalsFrom(raw) ?? { rows: 0, valid: 0, invalid: 0 },
     errors: Array.isArray(raw.errors) ? (raw.errors as ImportDetail["errors"]) : [],
     preview: Array.isArray(raw.preview) ? (raw.preview as ImportDetail["preview"]) : [],
+    previewColumns: Array.isArray(raw.previewColumns)
+      ? raw.previewColumns.filter((column): column is string => typeof column === "string")
+      : undefined,
   };
 }
 

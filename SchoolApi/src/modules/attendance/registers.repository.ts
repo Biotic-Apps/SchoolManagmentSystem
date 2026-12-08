@@ -35,12 +35,17 @@ export class RegistersRepository {
     });
   }
 
+  /**
+   * Active students of the section on `date`: a student enrolled (admitted
+   * or moved in) after that day is not on its register.
+   */
   async roster(
     sectionId: string,
+    date: Date,
     db: Prisma.TransactionClient = this.prisma,
   ): Promise<RosterStudent[]> {
     const rows = await db.enrollment.findMany({
-      where: { sectionId, status: 'ACTIVE' },
+      where: { sectionId, status: 'ACTIVE', startDate: { lte: date } },
       orderBy: [{ rollNo: 'asc' }, { createdAt: 'asc' }],
       select: {
         rollNo: true,

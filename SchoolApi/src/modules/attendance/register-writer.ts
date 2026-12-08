@@ -56,7 +56,11 @@ export class RegisterWriter {
       input.section.id,
       input.date,
     );
-    const roster = await this.repository.roster(input.section.id, tx);
+    const roster = await this.repository.roster(
+      input.section.id,
+      input.date,
+      tx,
+    );
     const known = new Set(roster.map((s) => s.studentId));
     const outside = input.entries.filter((e) => !known.has(e.studentId));
     if (outside.length > 0) {
@@ -169,18 +173,12 @@ export class RegisterWriter {
     rosterIds: string[],
     lockNow = false,
   ): Promise<void> {
-    const entries = await tx.attendanceEntry.findMany({
-      where: { registerId },
-      select: { studentId: true },
-    });
-    const marked = new Set(entries.map((e) => e.studentId));
-    const missing = rosterIds.filter((id) => !marked.has(id));
-    const unmarked = missing.filter((id) => !onLeave.has(id));
-    if (unmarked.length > 0) {
-      throw invalid('Mark every student before submitting', {
-        studentIds: unmarked,
-      });
-    }
+    const missing = await this.assertComplete(
+      tx,
+      registerId,
+      rosterIds,
+      onLeave,
+    );
     if (missing.length > 0) {
       await tx.attendanceEntry.createMany({
         data: missing.map((studentId) => ({
@@ -202,6 +200,31 @@ export class RegisterWriter {
         version: { increment: 1 },
       },
     });
+  }
+
+  /**
+   * Every student is marked or on leave; returns the on-leave students
+   * still without an entry (they default to LEAVE on submit).
+   */
+  async assertComplete(
+    tx: Prisma.TransactionClient,
+    registerId: string,
+    rosterIds: string[],
+    onLeave: Set<string>,
+  ): Promise<string[]> {
+    const entries = await tx.attendanceEntry.findMany({
+      where: { registerId },
+      select: { studentId: true },
+    });
+    const marked = new Set(entries.map((e) => e.studentId));
+    const missing = rosterIds.filter((id) => !marked.has(id));
+    const unmarked = missing.filter((id) => !onLeave.has(id));
+    if (unmarked.length > 0) {
+      throw invalid('Mark every student before submitting', {
+        studentIds: unmarked,
+      });
+    }
+    return missing;
   }
 
   private refuse(check: Exclude<RegisterCheck, 'OK'>): never {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, StudentStatus } from '../../generated/prisma/client';
 import { toSkipTake } from '../../core/common/pagination/paginate';
-import { containsInsensitive } from '../../core/common/search';
+import { everyWordMatches } from '../../core/common/search';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
 import type { StudentQueryDto } from './dto/student-query.dto';
@@ -47,22 +47,18 @@ export class StudentsRepository {
 
   async list(scope: Scope, query: StudentQueryDto) {
     const status = (query.status as StudentStatus | undefined) ?? 'ACTIVE';
-    const search = containsInsensitive(query.search);
+    const search = everyWordMatches(query.search, (word) => [
+      { firstName: word },
+      { lastName: word },
+      { admissionNo: word },
+    ]);
     const placed =
       query.branchId || query.sessionId || query.classId || query.sectionId;
     const where: Prisma.StudentWhereInput = {
       AND: [
         studentScopeWhere(scope),
         { status },
-        search
-          ? {
-              OR: [
-                { firstName: search },
-                { lastName: search },
-                { admissionNo: search },
-              ],
-            }
-          : {},
+        search ?? {},
         placed
           ? {
               enrollments: {

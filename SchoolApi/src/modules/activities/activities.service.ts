@@ -20,6 +20,9 @@ import { PrismaService } from '../../core/prisma/prisma.service';
 import { RoleKey } from '../../core/rbac/role-key.enum';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { localDateTime } from '../school-day/clock';
+import { WorkingDayService } from '../school-day/working-day.service';
+import { schoolDate } from '../../core/common/school-time';
+import { isPrincipal } from '../../core/rbac/actor';
 import { ActivityAccessService } from './activity-access.service';
 import { ActivityAudienceService } from './activity-audience.service';
 import {
@@ -46,6 +49,7 @@ export class ActivitiesService {
     private readonly audiences: ActivityAudienceService,
     private readonly approvals: ApprovalService,
     private readonly audit: AuditService,
+    private readonly workingDays: WorkingDayService,
   ) {}
 
   async list(
@@ -107,6 +111,10 @@ export class ActivitiesService {
       dto.consentDeadline ? parseDate(dto.consentDeadline) : null,
       { isNew: true },
     );
+    await this.assertWorkingStart(branch.id, times.startAt);
+    // A principal cannot decide her own proposal: it goes to the super admin
+    // (school-level request, like a principal's own leave).
+    const selfRouted = isPrincipal(user);
 
     const id = await this.prisma.$transaction(async (tx) => {
       const created = await tx.activity.create({
@@ -135,11 +143,17 @@ export class ActivitiesService {
           entityType: 'Activity',
           entityId: created.id,
           schoolId: branch.schoolId,
-          branchId: branch.id,
+          branchId: selfRouted ? null : branch.id,
           requestedById: user.id,
           title: `Activity: ${created.title}`,
           payload: { activityId: created.id },
-          steps: [{ approverRole: RoleKey.PRINCIPAL }],
+          steps: [
+            {
+              approverRole: selfRouted
+                ? RoleKey.SUPER_ADMIN
+                : RoleKey.PRINCIPAL,
+            },
+          ],
         },
         tx,
       );
@@ -174,6 +188,7 @@ export class ActivitiesService {
         : row.consentDeadline,
       { isNew: false },
     );
+    if (dto.startAt) await this.assertWorkingStart(row.branchId, times.startAt);
     const audience = dto.audience
       ? await this.audiences.validate(
           { id: row.branchId, schoolId: row.schoolId },
@@ -199,6 +214,14 @@ export class ActivitiesService {
       },
     });
     return this.done('activity.update', id, toActivityDto(row));
+  }
+
+  /** Activities start on a working day (not a weekly off day or holiday). */
+  private assertWorkingStart(branchId: string, startAt: Date): Promise<void> {
+    return this.workingDays.assertWorkingDay(
+      branchId,
+      parseDate(schoolDate(startAt)),
+    );
   }
 
   private times(startAt: string, endAt: string) {

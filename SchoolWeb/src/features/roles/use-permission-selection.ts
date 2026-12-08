@@ -18,6 +18,7 @@ export function usePermissionSelection(rows: MatrixRow[]) {
     count: value.length,
     error: fieldError(formState.errors, "permissions")?.message,
     toggle: (key: string, on: boolean) => set([key], on),
+    add: (keys: string[]) => set(keys, true),
     rowState: (row: MatrixRow) => selectionState(selected, row.keys),
     toggleRow: (row: MatrixRow, on: boolean) => set(row.keys, on),
     columnState: (action: MatrixAction) => selectionState(selected, columnKeys(rows, action)),

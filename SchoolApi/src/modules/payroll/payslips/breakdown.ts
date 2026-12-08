@@ -21,7 +21,10 @@ export interface PayBreakdown {
   earnings: BreakdownItem[];
   deductions: BreakdownItem[];
   totalEarningsMinor: number;
+  /** Actually taken off this month (after any carry to next month). */
   totalDeductionsMinor: number;
+  /** Recovery that did not fit in this month's pay; deducted next month instead. */
+  carriedForwardMinor: number;
   attendance: DetailAttendance | null;
   overtime: DetailOvertime | null;
 }
@@ -136,6 +139,16 @@ export function buildBreakdown(
     };
     (adjustmentSign(adj.kind) > 0n ? earnings : deductions).push(item);
   }
+  // Net never goes below zero: the part that did not fit is shown as carried,
+  // so the total is what was actually taken off this month.
+  const carriedForwardMinor = Math.max(0, -(detail.uncappedNetMinor ?? 0));
+  if (carriedForwardMinor > 0) {
+    deductions.push({
+      label: 'Carried to next month',
+      note: "Deductions were more than this month's pay; the rest is taken from next month's salary",
+      amountMinor: -carriedForwardMinor,
+    });
+  }
   const total = (rows: BreakdownItem[]) =>
     rows.reduce((sum, r) => sum + r.amountMinor, 0);
   return {
@@ -143,6 +156,7 @@ export function buildBreakdown(
     deductions,
     totalEarningsMinor: total(earnings),
     totalDeductionsMinor: total(deductions),
+    carriedForwardMinor,
     attendance: a ?? null,
     overtime: o ?? null,
   };

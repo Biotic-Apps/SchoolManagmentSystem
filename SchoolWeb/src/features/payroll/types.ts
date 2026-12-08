@@ -42,7 +42,10 @@ export interface PayBreakdown {
   earnings: BreakdownItem[];
   deductions: BreakdownItem[];
   totalEarningsMinor: number;
+  /** Taken off this month (a carry to next month is already subtracted). */
   totalDeductionsMinor: number;
+  /** Recovery that did not fit in this month's pay (deducted next month). */
+  carriedForwardMinor?: number;
   attendance: AttendanceSummary | null;
   overtime: OvertimeSummary | null;
 }

@@ -17,7 +17,7 @@ export class FamilyChallanService {
   async forGuardian(
     scope: Scope,
     guardianId: string,
-    branchId: string,
+    branchId?: string,
   ): Promise<{ buffer: Buffer; fileName: string; pages: number }> {
     const guardian = await this.prisma.guardian.findFirst({
       where: { id: guardianId, ...scope.schoolFilter() },
@@ -41,7 +41,7 @@ export class FamilyChallanService {
   async forStudents(
     scope: Scope,
     studentIds: string[],
-    branchId: string,
+    branchId?: string,
   ): Promise<{ buffer: Buffer; fileName: string; pages: number }> {
     if (studentIds.length === 0) throw invalid('No students specified');
     // Parents: only their own children (404 otherwise, security.md §2.5).
@@ -52,30 +52,38 @@ export class FamilyChallanService {
   private async generateFamilyPdf(
     scope: Scope,
     studentIds: string[],
-    branchId: string,
+    branchId: string | undefined,
     label: string,
   ): Promise<{ buffer: Buffer; fileName: string; pages: number }> {
     const invoices = await this.prisma.invoice.findMany({
       where: {
         studentId: { in: studentIds },
-        branchId,
+        ...(branchId ? { branchId } : {}),
         status: { in: OPEN_STATUSES },
+        // Parents: the students were checked against their verified links above
+        // (their scope has no managed schools/branches, so branchFilter would match nothing).
         // Staff: only invoices of schools/branches in their scope.
-        ...scope.branchFilter(),
+        ...(scope.guardian ? {} : scope.branchFilter()),
       },
-      select: { id: true },
+      select: { id: true, branchId: true },
       orderBy: [{ studentId: 'asc' }, { dueDate: 'asc' }],
     });
     if (invoices.length === 0)
       throw invalid('No open invoices found for these students');
 
-    const school = await this.source.school(branchId);
-    const views = await this.source.views(
-      invoices.map((i) => i.id),
-      school,
-    );
+    // One header (school, bank account) per branch, in invoice order.
+    const byBranch = new Map<string, string[]>();
+    for (const invoice of invoices) {
+      const ids = byBranch.get(invoice.branchId) ?? [];
+      ids.push(invoice.id);
+      byBranch.set(invoice.branchId, ids);
+    }
     const pdf = new ChallanPdf();
-    for (const view of views) await pdf.add(view);
+    for (const [invoiceBranchId, ids] of byBranch) {
+      const school = await this.source.school(invoiceBranchId);
+      const views = await this.source.views(ids, school);
+      for (const view of views) await pdf.add(view);
+    }
     const buffer = await pdf.toBuffer();
     const safeName = label.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
     return {

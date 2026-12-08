@@ -4,7 +4,7 @@ import { parseDate } from '../../../core/common/dates';
 import type { PageResult } from '../../../core/common/pagination/page-result';
 import { toPageResult } from '../../../core/common/pagination/paginate';
 import { schoolDate } from '../../../core/common/school-time';
-import { containsInsensitive } from '../../../core/common/search';
+import { everyWordMatches } from '../../../core/common/search';
 import { forbidden } from '../../../core/common/errors/errors';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
@@ -38,7 +38,11 @@ export class DuesService {
   ): Promise<PageResult<DuesRowDto>> {
     if (scope.guardian) throw forbidden('Not available to parents');
     if (query.branchId) await this.access.readBranch(scope, query.branchId);
-    const search = containsInsensitive(query.search);
+    const search = everyWordMatches(query.search, (word) => [
+      { firstName: word },
+      { lastName: word },
+      { admissionNo: word },
+    ]);
     const where: Prisma.InvoiceWhereInput = {
       AND: [
         scope.branchFilter(),
@@ -47,17 +51,7 @@ export class DuesService {
           branchId: query.branchId,
           classId: query.classId,
         },
-        search
-          ? {
-              student: {
-                OR: [
-                  { firstName: search },
-                  { lastName: search },
-                  { admissionNo: search },
-                ],
-              },
-            }
-          : {},
+        search ? { student: search } : {},
       ],
     };
     const invoices = await this.prisma.invoice.findMany({

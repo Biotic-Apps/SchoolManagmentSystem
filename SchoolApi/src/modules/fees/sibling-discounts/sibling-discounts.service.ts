@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { conflict, notFound } from '../../../core/common/errors/errors';
+import {
+  conflict,
+  forbidden,
+  notFound,
+} from '../../../core/common/errors/errors';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
@@ -8,6 +12,17 @@ import type {
   SiblingDiscountDto,
   UpdateSiblingDiscountDto,
 } from './dto/sibling-discount.dto';
+
+/**
+ * Sibling rules are school-wide fee structure, managed like fee heads: any
+ * member of the school holding `fees.add` / `fees.edit` (the controller checks
+ * the permission; accountants are branch-scoped), never parents.
+ */
+function assertCanManage(scope: Scope, schoolId: string): void {
+  scope.assertReadSchool(schoolId);
+  if (scope.guardian)
+    throw forbidden('Parents cannot manage sibling discounts');
+}
 
 @Injectable()
 export class SiblingDiscountsService {
@@ -30,7 +45,7 @@ export class SiblingDiscountsService {
     scope: Scope,
     dto: CreateSiblingDiscountDto,
   ): Promise<SiblingDiscountDto> {
-    scope.assertManageSchool(dto.schoolId);
+    assertCanManage(scope, dto.schoolId);
     const existing = await this.prisma.siblingDiscount.findUnique({
       where: {
         schoolId_childIndex: {
@@ -72,11 +87,7 @@ export class SiblingDiscountsService {
     id: string,
     dto: UpdateSiblingDiscountDto,
   ): Promise<SiblingDiscountDto> {
-    const row = await this.prisma.siblingDiscount.findFirst({
-      where: { id, schoolId: { in: [...scope.schoolIds] }, status: 'ACTIVE' },
-    });
-    if (!row) throw notFound('Sibling discount rule');
-    scope.assertManageSchool(row.schoolId);
+    await this.findActive(scope, id);
     const updated = await this.prisma.siblingDiscount.update({
       where: { id },
       data: { percentOff: dto.percentOff, updatedById: user.id },
@@ -85,15 +96,21 @@ export class SiblingDiscountsService {
   }
 
   async remove(user: AuthUser, scope: Scope, id: string): Promise<void> {
-    const row = await this.prisma.siblingDiscount.findFirst({
-      where: { id, schoolId: { in: [...scope.schoolIds] }, status: 'ACTIVE' },
-    });
-    if (!row) throw notFound('Sibling discount rule');
-    scope.assertManageSchool(row.schoolId);
+    await this.findActive(scope, id);
     await this.prisma.siblingDiscount.update({
       where: { id },
       data: { status: 'ARCHIVED', updatedById: user.id },
     });
+  }
+
+  /** Active rule in one of the caller's schools; others look like they do not exist. */
+  private async findActive(scope: Scope, id: string) {
+    const row = await this.prisma.siblingDiscount.findFirst({
+      where: { id, ...scope.schoolFilter(), status: 'ACTIVE' },
+    });
+    if (!row) throw notFound('Sibling discount rule');
+    assertCanManage(scope, row.schoolId);
+    return row;
   }
 
   /** Look up how many siblings each student has for a set of students, returns a map of studentId -> childIndex (1-based). */

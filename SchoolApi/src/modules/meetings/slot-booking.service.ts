@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
-import { parseDate } from '../../core/common/dates';
+import { formatDate, parseDate } from '../../core/common/dates';
 import {
   conflict,
   forbidden,
@@ -13,6 +13,10 @@ import { today } from '../../core/common/week';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { SchoolPeopleService } from '../school-day/school-people.service';
+import {
+  hasPassed,
+  SchoolScheduleService,
+} from '../school-day/school-schedule.service';
 import { StudentPlacementService } from '../school-day/student-placement.service';
 import type { CreateMeetingDto } from './dto/meeting-input.dto';
 import { MeetingNotifier } from './meeting-notifier';
@@ -29,6 +33,7 @@ export class SlotBookingService {
     private readonly people: SchoolPeopleService,
     private readonly notifier: MeetingNotifier,
     private readonly audit: AuditService,
+    private readonly schedule: SchoolScheduleService,
   ) {}
 
   /** Returns the new meeting id. */
@@ -60,6 +65,8 @@ export class SlotBookingService {
     }
     if (slot.status !== 'OPEN') throw conflict(SLOT_TAKEN);
     if (slot.date < today()) throw invalid('Slot is in the past');
+    if (hasPassed(formatDate(slot.date), slot.startTime))
+      throw invalid('This slot has already started');
     const meeting = await this.prisma
       .$transaction(async (tx) => {
         const claimed = await tx.meetingSlot.updateMany({
@@ -127,6 +134,14 @@ export class SlotBookingService {
     });
     if (!link) throw notFound('Guardian');
     assertMeetingTimes(dto.date!, dto.startTime!, dto.endTime!);
+    await this.schedule.assertSchedulable({
+      branchId: placement.branchId,
+      date: dto.date!,
+      startTime: dto.startTime!,
+      endTime: dto.endTime!,
+      hours: 'staff',
+      label: 'Meeting',
+    });
     const meeting = await this.prisma.meeting.create({
       data: {
         schoolId: placement.schoolId,

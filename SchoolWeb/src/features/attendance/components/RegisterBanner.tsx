@@ -27,7 +27,8 @@ export function RegisterBanner({ register, isHelper }: { register: Register; isH
     case "PENDING_REVIEW":
       return (
         <InlineNotice tone="warning">
-          Waiting for your reviewer — the register applies once they approve it.
+          Waiting for approval — the register applies once it is approved (a day submitted after its lock needs the
+          principal&apos;s approval).
         </InlineNotice>
       );
     case "DRAFT":

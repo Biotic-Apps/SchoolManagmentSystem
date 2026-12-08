@@ -39,6 +39,7 @@ const LABELS: Record<string, string> = {
   receiptNo: "Receipt",
   feeHeadName: "Fee head",
   staffName: "Staff",
+  staffNames: "Staff",
   vendorName: "Vendor",
   categoryName: "Category",
   certificateType: "Certificate",
@@ -104,7 +105,8 @@ function changeLines(payload: Payload): PayloadLine[] | null {
 
 function flatten(payload: Payload, prefix = ""): PayloadLine[] {
   return Object.entries(payload).flatMap(([key, value]) => {
-    if (/id$/i.test(key) || key === "id") return [];
+    // Record ids (runId, lineIds, ...) mean nothing to a reader.
+    if (/ids?$/i.test(key)) return [];
     if (MONEY_KEY.test(key) && typeof value === "number") return [{ label: labelFor(key, prefix), value: "", amountMinor: value }];
     const shown = show(value);
     if (shown !== null) return [{ label: labelFor(key, prefix), value: shown }];

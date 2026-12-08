@@ -2,12 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import type { Invoice } from '../../../generated/prisma/client';
 import { AppConfigService } from '../../../config/app-config.service';
-import { invalid } from '../../../core/common/errors/errors';
-import type {
-  GatewayCallbackRequest,
-  GatewayInitiateResult,
-  PaymentGateway,
-  VerifiedGatewayPayment,
+import { ErrorCode } from '../../../core/common/errors/error-code.enum';
+import { domainError, invalid } from '../../../core/common/errors/errors';
+import {
+  GATEWAY_UNAVAILABLE,
+  type GatewayCallbackRequest,
+  type GatewayInitiateResult,
+  type PaymentGateway,
+  type VerifiedGatewayPayment,
 } from './payment-gateway';
 
 export const EASYPAISA_GATEWAY = 'EASYPAISA';
@@ -167,10 +169,14 @@ export class EasypaisaGateway implements PaymentGateway {
     };
   }
 
+  /** A required credential; when missing, the key is logged, never shown to users. */
   private env(key: string): string {
     const value = process.env[key];
     if (!value) {
-      throw invalid(`${key} is not configured`);
+      this.logger.error(
+        `Easypaisa online payment is selected but ${key} is not set`,
+      );
+      throw domainError(ErrorCode.GATEWAY_DISABLED, GATEWAY_UNAVAILABLE);
     }
     return value;
   }

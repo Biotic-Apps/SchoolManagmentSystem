@@ -63,12 +63,21 @@ export class ActivityLifecycleService {
         `Cannot move activity from ${row.status} to ${dto.status}`,
       );
     assertStatusTiming(dto.status, row.startAt);
-    await this.prisma.activity.update({
-      where: { id },
-      data: {
-        status: dto.status,
-        reason: dto.reason ?? (dto.status === 'CANCELLED' ? null : undefined),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.activity.update({
+        where: { id },
+        data: {
+          status: dto.status,
+          reason: dto.reason ?? (dto.status === 'CANCELLED' ? null : undefined),
+        },
+      });
+      // A withdrawn proposal no longer waits in anyone's Approvals inbox.
+      if (row.status === 'PROPOSED' && row.approvalId) {
+        await tx.approvalRequest.updateMany({
+          where: { id: row.approvalId, status: 'PENDING' },
+          data: { status: 'CANCELLED', decidedAt: new Date() },
+        });
+      }
     });
     const wasPublic = row.status === 'ANNOUNCED' || row.status === 'ONGOING';
     if (dto.status === 'CANCELLED' && wasPublic) {

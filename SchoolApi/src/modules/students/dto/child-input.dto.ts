@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { Gender } from '../../../generated/prisma/client';
 import { IsDateOnly } from '../../../core/common/validation/is-date-only';
+import { NotFutureDate } from '../../../core/common/validation/not-future-date';
 
 /** 13-digit Pakistani B-Form / CNIC, dashes optional. */
 export const ID_NUMBER_PATTERN = /^\d{5}-?\d{7}-?\d$/;
@@ -24,6 +25,7 @@ export class ChildInputDto {
   lastName!: string;
 
   @IsDateOnly()
+  @NotFutureDate()
   dob!: string;
 
   @IsIn(Object.values(Gender))

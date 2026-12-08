@@ -19,6 +19,7 @@ import {
   canViewComplaint,
   isLeader,
 } from './complaint-access';
+import { assignableUserWhere } from './complaint-assignee';
 import { ComplaintAttachments } from './complaint-attachments';
 import { ComplaintEscalationService } from './complaint-escalation.service';
 import { ComplaintNotifier } from './complaint-notifier';
@@ -64,8 +65,9 @@ export class ComplaintActionsService {
         'A complaint cannot be assigned to the person it is about',
       );
     }
+    // Only staff of the complaint's school/branch; anyone else looks unknown.
     const assignee = await this.prisma.user.findFirst({
-      where: { id: dto.assigneeUserId, status: 'ACTIVE' },
+      where: assignableUserWhere(dto.assigneeUserId, row),
       select: { id: true, name: true },
     });
     if (!assignee) throw notFound('User');

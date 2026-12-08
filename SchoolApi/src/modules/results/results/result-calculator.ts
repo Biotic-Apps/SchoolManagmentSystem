@@ -1,5 +1,5 @@
 import { bandFor, type BandRange } from '../grading/grade-bands';
-import { divRound, hundredthsToNumber } from '../shared/hundredths';
+import { divTrunc, hundredthsToNumber } from '../shared/hundredths';
 
 export interface PaperSpec {
   paperId: string;
@@ -56,7 +56,9 @@ export function pendingPapers(
 }
 
 /**
- * Totals, percent (2 dp, half up), grade by band of floor(percent), and
+ * Totals, percent (truncated to 2 dp, never rounded up), grade by band of
+ * floor(percent) — the band of the true percent, since truncating to 2 dp
+ * cannot cross a whole percent — and
  * pass rules: a subject passes when present with marks ≥ passMarks; overall
  * pass needs every subject passed and percent ≥ scheme.passPercent. Absent
  * counts as 0 in the total but fails the subject.
@@ -93,7 +95,7 @@ export function computeStudent(
       passed: marksH !== null && marksH >= paper.passMarks * 100,
     };
   });
-  const percentH = maxTotal === 0 ? 0 : divRound(totalH * 100, maxTotal);
+  const percentH = maxTotal === 0 ? 0 : divTrunc(totalH * 100, maxTotal);
   const band = bandFor(scheme.bands, Math.floor(percentH / 100));
   return {
     subjects,

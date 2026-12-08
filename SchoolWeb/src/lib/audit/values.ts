@@ -1,3 +1,4 @@
+import { roleLabel } from "@/config/roles";
 import { EMPTY_VALUE, formatMoney, humanize } from "../format";
 import { formatTime } from "../time";
 
@@ -27,7 +28,10 @@ const LABELS: Record<string, string> = {
 };
 
 /** Fields that never help a reader: identifiers, secrets and bookkeeping. */
-const HIDDEN = new Set(["id", "createdAt", "updatedAt", "passwordHash", "tokenVersion", "endedFor", "version"]);
+const HIDDEN = new Set(["id", "createdAt", "updatedAt", "passwordHash", "tokenVersion", "endedFor", "version", "roleNames"]);
+
+/** Role keys ("CUSTOM_QA_VIEWER") read by the role's name, not a humanised key. */
+const ROLE_KEY_FIELDS = new Set(["roles", "role", "roleKey", "activeRole", "approverRole"]);
 
 /** Codes kept exactly as typed (no enum humanising). */
 const VERBATIM = new Set(["code", "email", "phone", "cnic", "rollNo", "admissionNo", "registrationNo", "employeeNo", "username", "ip"]);
@@ -98,6 +102,7 @@ function formatString(key: string, value: string): string {
   if (DATE_ONLY.test(value)) return formatAuditDate(value);
   if (DATE_TIME.test(value) && !Number.isNaN(Date.parse(value))) return formatAuditDateTime(value);
   if (UUID.test(value)) return EMPTY_VALUE;
+  if (ROLE_KEY_FIELDS.has(key)) return roleLabel(value);
   if (!isVerbatim(key) && ENUM.test(value)) return humanize(value);
   return value;
 }

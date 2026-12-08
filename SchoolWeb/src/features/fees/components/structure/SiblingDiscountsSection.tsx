@@ -39,9 +39,13 @@ function ordinal(n: number): string {
 
 interface Props {
   schoolId: string | null;
+  /** `fees.add`: the API lets any member of the school with it add rules (not parents). */
+  canAdd: boolean;
+  /** `fees.edit`: change or remove rules. */
+  canEdit: boolean;
 }
 
-export function SiblingDiscountsSection({ schoolId }: Props) {
+export function SiblingDiscountsSection({ schoolId, canAdd, canEdit }: Props) {
   const { data: rules = [], isLoading } = useSiblingDiscounts(schoolId);
   const createMut = useCreateSiblingDiscount();
   const updateMut = useUpdateSiblingDiscount();
@@ -84,7 +88,7 @@ export function SiblingDiscountsSection({ schoolId }: Props) {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-base">Sibling Discounts</CardTitle>
-        {!showForm && (
+        {!showForm && canAdd && (
           <Button size="sm" variant="secondary" onClick={() => setShowForm(true)}>
             <Plus className="mr-1 h-4 w-4" />
             Add rule
@@ -94,8 +98,8 @@ export function SiblingDiscountsSection({ schoolId }: Props) {
       <CardContent className="space-y-4">
         {rules.length === 0 && !isLoading && !showForm && (
           <InlineNotice>
-            No sibling discount rules configured. Add rules to automatically discount fees for
-            families with multiple children.
+            No sibling discount rules configured.
+            {canAdd && " Add rules to automatically discount fees for families with multiple children."}
           </InlineNotice>
         )}
 
@@ -105,7 +109,7 @@ export function SiblingDiscountsSection({ schoolId }: Props) {
               <TableRow>
                 <TableHead>Child</TableHead>
                 <TableHead>Discount</TableHead>
-                <TableHead className="w-24" />
+                {canEdit && <TableHead className="w-24" />}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -113,25 +117,27 @@ export function SiblingDiscountsSection({ schoolId }: Props) {
                 <TableRow key={rule.id}>
                   <TableCell>{ordinal(rule.childIndex)} child</TableCell>
                   <TableCell>{rule.percentOff}%</TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Edit ${ordinal(rule.childIndex)} child discount`}
-                      onClick={() => startEdit(rule)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Remove ${ordinal(rule.childIndex)} child discount`}
-                      onClick={() => setDeleting(rule)}
-                      disabled={deleteMut.isPending}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
+                  {canEdit && (
+                    <TableCell className="text-right">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Edit ${ordinal(rule.childIndex)} child discount`}
+                        onClick={() => startEdit(rule)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Remove ${ordinal(rule.childIndex)} child discount`}
+                        onClick={() => setDeleting(rule)}
+                        disabled={deleteMut.isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -139,7 +145,7 @@ export function SiblingDiscountsSection({ schoolId }: Props) {
         )}
 
         {showForm && (
-          <form onSubmit={submit} className="space-y-2">
+          <form onSubmit={submit} noValidate className="space-y-2">
             <FormAlert message={formError} />
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1">
@@ -160,6 +166,7 @@ export function SiblingDiscountsSection({ schoolId }: Props) {
                 <Input
                   id="sibling-percent-off"
                   type="number"
+                  step={1}
                   className="w-24"
                   {...form.register("percentOff", { valueAsNumber: true })}
                 />

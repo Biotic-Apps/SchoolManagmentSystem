@@ -3,7 +3,7 @@ import { humanize } from "@/lib/format";
 import { DEFAULT_PARAMS, REPORT_TEXT, TYPE_LABEL } from "./report-defaults";
 import type { Report, ReportCatalogItem, ReportFormat, ReportParam, ReportParamType } from "./types";
 
-export const REPORT_AREAS = ["Attendance", "Academics", "Fees", "Payroll", "Expenses", "Inventory", "Branches"];
+export const REPORT_AREAS = ["Attendance", "Academics", "Fees", "Payroll", "Finance", "Inventory", "Branches"];
 export const OTHER_AREA = "Other";
 
 const AREA_BY_PREFIX: Record<string, string> = {
@@ -12,7 +12,8 @@ const AREA_BY_PREFIX: Record<string, string> = {
   exams: "Academics",
   fees: "Fees",
   payroll: "Payroll",
-  expenses: "Expenses",
+  expenses: "Finance",
+  "profit-loss": "Finance",
   inventory: "Inventory",
   branch: "Branches",
   branches: "Branches",

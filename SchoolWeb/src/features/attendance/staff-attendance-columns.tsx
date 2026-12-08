@@ -9,7 +9,12 @@ const NO_TIMES = new Set(["ABSENT", "LEAVE"]);
 
 export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]): DataTableColumn<StaffRow>[] {
   const chips = (row: StaffRow) => (
-    <StatusChips value={row.status} onChange={(status) => update(row.staffId, { status })} label={row.name} />
+    <StatusChips
+      value={row.status}
+      onChange={(status) => update(row.staffId, { status })}
+      label={row.name}
+      disabled={row.self}
+    />
   );
   return [
     {
@@ -19,7 +24,11 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
       // Phones: the status buttons sit under the name instead of off-screen to the right.
       cell: (row) => (
         <div className="flex flex-col gap-2">
-          <PersonCell name={row.name} caption={row.designation} photoUrl={row.photoUrl} />
+          <PersonCell
+            name={row.name}
+            caption={row.self ? `${row.designation} · You (marked by someone else)` : row.designation}
+            photoUrl={row.photoUrl}
+          />
           <div className="sm:hidden">{chips(row)}</div>
         </div>
       ),
@@ -39,7 +48,7 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
           label={`Check-in for ${row.name}`}
           value={row.checkIn}
           onChange={(checkIn) => update(row.staffId, { checkIn })}
-          disabled={!row.status || NO_TIMES.has(row.status)}
+          disabled={row.self || !row.status || NO_TIMES.has(row.status)}
         />
       ),
     },
@@ -52,7 +61,7 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
           label={`Check-out for ${row.name}`}
           value={row.checkOut}
           onChange={(checkOut) => update(row.staffId, { checkOut })}
-          disabled={!row.status || NO_TIMES.has(row.status)}
+          disabled={row.self || !row.status || NO_TIMES.has(row.status)}
         />
       ),
     },
@@ -68,6 +77,7 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
           value={row.remark ?? ""}
           onChange={(event) => update(row.staffId, { remark: event.target.value })}
           className="h-9"
+          disabled={row.self}
         />
       ),
     },

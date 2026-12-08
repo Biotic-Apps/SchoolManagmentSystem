@@ -7,6 +7,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { Trim } from '../../../core/common/validation/trim';
 import { LeaveStatus, LeaveType } from '../../../generated/prisma/client';
 import { IdNameDto } from '../../../core/common/dto/id-name.dto';
 import { IsDateOnly } from '../../../core/common/validation/is-date-only';
@@ -28,6 +29,7 @@ export class CreateLeaveDto {
   @IsIn(Object.values(LeaveType))
   type?: LeaveType;
 
+  @Trim()
   @IsString()
   @MinLength(3)
   @MaxLength(1000)

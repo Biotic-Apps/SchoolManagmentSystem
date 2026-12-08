@@ -26,6 +26,11 @@ export function canApprovePlan(plan: FeePlan): boolean {
   return !SETTLED_PLAN_STATUSES.has(plan.status);
 }
 
+/** Four-eyes (API: 403): the creator or last editor of a plan cannot approve it. */
+export function isOwnPlanEdit(plan: FeePlan, userId: string | null): boolean {
+  return !!userId && (plan.createdById === userId || plan.updatedById === userId);
+}
+
 /** Sum of the plan's monthly items. */
 export function monthlyTotalMinor(plan: FeePlan): number {
   return plan.items.filter((item) => item.frequency === "MONTHLY").reduce((sum, item) => sum + item.amountMinor, 0);

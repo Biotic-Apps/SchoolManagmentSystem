@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { blankToUndefined, isoDate, optionalEmail, optionalText, requiredText } from "@/lib/validation";
+import { blankToUndefined, optionalEmail, pastIsoDate, optionalText, requiredText } from "@/lib/validation";
 import type { ChildInput, Gender, GuardianEntry, GuardianInput, MedicalInfo, Relation } from "./types";
 
 const phoneRequired = z
@@ -15,7 +15,7 @@ const cnicRule = z
 export const childSchema = z.object({
   firstName: requiredText("the first name", 60),
   lastName: requiredText("the last name", 60),
-  dob: isoDate,
+  dob: pastIsoDate,
   gender: z.string().min(1, "Choose a gender"),
   bForm: cnicRule,
   previousSchool: optionalText(120),

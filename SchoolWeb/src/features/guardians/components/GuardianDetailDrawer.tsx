@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { EntityHistory } from "@/features/audit/components/EntityHistory";
+import { FamilyChallanButton } from "@/features/fees/components/invoices/FamilyChallanButton";
 import { guardianItems } from "../guardian-items";
 import { useGuardianDetail } from "../use-guardian-detail";
 import { EditGuardianDialog } from "./EditGuardianDialog";
@@ -33,11 +34,16 @@ export function GuardianDetailDrawer({ guardianId, branchId, onClose }: Guardian
         title={guardian?.name ?? "Guardian"}
         actions={
           guardian &&
-          detail.canEdit && (
-            <Button variant="secondary" size="sm" onClick={() => detail.edit.show(true)}>
-              <Pencil />
-              Edit
-            </Button>
+          (detail.canEdit || detail.canFamilyChallan) && (
+            <span className="flex flex-wrap gap-2">
+              {detail.canFamilyChallan && <FamilyChallanButton guardianId={guardian.id} size="sm" />}
+              {detail.canEdit && (
+                <Button variant="secondary" size="sm" onClick={() => detail.edit.show(true)}>
+                  <Pencil />
+                  Edit
+                </Button>
+              )}
+            </span>
           )
         }
       >

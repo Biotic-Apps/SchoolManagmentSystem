@@ -8,6 +8,8 @@ export class UserSummaryDto {
   phone!: string | null;
   status!: UserStatus;
   roles!: string[];
+  /** Display names in the same order as `roles` (custom roles carry the name they were given). */
+  roleNames!: string[];
   branchNames!: string[];
   lastLoginAt!: string | null;
   /** Set while sign-in is locked after failed attempts (POST /users/:id/unlock). */

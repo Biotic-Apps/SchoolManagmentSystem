@@ -42,12 +42,15 @@ export class RolesRepository {
   async activeAssignmentCounts(
     roleIds: string[],
   ): Promise<Map<string, number>> {
+    // One user can hold a role in several scopes (branch, section, subject): count people.
     const rows = await this.prisma.roleAssignment.groupBy({
-      by: ['roleId'],
+      by: ['roleId', 'userId'],
       where: { roleId: { in: roleIds }, ...activeAssignmentWhere() },
-      _count: { _all: true },
     });
-    return new Map(rows.map((row) => [row.roleId, row._count._all]));
+    const counts = new Map<string, number>();
+    for (const row of rows)
+      counts.set(row.roleId, (counts.get(row.roleId) ?? 0) + 1);
+    return counts;
   }
 
   create(data: {

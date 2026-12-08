@@ -2,7 +2,7 @@ import { z } from "zod";
 import { EMPTY_CHILD, EMPTY_GUARDIAN, childSchema, guardianListSchema, toChildInput, toGuardianEntries } from "@/features/people/schemas";
 import type { Gender } from "@/features/people/types";
 import { toIsoDate } from "@/lib/dates";
-import { blankToUndefined, isoDate, optionalText, requiredText } from "@/lib/validation";
+import { blankToUndefined, isoDate, optionalText, pastIsoDate, requiredText } from "@/lib/validation";
 import type { RegisterStudentInput, StudentDetail, StudentUpdate } from "./types";
 
 export const registerStudentSchema = z.object({
@@ -32,7 +32,7 @@ export const toRegisterStudentInput = (values: RegisterStudentValues): RegisterS
 export const editStudentSchema = z.object({
   firstName: requiredText("the first name", 60),
   lastName: requiredText("the last name", 60),
-  dob: isoDate,
+  dob: pastIsoDate,
   gender: z.string().min(1, "Choose a gender"),
   bForm: childSchema.shape.bForm,
   photoFileId: z.string(),

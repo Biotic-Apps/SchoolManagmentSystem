@@ -17,7 +17,7 @@ const NEXT_STEP_HINT: Partial<Record<Exam["status"], string>> = {
   SCHEDULED: "Open marks entry when teachers can start entering marks.",
   MARKS_OPEN: "Close marks entry once all mark sheets are submitted and accepted.",
   MARKS_CLOSED:
-    "Compute results, check them, then send them for the principal's approval. To fix marks, reopen marks entry.",
+    "Compute results, check them, then send them for approval: a principal approves a coordinator's request, and the Super Admin approves a principal's. To fix marks, reopen marks entry.",
   RESULTS_APPROVED: "Publish to share results and report cards with parents. To fix marks first, reopen marks entry.",
   PUBLISHED: "Results are published. Parents can see them and download report cards.",
 };
@@ -39,7 +39,7 @@ export function ExamStatusControls({ exam }: { exam: Exam }) {
         <CardDescription>{NEXT_STEP_HINT[exam.status]}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {actions.awaitingApproval && <InlineNotice>Results are waiting for the principal&apos;s approval.</InlineNotice>}
+        {actions.awaitingApproval && <InlineNotice>Results are waiting for approval (by the principal, or by the Super Admin when the principal sent them).</InlineNotice>}
         <JobProgressNotice
           jobId={actions.jobId}
           label="Computing results"

@@ -1,6 +1,9 @@
 import { addMonths } from '../../finance-core/period';
 import { parseLineDetail } from './line-detail';
 
+/** Reason of every carried-forward DEDUCTION adjustment starts with this. */
+export const CARRY_REASON_PREFIX = 'Carried forward from ';
+
 export interface CarryLine {
   staffId: string;
   detail: unknown;
@@ -43,7 +46,7 @@ export function carryForwards(
         month: addMonths(run.month, 1),
         kind: 'DEDUCTION' as const,
         amountMinor: BigInt(-uncapped),
-        reason: `Carried forward from ${run.month}: deductions were more than that month's pay`,
+        reason: `${CARRY_REASON_PREFIX}${run.month}: deductions were more than that month's pay`,
         createdById: actorId,
       },
     ];

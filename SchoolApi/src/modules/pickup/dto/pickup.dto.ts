@@ -19,13 +19,17 @@ import {
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
 import { IsTime } from '../../../core/common/validation/is-time';
+import { Trim } from '../../../core/common/validation/trim';
+import { PHONE_PATTERN } from '../../me/dto/update-me.dto';
 
 export class AddPickupPersonDto {
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(100)
   name!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(50)
@@ -35,8 +39,9 @@ export class AddPickupPersonDto {
   @Matches(/^\d{5}-?\d{7}-?\d$/, { message: 'cnic must be 13 digits' })
   cnic?: string;
 
+  @Trim()
   @IsString()
-  @MinLength(5)
+  @Matches(PHONE_PATTERN, { message: 'phone must be a valid phone number' })
   @MaxLength(20)
   phone!: string;
 
@@ -55,6 +60,7 @@ export class CreateEarlyLeaveDto {
   @IsTime()
   time!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(500)

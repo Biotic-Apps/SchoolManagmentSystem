@@ -71,8 +71,8 @@ const PUBLIC: Record<string, string> = {
   'POST /auth/refresh': '@AuthThrottle, rotation + reuse detection',
   'GET /public/admissions/schools/:schoolCode/form-config':
     'online admission form config, no student data',
-  'GET /public/admissions/status/:applicationNo':
-    'applicant status lookup by application number',
+  'POST /public/admissions/schools/:schoolCode/status':
+    '@AuthThrottle, needs application number + guardian phone, same 404 on any mismatch, masked child name',
   'POST /public/admissions/schools/:schoolCode/apply':
     'online admission application form',
   'POST /payments/online/callback/:gateway':

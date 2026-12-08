@@ -14,12 +14,13 @@ import { OK, OkDto } from '../../core/common/dto/ok.dto';
 import { ApiData } from '../../core/common/swagger/api-data.decorator';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { describePermission } from '../../core/rbac/permission-description';
-import { PERMISSION_CATALOGUE } from '../../core/rbac/permission-catalogue';
+import { OFFERED_PERMISSIONS } from '../../core/rbac/permission-catalogue';
 import { RequirePermission } from '../../core/rbac/require-permission.decorator';
 import { CurrentScope } from '../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { CreateRoleDto } from './dto/create-role.dto';
 import { PermissionDto, RoleDto } from './dto/role.dto';
+import { permissionDependency } from './permission-dependencies';
 import { UpdateRoleDto } from './dto/update-role.dto';
 import { RolesService } from './roles.service';
 
@@ -33,7 +34,16 @@ export class RolesController {
   @RequirePermission('roles.view')
   @ApiData(PermissionDto, { isArray: true })
   permissions(): PermissionDto[] {
-    return PERMISSION_CATALOGUE.map(describePermission);
+    return OFFERED_PERMISSIONS.map((key) => {
+      const dependency = permissionDependency(key);
+      return dependency
+        ? {
+            ...describePermission(key),
+            requires: dependency.requires,
+            requiresReason: dependency.reason,
+          }
+        : describePermission(key);
+    });
   }
 
   @Get('roles')

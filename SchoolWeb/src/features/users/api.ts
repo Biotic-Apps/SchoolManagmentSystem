@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { Option } from "@/components/shared/OptionSelect";
 import { OPTIONS_PAGE } from "@/config/options";
+import { rememberRoleNames } from "@/config/roles";
 import { http, type Query } from "@/lib/http";
 import { withRowFlash } from "@/lib/row-highlight";
 import { useApiMutation } from "@/lib/use-api-mutation";
@@ -15,7 +16,11 @@ export const userKeys = {
 export function useUsers(params: Query, enabled = true) {
   return useQuery({
     queryKey: userKeys.list(params),
-    queryFn: () => http.get<UserSummary[]>("/users", params),
+    queryFn: async () => {
+      const result = await http.get<UserSummary[]>("/users", params);
+      for (const user of result.data) rememberRoleNames(user.roles, user.roleNames);
+      return result;
+    },
     placeholderData: keepPreviousData,
     enabled,
   });
@@ -24,7 +29,11 @@ export function useUsers(params: Query, enabled = true) {
 export function useUser(id: string | null) {
   return useQuery({
     queryKey: userKeys.detail(id ?? ""),
-    queryFn: async () => (await http.get<UserDetail>(`/users/${id}`)).data,
+    queryFn: async () => {
+      const user = (await http.get<UserDetail>(`/users/${id}`)).data;
+      rememberRoleNames(user.roles, user.roleNames);
+      return user;
+    },
     enabled: !!id,
   });
 }

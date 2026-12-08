@@ -27,6 +27,7 @@ import {
   SubmissionQueryDto,
   SubmitHomeworkDto,
   UpdateHomeworkDto,
+  ReturnSubmissionDto,
 } from './dto/homework.dto';
 
 @ApiTags('homework')
@@ -70,14 +71,16 @@ export class HomeworkController {
     return this.homework.update(user, scope, id, body);
   }
 
+  /** homework.delete removes any; a teacher (homework.edit) only their own. */
   @Delete(':id')
-  @RequirePermission('homework.delete')
+  @RequirePermission('homework.edit')
   @ApiData(HomeworkDto)
   archive(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<HomeworkDto> {
-    return this.homework.archive(scope, id);
+    return this.homework.archive(user, scope, id);
   }
 
   // ─── Submission management (teacher) ────────────────────────
@@ -114,7 +117,7 @@ export class HomeworkController {
     @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('submissionId', ParseUUIDPipe) submissionId: string,
-    @Body() body: { feedback: string },
+    @Body() body: ReturnSubmissionDto,
   ): Promise<HomeworkSubmissionDto> {
     return this.homework.returnSubmission(
       user,

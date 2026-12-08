@@ -28,8 +28,16 @@ export class TeacherTodayService {
         )
       : [];
     const sectionIds = [...scope.classSectionIds];
-    const [registers, published, unreadMessages, assignedComplaints] =
+    const [sections, registers, published, unreadMessages, assignedComplaints] =
       await Promise.all([
+        this.prisma.section.findMany({
+          where: { id: { in: sectionIds } },
+          select: {
+            id: true,
+            name: true,
+            schoolClass: { select: { name: true } },
+          },
+        }),
         this.prisma.attendanceRegister.findMany({
           where: { sectionId: { in: sectionIds }, date: day },
           select: { sectionId: true, status: true },
@@ -51,6 +59,7 @@ export class TeacherTodayService {
         }),
       ]);
     const status = new Map(registers.map((r) => [r.sectionId, r.status]));
+    const names = new Map(sections.map((s) => [s.id, s]));
     const done = new Set(published.map((p) => `${p.sectionId}:${p.subjectId}`));
     const pending = new Map<string, { sectionId: string; subjectId: string }>();
     for (const p of periods) {
@@ -62,6 +71,8 @@ export class TeacherTodayService {
       periods,
       registers: sectionIds.map((sectionId) => ({
         sectionId,
+        className: names.get(sectionId)?.schoolClass.name ?? null,
+        sectionName: names.get(sectionId)?.name ?? null,
         status: status.get(sectionId) ?? 'UNMARKED',
       })),
       diariesPending: [...pending.values()],
