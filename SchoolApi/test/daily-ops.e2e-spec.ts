@@ -14,6 +14,7 @@ interface Child {
 interface Register {
   id: string | null;
   status: string;
+  approvalId?: string | null;
   entries: {
     studentId: string;
     status: string | null;
@@ -83,7 +84,7 @@ describe('Daily operations (e2e)', () => {
     throw new Error('No free working day found');
   }
 
-  it('teacher marks and submits a past day of 5-A (locked at once); the parent sees the child; later changes need a correction', async () => {
+  it('teacher marks and submits a past day of 5-A (locked after approval); the parent sees the child; later changes need a correction', async () => {
     const date = await freeDate();
     const register = data<Register>(
       await t('teacher')
@@ -113,8 +114,21 @@ describe('Daily operations (e2e)', () => {
         .post('/attendance/registers/submit', { sectionId: fiveA, date })
         .expect(200),
     );
-    // A past day is beyond its lock time: the late submit locks straight away.
-    expect(submitted.status).toBe('LOCKED');
+    // A past day is beyond its lock time: a late first submit waits for the
+    // principal's approval, then locks.
+    expect(submitted.status).toBe('PENDING_REVIEW');
+    expect(submitted.approvalId).toBeTruthy();
+    await t('principal')
+      .post(`/approvals/${submitted.approvalId}/decide`, {
+        decision: 'APPROVED',
+      })
+      .expect(200);
+    const approved = data<Register>(
+      await t('teacher')
+        .get(`/attendance/registers?sectionId=${fiveA}&date=${date}`)
+        .expect(200),
+    );
+    expect(approved.status).toBe('LOCKED');
 
     const history = data<{ entries: { date: string; status: string }[] }>(
       await t('parent')

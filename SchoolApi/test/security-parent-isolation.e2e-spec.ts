@@ -46,6 +46,7 @@ const PROBES: Record<string, Probe> = {
   },
   'GET /activities/mine': { url: q('/activities/mine') },
   'GET /certificates': { url: q('/certificates') },
+  'GET /complaints/subjects': { url: q('/complaints/subjects') },
   'GET /concessions': { url: q('/concessions') },
   'GET /early-leave': { url: q('/early-leave') },
   'GET /dashboard/child-today': { url: q('/dashboard/child-today') },

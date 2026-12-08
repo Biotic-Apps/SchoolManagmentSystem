@@ -13,6 +13,8 @@ const AUTHENTICATED_ONLY: Record<string, string> = {
   'DELETE /auth/sessions/:id': 'own sessions only (SessionsService, userId)',
   'GET /auth/2fa': 'caller own 2FA status',
   'GET /auth/sessions': 'caller own sessions',
+  'GET /complaints/subjects':
+    'ComplaintSubjects: guardian link / own branch (404 otherwise)',
   'GET /documents':
     'DocumentsService: owner resolver checks <module>.view + scope / guardian link (404)',
   'GET /files/:id/url': 'FilesService.canSharePurpose: purpose-based authz',
