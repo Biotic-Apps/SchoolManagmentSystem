@@ -52,7 +52,8 @@ export function templateToValues(t: ReportCardTemplate): TemplateFormValues {
     isDefault: t.isDefault,
     layout: { orientation: t.layout.orientation, paperSize: t.layout.paperSize },
     header: {
-      showLogo: t.header.showLogo,
+      // Default on: templates saved before the option count as showing the logo.
+      showLogo: t.header.showLogo !== false,
       schoolName: t.header.schoolName ?? "",
       subtitle: t.header.subtitle ?? "",
       address: t.header.address ?? "",

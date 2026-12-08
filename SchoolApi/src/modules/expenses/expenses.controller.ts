@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -18,13 +19,16 @@ import { RequirePermission } from '../../core/rbac/require-permission.decorator'
 import { CurrentScope } from '../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../core/rbac/scope/scope';
 import {
+  CancelExpenseDto,
   CreateExpenseDto,
+  DeleteExpenseDto,
   ExpensePaymentInputDto,
   ExpenseQueryDto,
   UpdateExpenseDto,
 } from './dto/expense-input.dto';
 import { ExpenseDto } from './dto/expense.dto';
 import { ExpenseActionsService } from './expense-actions.service';
+import { ExpenseRemovalService } from './expense-removal.service';
 import { ExpensesService } from './expenses.service';
 
 @ApiTags('expenses')
@@ -34,6 +38,7 @@ export class ExpensesController {
   constructor(
     private readonly expenses: ExpensesService,
     private readonly actions: ExpenseActionsService,
+    private readonly removal: ExpenseRemovalService,
   ) {}
 
   @Get()
@@ -101,5 +106,36 @@ export class ExpensesController {
     @Body() body: ExpensePaymentInputDto,
   ): Promise<ExpenseDto> {
     return this.actions.pay(user, scope, id, body);
+  }
+
+  /**
+   * DRAFT/REJECTED only. Never-submitted drafts are deleted (204 semantics, `data: null`);
+   * drafts with approval history become CANCELLED and are returned.
+   */
+  @Delete(':id')
+  @HttpCode(200)
+  @RequirePermission('expenses.delete')
+  @ApiData(ExpenseDto)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: DeleteExpenseDto,
+  ): Promise<ExpenseDto | null> {
+    return this.removal.remove(user, scope, id, body.reason);
+  }
+
+  /** Voids an APPROVED bill before any payment (approver's call). */
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @RequirePermission('expenses.approve')
+  @ApiData(ExpenseDto)
+  cancel(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CancelExpenseDto,
+  ): Promise<ExpenseDto> {
+    return this.removal.cancel(user, scope, id, body.reason);
   }
 }

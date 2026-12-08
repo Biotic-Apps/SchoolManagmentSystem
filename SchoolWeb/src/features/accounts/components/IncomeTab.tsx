@@ -3,7 +3,9 @@
 import { Plus } from "lucide-react";
 import { DataTable } from "@/components/shared/DataTable";
 import { SectionHeading } from "@/components/shared/SectionHeading";
+import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { Button } from "@/components/ui/Button";
+import { errorMessage } from "@/lib/error-messages";
 import { useIncomeTab } from "../use-income-tab";
 import { IncomeFormDialog } from "./IncomeFormDialog";
 
@@ -23,7 +25,7 @@ export function IncomeTab({ branchId, schoolId, canAdd }: IncomeTabProps) {
         title="Other income"
         actions={
           canAdd && (
-            <Button onClick={() => composer.show(true)}>
+            <Button onClick={() => composer.show()}>
               <Plus />
               Add income
             </Button>
@@ -45,10 +47,21 @@ export function IncomeTab({ branchId, schoolId, canAdd }: IncomeTabProps) {
         <IncomeFormDialog
           branchId={branchId}
           lookups={tab.lookups}
+          editing={composer.item ?? undefined}
           onClose={composer.close}
           onSaved={() => composer.close()}
         />
       )}
+      <ReasonDialog
+        open={tab.deleting.open}
+        onOpenChange={tab.deleting.onOpenChange}
+        title={`Delete ${tab.deleting.item?.title ?? "income"}?`}
+        description="The record is removed from income and the profit & loss. Its values and your reason stay in the audit log."
+        submitLabel="Delete"
+        submitting={tab.deletePending}
+        error={tab.deleteError ? errorMessage(tab.deleteError) : null}
+        onSubmit={tab.confirmDelete}
+      />
     </div>
   );
 }

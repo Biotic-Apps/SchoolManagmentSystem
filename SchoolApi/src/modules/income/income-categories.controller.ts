@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ApiData } from '../../core/common/swagger/api-data.decorator';
 import { RequirePermission } from '../../core/rbac/require-permission.decorator';
@@ -8,6 +18,7 @@ import {
   CreateIncomeCategoryDto,
   IncomeCategoryDto,
   IncomeCategoryQueryDto,
+  UpdateIncomeCategoryDto,
 } from './dto/income-category.dto';
 import { IncomeCategoriesService } from './income-categories.service';
 
@@ -35,5 +46,38 @@ export class IncomeCategoriesController {
     @Body() body: CreateIncomeCategoryDto,
   ): Promise<IncomeCategoryDto> {
     return this.categories.create(scope, body);
+  }
+
+  @Patch(':id')
+  @RequirePermission('expenses.edit')
+  @ApiData(IncomeCategoryDto)
+  update(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateIncomeCategoryDto,
+  ): Promise<IncomeCategoryDto> {
+    return this.categories.update(scope, id, body);
+  }
+
+  @Post(':id/archive')
+  @HttpCode(200)
+  @RequirePermission('expenses.delete')
+  @ApiData(IncomeCategoryDto)
+  archive(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<IncomeCategoryDto> {
+    return this.categories.setStatus(scope, id, 'archive');
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  @RequirePermission('expenses.delete')
+  @ApiData(IncomeCategoryDto)
+  restore(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<IncomeCategoryDto> {
+    return this.categories.setStatus(scope, id, 'restore');
   }
 }

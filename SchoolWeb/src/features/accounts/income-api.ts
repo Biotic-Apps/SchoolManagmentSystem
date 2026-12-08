@@ -3,7 +3,7 @@ import { http, type Query } from "@/lib/http";
 import { withRowFlash } from "@/lib/row-highlight";
 import { useApiMutation } from "@/lib/use-api-mutation";
 import { accountKeys } from "./keys";
-import type { Income, IncomeInput } from "./types";
+import type { Income, IncomeInput, IncomeUpdateInput } from "./types";
 
 const INVALIDATE = [accountKeys.all, ["dashboard"]];
 
@@ -28,18 +28,22 @@ export function useCreateIncome() {
   });
 }
 
+/** Needs a reason; the before/after values go to the audit log. */
 export function useUpdateIncome(id: string) {
   return useApiMutation({
-    mutationFn: (input: Partial<IncomeInput>) => http.patch<Income>(`/income/${id}`, input),
+    mutationFn: async (input: IncomeUpdateInput) => (await http.patch<Income>(`/income/${id}`, input)).data,
     invalidate: INVALIDATE,
     success: "Income updated",
+    toastError: false,
   });
 }
 
-export function useDeleteIncome(id: string) {
+/** Removes the record; the reason and the deleted values stay in the audit log. */
+export function useDeleteIncome() {
   return useApiMutation({
-    mutationFn: () => http.delete(`/income/${id}`),
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => http.delete(`/income/${id}`, { reason }),
     invalidate: INVALIDATE,
     success: "Income deleted",
+    toastError: false,
   });
 }

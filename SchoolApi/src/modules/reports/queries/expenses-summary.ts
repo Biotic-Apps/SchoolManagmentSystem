@@ -10,7 +10,7 @@ export const expensesSummary: ReportQuery = async ({ prisma, params }) => {
     by: ['categoryId', 'vendorId'],
     where: {
       branchId,
-      status: { notIn: ['DRAFT', 'REJECTED'] },
+      status: { notIn: ['DRAFT', 'REJECTED', 'CANCELLED'] },
       billDate: { gte: parseDate(from), lte: parseDate(to) },
     },
     _sum: { amountMinor: true, paidMinor: true },

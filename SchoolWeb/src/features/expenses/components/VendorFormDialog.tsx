@@ -3,17 +3,25 @@
 import { FormDialog } from "@/components/shared/FormDialog";
 import { TextareaField } from "@/components/shared/form/TextareaField";
 import { TextField } from "@/components/shared/form/TextField";
+import type { Vendor } from "../types";
 import { useVendorForm } from "../use-catalog-forms";
 
-export function VendorFormDialog({ schoolId, onClose }: { schoolId: string | null; onClose: () => void }) {
-  const vendor = useVendorForm(schoolId, onClose);
+interface VendorFormDialogProps {
+  schoolId: string | null;
+  /** Edits this vendor; adds a new one when absent. */
+  vendor?: Vendor;
+  onClose: () => void;
+}
+
+export function VendorFormDialog({ schoolId, vendor: editing, onClose }: VendorFormDialogProps) {
+  const vendor = useVendorForm(schoolId, onClose, editing);
 
   return (
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Add vendor"
-      submitLabel="Add vendor"
+      title={editing ? `Edit ${editing.name}` : "Add vendor"}
+      submitLabel={editing ? "Save" : "Add vendor"}
       submitting={vendor.submitting}
       onSubmit={vendor.submit}
       form={vendor.form}

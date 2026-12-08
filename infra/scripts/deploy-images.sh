@@ -80,6 +80,19 @@ if [ "$ok" = 1 ]; then
   wait_healthy web || ok=0
 fi
 dc up -d --no-build caddy >/dev/null
+# The Caddyfile is a single-file bind mount: a copied-in new version is only seen after the container
+# is recreated. Recreate Caddy only when the file changed, and only if the new file is valid.
+caddy_sum="$(sha256sum caddy/Caddyfile | cut -d' ' -f1)"
+if [ "$caddy_sum" != "$(cat .caddyfile.sha256 2>/dev/null || true)" ]; then
+  if dc run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1; then
+    dc up -d --no-build --force-recreate --no-deps caddy >/dev/null
+    printf '%s
+' "$caddy_sum" > .caddyfile.sha256
+    echo "   Caddy reloaded with the new Caddyfile"
+  else
+    echo "   WARNING: new Caddyfile is invalid; Caddy keeps running the old one" >&2
+  fi
+fi
 
 if [ "$ok" = 0 ]; then
   echo "== FAILED. Logs: docker compose -f docker-compose.prod.yml logs --tail=200 api web" >&2

@@ -14,6 +14,7 @@ import { SessionIssuer, type ClientInfo } from './sessions/session-issuer';
 import { SessionsService } from './sessions/sessions.service';
 import { TokenService } from './token.service';
 import { TwoFactorLoginService } from './two-factor/two-factor-login.service';
+import { UnknownAccountLockout } from './unknown-account-lockout';
 import { UserAccountRepository } from './user-account.repository';
 
 export type { ClientInfo } from './sessions/session-issuer';
@@ -37,6 +38,7 @@ export class AuthService {
     private readonly issuer: SessionIssuer,
     private readonly twoFactor: TwoFactorLoginService,
     private readonly policies: UserAuthPolicyService,
+    private readonly unknownLockout: UnknownAccountLockout,
   ) {}
 
   /**
@@ -50,8 +52,10 @@ export class AuthService {
   ): Promise<LoginResultDto> {
     const user = await this.findUser(identifier, password);
     if (!user) {
+      // Unknown identifiers get the same answers, counting, lockout and timing as real accounts.
+      await this.unknownLockout.assertNotLocked(identifier);
       await this.hasher.verifyDummy(password);
-      throw fail(ErrorCode.INVALID_CREDENTIALS, 'Invalid credentials');
+      return this.unknownLockout.registerFailure(identifier);
     }
     this.lockout.assertNotLocked(user);
     if (!(await this.hasher.verify(user.passwordHash, password))) {

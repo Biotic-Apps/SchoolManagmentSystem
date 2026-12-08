@@ -39,6 +39,8 @@ export function toExpenseDto(
     notes: row.notes,
     status: row.status,
     approvalId: row.approvalId,
+    cancelReason: row.cancelReason,
+    cancelledAt: row.cancelledAt?.toISOString() ?? null,
     payments: row.payments.map((p) => ({
       id: p.id,
       amountMinor: Number(p.amountMinor),

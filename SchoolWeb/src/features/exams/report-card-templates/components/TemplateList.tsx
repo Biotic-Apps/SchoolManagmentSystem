@@ -25,6 +25,7 @@ interface TemplateListProps {
 
 function sectionSummary(t: ReportCardTemplate): string {
   const parts: string[] = [];
+  if (t.header.showLogo !== false) parts.push("Logo");
   if (t.showGradingScale) parts.push("Grading");
   if (t.showSkills) parts.push("Skills");
   if (t.showRemarks) parts.push("Remarks");

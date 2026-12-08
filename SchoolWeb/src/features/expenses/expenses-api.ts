@@ -3,7 +3,7 @@ import { http, type Query } from "@/lib/http";
 import { withRowFlash } from "@/lib/row-highlight";
 import { useApiMutation } from "@/lib/use-api-mutation";
 import { expenseKeys } from "./keys";
-import type { Expense, ExpenseInput, ExpensePaymentInput } from "./types";
+import type { Expense, ExpenseInput, ExpensePaymentInput, ExpenseUpdateInput } from "./types";
 
 const INVALIDATE = [expenseKeys.all, ["dashboard"]];
 
@@ -24,6 +24,36 @@ export function useCreateExpense() {
     ),
     invalidate: INVALIDATE,
     success: "Expense saved as draft",
+    toastError: false,
+  });
+}
+
+/** DRAFT or REJECTED only; the saved expense is a DRAFT again. */
+export function useUpdateExpense(id: string) {
+  return useApiMutation({
+    mutationFn: async (input: ExpenseUpdateInput) => (await http.patch<Expense>(`/expenses/${id}`, input)).data,
+    invalidate: INVALIDATE,
+    success: "Expense saved",
+    toastError: false,
+  });
+}
+
+/** DRAFT/REJECTED only: removed outright, or CANCELLED (returned) when it has approval history. */
+export function useDeleteExpense(id: string) {
+  return useApiMutation({
+    mutationFn: async () => (await http.delete<Expense | null>(`/expenses/${id}`)).data,
+    invalidate: INVALIDATE,
+    success: (expense) => (expense ? "Expense cancelled" : "Expense deleted"),
+    toastError: false,
+  });
+}
+
+/** Approved bill with nothing paid → CANCELLED, with a reason. */
+export function useCancelExpense(id: string) {
+  return useApiMutation({
+    mutationFn: async (reason: string) => (await http.post<Expense>(`/expenses/${id}/cancel`, { reason })).data,
+    invalidate: [...INVALIDATE, ["approvals"]],
+    success: "Expense cancelled",
     toastError: false,
   });
 }

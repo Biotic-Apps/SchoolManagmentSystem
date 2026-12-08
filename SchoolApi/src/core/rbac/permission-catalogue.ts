@@ -102,7 +102,7 @@ export const MODULE_ACTIONS: Readonly<
   progress: ['view', 'edit'],
   fees: ['view', 'add', 'edit', 'approve'],
   payroll: ['view', 'add', 'edit', 'approve'],
-  expenses: ['view', 'add', 'edit', 'submit'],
+  expenses: ['view', 'add', 'edit', 'submit', 'approve', 'delete'],
   inventory: ['view', 'add', 'edit'],
   health: ['view', 'edit', 'submit'],
   pickup: ['view', 'add', 'edit', 'approve'],

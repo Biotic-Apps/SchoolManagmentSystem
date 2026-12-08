@@ -128,10 +128,19 @@ export class ExpensesService {
       throw conflict(`Expense is ${before.status} and cannot be edited`);
     }
     const billDate = dto.billDate ? parseDate(dto.billDate) : before.billDate;
+    // `null` clears the due date / stops the monthly repeat; `undefined` keeps them.
     const dueDate =
-      dto.dueDate !== undefined ? parseDate(dto.dueDate) : before.dueDate;
+      dto.dueDate === undefined
+        ? before.dueDate
+        : dto.dueDate
+          ? parseDate(dto.dueDate)
+          : null;
     const copy = before.recurringParentId !== null;
-    const monthly = copy ? false : !!dto.recurring || before.recurringMonthly;
+    const monthly = copy
+      ? false
+      : dto.recurring === undefined
+        ? before.recurringMonthly
+        : !!dto.recurring;
     const until = !monthly
       ? null
       : dto.recurring

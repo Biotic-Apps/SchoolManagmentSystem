@@ -1,6 +1,7 @@
 import type { User } from '../../generated/prisma/client';
 import type { AppConfigService } from '../../config/app-config.service';
 import type { AuditService } from '../audit/audit.service';
+import { MemoryCacheStore } from '../cache/memory-cache.store';
 import { ErrorCode } from '../common/errors/error-code.enum';
 import type { AccessCache } from '../rbac/access/access-cache';
 import type { AuthStateCache } from './auth-state.cache';
@@ -14,6 +15,7 @@ import { SessionIssuer } from './sessions/session-issuer';
 import type { SessionsService } from './sessions/sessions.service';
 import type { TokenService } from './token.service';
 import type { TwoFactorLoginService } from './two-factor/two-factor-login.service';
+import { UnknownAccountLockout } from './unknown-account-lockout';
 import type { UserAccountRepository } from './user-account.repository';
 
 const user = (overrides: Partial<User> = {}): User =>
@@ -100,6 +102,7 @@ function setup() {
     issuer,
     twoFactor as unknown as TwoFactorLoginService,
     policies as unknown as UserAuthPolicyService,
+    new UnknownAccountLockout(new MemoryCacheStore()),
   );
   return {
     service,
@@ -279,6 +282,73 @@ describe('AuthService', () => {
         await codeOf(service.login('a@b.c', 'bad', { platform: 'WEB' })),
       ).toBe(ErrorCode.INVALID_CREDENTIALS);
       expect(twoFactor.challenge).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('unknown identifiers look like real accounts', () => {
+    const attempt = (service: AuthService, identifier: string) =>
+      service.login(identifier, 'bad', { platform: 'WEB' }).then(
+        () => ({ code: 'resolved' }),
+        (error: { code?: string; message?: string; details?: unknown }) => ({
+          code: error.code,
+          message: error.message,
+          locked: !!(error.details as { lockedUntil?: string } | undefined)
+            ?.lockedUntil,
+        }),
+      );
+
+    /** Answers to 7 wrong-password attempts against a real account. */
+    async function realAnswers() {
+      const { service, users, hasher } = setup();
+      let failures = 0;
+      let lockedUntil: Date | null = null;
+      users.findByIdentifier.mockImplementation(() =>
+        Promise.resolve(user({ failedLoginCount: failures, lockedUntil })),
+      );
+      users.incrementFailures.mockImplementation(() =>
+        Promise.resolve(++failures),
+      );
+      users.lock.mockImplementation((_id: string, _t: number, until: Date) => {
+        failures = 0;
+        lockedUntil = until;
+        return Promise.resolve(true);
+      });
+      hasher.verify.mockResolvedValue(false);
+      const answers = [];
+      for (let i = 0; i < 7; i++)
+        answers.push(await attempt(service, 'real@school.pk'));
+      return answers;
+    }
+
+    it('gives the same answers, in the same order, as a real account', async () => {
+      const { service, users, hasher } = setup();
+      users.findByIdentifier.mockResolvedValue(null);
+      const unknown = [];
+      for (let i = 0; i < 7; i++)
+        unknown.push(await attempt(service, 'nobody@school.pk'));
+
+      expect(unknown).toEqual(await realAnswers());
+      expect(unknown.slice(0, 4).map((a) => a.code)).toEqual(
+        Array(4).fill(ErrorCode.INVALID_CREDENTIALS),
+      );
+      expect(unknown.slice(4).map((a) => a.code)).toEqual(
+        Array(3).fill(ErrorCode.ACCOUNT_LOCKED),
+      );
+      // The password check runs for every attempt before the lock (timing).
+      expect(hasher.verifyDummy).toHaveBeenCalledTimes(5);
+    });
+
+    it('counts per identifier, normalised like sign-in (case, spaces)', async () => {
+      const { service, users } = setup();
+      users.findByIdentifier.mockResolvedValue(null);
+      for (let i = 0; i < 4; i++)
+        await attempt(service, i % 2 ? 'Ghost@School.pk ' : 'ghost@school.pk');
+      expect((await attempt(service, 'other@school.pk')).code).toBe(
+        ErrorCode.INVALID_CREDENTIALS,
+      );
+      expect((await attempt(service, 'GHOST@school.pk')).code).toBe(
+        ErrorCode.ACCOUNT_LOCKED,
+      );
     });
   });
 

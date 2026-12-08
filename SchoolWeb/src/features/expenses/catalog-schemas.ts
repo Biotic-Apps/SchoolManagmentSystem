@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { blankToUndefined, optionalEmail, optionalPhone, optionalText, requiredText } from "@/lib/validation";
-import type { ExpenseCategoryInput, VendorInput } from "./types";
+import type { ExpenseCategory, ExpenseCategoryInput, Vendor, VendorInput } from "./types";
 
 export const vendorSchema = z.object({
   name: requiredText("the vendor name", 150),
@@ -25,6 +25,30 @@ export function toVendorInput(values: VendorFormValues): VendorInput {
   };
 }
 
+/** Edit form values of an existing vendor. */
+export function vendorValues(vendor: Vendor): VendorFormValues {
+  return {
+    name: vendor.name,
+    contactPerson: vendor.contactPerson ?? "",
+    phone: vendor.phone ?? "",
+    email: vendor.email ?? "",
+    address: vendor.address ?? "",
+    ntn: vendor.ntn ?? "",
+  };
+}
+
+/** PATCH body: blank optional fields are sent as "" so the server clears them. */
+export function toVendorUpdate(values: VendorFormValues): VendorInput {
+  return {
+    name: values.name.trim(),
+    contactPerson: values.contactPerson?.trim() ?? "",
+    phone: values.phone?.trim() ?? "",
+    email: values.email?.trim() ?? "",
+    address: values.address?.trim() ?? "",
+    ntn: values.ntn?.trim() ?? "",
+  };
+}
+
 export const categorySchema = z.object({
   name: requiredText("the category name", 80),
   code: optionalText(30).refine((value) => !value || /^[A-Za-z0-9_]+$/.test(value), {
@@ -38,4 +62,8 @@ export const categoryDefaults: CategoryFormValues = { name: "", code: "" };
 export function toCategoryInput(values: CategoryFormValues): ExpenseCategoryInput {
   const code = blankToUndefined(values.code);
   return { name: values.name.trim(), code: code?.toUpperCase() };
+}
+
+export function categoryValues(category: ExpenseCategory): CategoryFormValues {
+  return { name: category.name, code: category.code ?? "" };
 }

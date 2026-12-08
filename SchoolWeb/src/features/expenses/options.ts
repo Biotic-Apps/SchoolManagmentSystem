@@ -7,7 +7,11 @@ export const EXPENSE_STATUS_OPTIONS: Option[] = [
   { id: "REJECTED", name: "Rejected" },
   { id: "PARTIALLY_PAID", name: "Partially paid" },
   { id: "PAID", name: "Paid" },
+  { id: "CANCELLED", name: "Cancelled" },
 ];
+
+/** Expenses that can still be edited or deleted (a rejected bill goes back to draft). */
+export const EDITABLE_STATUSES = new Set(["DRAFT", "REJECTED"]);
 
 export const EXPENSE_PAYMENT_METHOD_OPTIONS: Option[] = [
   { id: "CASH", name: "Cash" },

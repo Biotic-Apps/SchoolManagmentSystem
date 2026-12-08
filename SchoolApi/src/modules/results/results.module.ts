@@ -38,6 +38,7 @@ import { ExamPrintService } from './printing/exam-print.service';
 import { PrintFileWriter } from './printing/print-file.writer';
 import { ReportCardTemplatesController } from './report-cards/report-card-templates.controller';
 import { ReportCardTemplatesService } from './report-cards/report-card-templates.service';
+import { SchoolLogoReader } from '../guardians/login-slips/school-logo.reader';
 import { ReportCardLoader } from './report-cards/report-card.loader';
 import { ReportCardRenderer } from './report-cards/report-card.renderer';
 import { ReportCardsService } from './report-cards/report-cards.service';
@@ -120,6 +121,7 @@ import { SkillsController } from './skills/skills.controller';
     SkillRatingsService,
     SkillCardReader,
     ReportCardLoader,
+    SchoolLogoReader,
     ExamPrintContext,
     PrintFileWriter,
     ReportCardsComposer,

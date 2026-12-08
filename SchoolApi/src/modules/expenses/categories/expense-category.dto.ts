@@ -1,5 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsOptional,
   IsString,
   IsUUID,
@@ -7,6 +9,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { Trim } from '../../../core/common/validation/trim';
 
 export class CreateExpenseCategoryDto {
   @ApiPropertyOptional({ description: 'Defaults to the caller’s school' })
@@ -14,6 +17,7 @@ export class CreateExpenseCategoryDto {
   @IsUUID()
   schoolId?: string;
 
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(100)
@@ -29,6 +33,15 @@ export class CreateExpenseCategoryDto {
   code?: string;
 }
 
+/** Only the name changes; the code is what other records (PO bills) refer to. */
+export class UpdateExpenseCategoryDto {
+  @Trim()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  name!: string;
+}
+
 export class ExpenseCategoryQueryDto {
   @IsOptional()
   @IsUUID()
@@ -37,6 +50,14 @@ export class ExpenseCategoryQueryDto {
   @IsOptional()
   @IsUUID()
   branchId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Also list archived categories (management screens)',
+  })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  includeArchived?: boolean;
 }
 
 export class ExpenseCategoryDto {

@@ -50,7 +50,7 @@ export const branchComparison: ReportQuery = async ({ prisma, params }) => {
         by: ['branchId'],
         where: {
           schoolId,
-          status: { notIn: ['DRAFT', 'REJECTED'] },
+          status: { notIn: ['DRAFT', 'REJECTED', 'CANCELLED'] },
           billDate: range,
         },
         _sum: { amountMinor: true },

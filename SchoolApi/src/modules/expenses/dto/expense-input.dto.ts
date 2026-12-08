@@ -25,6 +25,7 @@ import {
   IsDateOnly,
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
+import { Trim } from '../../../core/common/validation/trim';
 
 export const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -133,4 +134,22 @@ export class ExpensePaymentInputDto {
 
   @IsDateOnly()
   paidOn!: string;
+}
+
+/** Why an approved, unpaid bill is being cancelled (kept on the bill and in the audit log). */
+export class CancelExpenseDto {
+  @Trim()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}
+
+/** Optional note when deleting a draft (kept when the draft had approval history). */
+export class DeleteExpenseDto {
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
 }

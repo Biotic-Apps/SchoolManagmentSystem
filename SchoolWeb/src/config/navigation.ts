@@ -110,7 +110,7 @@ export function findNavByRoute(segment: string): NavItem | undefined {
 
 const SUPERVISOR_MENU: readonly NavId[] = [
   "dashboard", "classes", "students", "staff", "timetable", "attendance", "diary", "homework",
-  "activities", "exams", "progress", "health", "pickup", "messages", "meetings", "complaints",
+  "activities", "notices", "exams", "progress", "health", "pickup", "messages", "meetings", "complaints",
   "approvals", "my_salary", "profile",
 ];
 
@@ -125,18 +125,19 @@ export const ROLE_MENUS: Record<RoleKey, readonly NavId[]> = {
     "dashboard", "branches", "classes", "students", "admissions", "guardians", "staff", "timetable",
     "attendance", "diary", "homework", "activities", "notices", "exams", "question_bank", "fees", "payroll",
     "expenses", "inventory", "accounts", "health", "pickup", "messages", "meetings", "complaints",
-    "certificates", "approvals", "reports", "settings", "profile",
+    "certificates", "approvals", "reports", "my_salary", "settings", "profile",
   ],
   // Owner decision 2026-10-09: coordinators manage branch payroll too.
   COORDINATOR: [...SUPERVISOR_MENU.slice(0, -2), "question_bank", "payroll", "my_salary", "profile"],
   HEAD_TEACHER: SUPERVISOR_MENU,
   TEACHER: [
-    "dashboard", "classes", "timetable", "attendance", "diary", "homework", "activities", "exams",
+    "dashboard", "classes", "timetable", "attendance", "diary", "homework", "activities", "notices", "exams",
     "question_bank", "progress", "messages", "meetings", "complaints", "my_salary", "profile",
   ],
-  HELPER: ["dashboard", "classes", "attendance", "diary", "activities", "complaints", "my_salary", "profile"],
+  // C12: every staff role reads the notices addressed to it; writing stays with notices.add holders.
+  HELPER: ["dashboard", "classes", "attendance", "diary", "activities", "notices", "complaints", "my_salary", "profile"],
   ACCOUNTANT: [
-    "dashboard", "students", "fees", "payroll", "expenses", "inventory", "accounts", "complaints", "reports",
+    "dashboard", "students", "fees", "payroll", "expenses", "inventory", "accounts", "notices", "complaints", "reports",
     "my_salary", "profile",
   ],
   PARENT: [

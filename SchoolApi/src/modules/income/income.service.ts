@@ -84,6 +84,7 @@ export class IncomeService {
   ): Promise<IncomeDto> {
     assertNotFutureDay(dto.receivedOn, 'receivedOn');
     const branch = await this.access.manage(scope, dto.branchId);
+    await this.assertActiveCategory(branch.schoolId, dto.categoryId);
     const row = await this.prisma.income.create({
       data: {
         schoolId: branch.schoolId,
@@ -119,6 +120,9 @@ export class IncomeService {
   ): Promise<IncomeDto> {
     if (dto.receivedOn) assertNotFutureDay(dto.receivedOn, 'receivedOn');
     const before = await this.findManaged(scope, id);
+    if (dto.categoryId && dto.categoryId !== before.categoryId) {
+      await this.assertActiveCategory(before.schoolId, dto.categoryId);
+    }
     await this.prisma.income.update({
       where: { id },
       data: {
@@ -147,12 +151,17 @@ export class IncomeService {
       schoolId: before.schoolId,
       branchId: before.branchId,
       before: this.view(before),
-      after: afterView,
+      after: { ...afterView, reason: dto.reason },
     });
     return afterView;
   }
 
-  async remove(user: AuthUser, scope: Scope, id: string): Promise<void> {
+  async remove(
+    user: AuthUser,
+    scope: Scope,
+    id: string,
+    reason: string,
+  ): Promise<void> {
     const row = await this.findManaged(scope, id);
     await this.prisma.income.delete({ where: { id } });
     this.audit.stage({
@@ -162,7 +171,20 @@ export class IncomeService {
       schoolId: row.schoolId,
       branchId: row.branchId,
       before: this.view(row),
+      after: { reason },
     });
+  }
+
+  /** Category of the same school that is not archived (404 otherwise). */
+  private async assertActiveCategory(
+    schoolId: string,
+    categoryId: string,
+  ): Promise<void> {
+    const category = await this.prisma.incomeCategory.findFirst({
+      where: { id: categoryId, schoolId, status: 'ACTIVE' },
+      select: { id: true },
+    });
+    if (!category) throw notFound('Income category');
   }
 
   private async findManaged(scope: Scope, id: string): Promise<IncomeRow> {

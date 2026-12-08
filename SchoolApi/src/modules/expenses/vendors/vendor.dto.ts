@@ -1,4 +1,9 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PartialType,
+} from '@nestjs/swagger';
 import {
   IsEmail,
   IsOptional,
@@ -6,9 +11,11 @@ import {
   IsUUID,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 import { RecordStatus } from '../../../generated/prisma/client';
 import { ListQueryDto } from '../../../core/common/pagination/list-query.dto';
+import { Trim } from '../../../core/common/validation/trim';
 
 export class CreateVendorDto {
   @ApiPropertyOptional({ description: 'Defaults to the caller’s school' })
@@ -16,6 +23,7 @@ export class CreateVendorDto {
   @IsUUID()
   schoolId?: string;
 
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(150)
@@ -44,6 +52,17 @@ export class CreateVendorDto {
   @IsString()
   @MaxLength(30)
   ntn?: string;
+}
+
+/** Details only; a cleared optional field (empty string) becomes null. */
+export class UpdateVendorDto extends PartialType(
+  OmitType(CreateVendorDto, ['schoolId', 'email'] as const),
+) {
+  @ApiPropertyOptional({ description: 'Empty string clears it' })
+  @IsOptional()
+  @ValidateIf((o: { email?: string }) => o.email !== '')
+  @IsEmail()
+  email?: string;
 }
 
 export class VendorQueryDto extends ListQueryDto {

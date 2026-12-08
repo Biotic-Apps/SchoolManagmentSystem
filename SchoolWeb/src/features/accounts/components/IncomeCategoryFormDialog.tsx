@@ -2,25 +2,37 @@
 
 import { FormDialog } from "@/components/shared/FormDialog";
 import { TextField } from "@/components/shared/form/TextField";
+import type { IncomeCategory } from "../types";
 import { useIncomeCategoryForm } from "../use-category-form";
 
-export function IncomeCategoryFormDialog({ schoolId, onClose }: { schoolId: string | null; onClose: () => void }) {
-  const category = useIncomeCategoryForm(schoolId, onClose);
+interface IncomeCategoryFormDialogProps {
+  schoolId: string | null;
+  /** Renames this category; adds a new one when absent. */
+  category?: IncomeCategory;
+  onClose: () => void;
+}
+
+export function IncomeCategoryFormDialog({ schoolId, category, onClose }: IncomeCategoryFormDialogProps) {
+  const form = useIncomeCategoryForm(schoolId, onClose, category);
 
   return (
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Add income category"
+      title={category ? `Edit ${category.name}` : "Add income category"}
       description="Available to every branch of this school."
-      submitLabel="Add category"
-      submitting={category.submitting}
-      onSubmit={category.submit}
-      form={category.form}
-      error={category.formError}
+      submitLabel={category ? "Save" : "Add category"}
+      submitting={form.submitting}
+      onSubmit={form.submit}
+      form={form.form}
+      error={form.formError}
     >
       <TextField name="name" label="Name" required maxLength={80} placeholder="e.g. Donations" />
-      <TextField name="code" label="Code" hint="Optional short code, e.g. DONATION" maxLength={30} />
+      {category ? (
+        <TextField name="code" label="Code" hint="The code cannot be changed." disabled />
+      ) : (
+        <TextField name="code" label="Code" hint="Optional short code, e.g. DONATION" maxLength={30} />
+      )}
     </FormDialog>
   );
 }

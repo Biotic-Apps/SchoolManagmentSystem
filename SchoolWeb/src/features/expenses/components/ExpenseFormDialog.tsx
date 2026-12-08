@@ -18,18 +18,20 @@ interface ExpenseFormDialogProps {
   lookups: ExpenseLookups;
   onClose: () => void;
   onSaved: (expense: Expense) => void;
+  /** Edits this DRAFT/REJECTED expense; adds a new draft when absent. */
+  editing?: Expense;
 }
 
-export function ExpenseFormDialog({ branchId, lookups, onClose, onSaved }: ExpenseFormDialogProps) {
-  const expense = useExpenseForm(branchId, onSaved);
+export function ExpenseFormDialog({ branchId, lookups, onClose, onSaved, editing }: ExpenseFormDialogProps) {
+  const expense = useExpenseForm(branchId, onSaved, editing);
 
   return (
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Add expense"
+      title={editing ? `Edit ${editing.title}` : "Add expense"}
       description="Saved as a draft. Submit it for approval before it can be paid."
-      submitLabel="Save draft"
+      submitLabel={editing ? "Save changes" : "Save draft"}
       submitting={expense.submitting}
       onSubmit={expense.submit}
       form={expense.form}
@@ -45,12 +47,14 @@ export function ExpenseFormDialog({ branchId, lookups, onClose, onSaved }: Expen
         <TextField name="dueDate" label="Due date" type="date" />
       </div>
       <UploadField name="billFileId" label="Bill copy" purpose="DOCUMENT" />
-      <CheckboxField
-        name="recurringMonthly"
-        label="Repeats every month"
-        hint="A new draft is created on the 1st of each month."
-      />
-      {expense.recurring && (
+      {!editing?.recurringParentId && (
+        <CheckboxField
+          name="recurringMonthly"
+          label="Repeats every month"
+          hint="A new draft is created on the 1st of each month."
+        />
+      )}
+      {expense.recurring && !editing?.recurringParentId && (
         <MonthField name="untilMonth" label="Repeat until" hint="Leave empty to repeat until stopped." className="sm:w-1/2" />
       )}
       <TextareaField name="notes" label="Notes" rows={3} />

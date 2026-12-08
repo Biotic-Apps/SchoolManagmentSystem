@@ -47,6 +47,9 @@ export class ExpenseDto {
   @ApiProperty({ enum: ExpenseStatus })
   status!: ExpenseStatus;
   approvalId!: string | null;
+  /** Set when the expense was CANCELLED. */
+  cancelReason!: string | null;
+  cancelledAt!: string | null;
   payments!: ExpensePaymentDto[];
   createdAt!: string;
 }

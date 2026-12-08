@@ -16,7 +16,18 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { BranchAccess } from '../branch-access';
 import { onDuplicate } from '../unique-conflict';
-import type { CreateVendorDto, VendorDto, VendorQueryDto } from './vendor.dto';
+import { notFound } from '../../../core/common/errors/errors';
+import { nextCatalogStatus } from '../../finance-core/catalog-status';
+import type {
+  CreateVendorDto,
+  UpdateVendorDto,
+  VendorDto,
+  VendorQueryDto,
+} from './vendor.dto';
+
+/** `undefined` keeps the value; an empty string clears it. */
+const optional = (value: string | undefined): string | null | undefined =>
+  value === undefined ? undefined : value.trim() || null;
 
 const toVendorDto = (row: Vendor): VendorDto => ({
   id: row.id,
@@ -91,5 +102,67 @@ export class VendorsService {
       after: vendor,
     });
     return vendor;
+  }
+
+  async update(
+    scope: Scope,
+    id: string,
+    dto: UpdateVendorDto,
+  ): Promise<VendorDto> {
+    const before = await this.find(scope, id);
+    const name = dto.name?.trim();
+    const row = await this.prisma.vendor
+      .update({
+        where: { id },
+        data: {
+          name,
+          contactPerson: optional(dto.contactPerson),
+          phone: optional(dto.phone),
+          email: optional(dto.email),
+          address: optional(dto.address),
+          ntn: optional(dto.ntn),
+        },
+      })
+      .catch(onDuplicate(`Vendor ${name} already exists`));
+    const vendor = toVendorDto(row);
+    this.audit.stage({
+      action: 'vendor.update',
+      entityType: 'Vendor',
+      entityId: id,
+      schoolId: row.schoolId,
+      before: toVendorDto(before),
+      after: vendor,
+    });
+    return vendor;
+  }
+
+  /** Archive hides the vendor from pickers; its bills and orders keep it. */
+  async setStatus(
+    scope: Scope,
+    id: string,
+    action: 'archive' | 'restore',
+  ): Promise<VendorDto> {
+    const before = await this.find(scope, id);
+    const status = nextCatalogStatus(before.status, action, 'Vendor');
+    const row = await this.prisma.vendor.update({
+      where: { id },
+      data: { status },
+    });
+    this.audit.stage({
+      action: `vendor.${action}`,
+      entityType: 'Vendor',
+      entityId: id,
+      schoolId: row.schoolId,
+      before: { status: before.status },
+      after: { status: row.status },
+    });
+    return toVendorDto(row);
+  }
+
+  private async find(scope: Scope, id: string): Promise<Vendor> {
+    const row = await this.prisma.vendor.findUnique({ where: { id } });
+    if (!row) throw notFound('Vendor');
+    scope.assertReadSchool(row.schoolId);
+    return row;
   }
 }

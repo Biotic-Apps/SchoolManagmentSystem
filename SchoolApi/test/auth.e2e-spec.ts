@@ -203,6 +203,23 @@ describe('Auth (e2e)', () => {
     expect(errorCode(correct)).toBe('ACCOUNT_LOCKED');
   });
 
+  it('locks an unknown identifier exactly like a real account', async () => {
+    const identifier = `ghost-${Date.now()}@eschool.local`;
+    const attempt = () =>
+      request(app.getHttpServer()).post(`${API}/auth/login`).send({
+        identifier,
+        password: 'nope12345',
+        platform: 'ANDROID',
+      });
+    for (let i = 0; i < 4; i++)
+      expect(errorCode(await attempt().expect(401))).toBe(
+        'INVALID_CREDENTIALS',
+      );
+    const locked = await attempt().expect(423);
+    expect(errorCode(locked)).toBe('ACCOUNT_LOCKED');
+    expect(errorCode(await attempt().expect(423))).toBe('ACCOUNT_LOCKED');
+  });
+
   it('password forgot never reveals whether an account exists', async () => {
     const server = app.getHttpServer();
     await request(server)

@@ -20,6 +20,7 @@ import { CurrentScope } from '../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../core/rbac/scope/scope';
 import {
   CreateIncomeDto,
+  DeleteIncomeDto,
   IncomeQueryDto,
   UpdateIncomeDto,
 } from './dto/income-input.dto';
@@ -75,14 +76,16 @@ export class IncomeController {
     return this.income.update(user, scope, id, body);
   }
 
+  /** Hard delete with a reason; the full record stays in the audit log. */
   @Delete(':id')
   @HttpCode(204)
-  @RequirePermission('expenses.add', 'expenses.edit')
+  @RequirePermission('expenses.delete')
   remove(
     @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: DeleteIncomeDto,
   ): Promise<void> {
-    return this.income.remove(user, scope, id);
+    return this.income.remove(user, scope, id, body.reason);
   }
 }

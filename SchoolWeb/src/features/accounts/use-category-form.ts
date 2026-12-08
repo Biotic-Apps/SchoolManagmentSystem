@@ -1,14 +1,25 @@
 import { useServerForm } from "@/lib/use-server-form";
-import { useCreateIncomeCategory } from "./categories-api";
-import { incomeCategoryDefaults, incomeCategorySchema, toIncomeCategoryInput } from "./income-schemas";
+import { useCreateIncomeCategory, useUpdateIncomeCategory } from "./categories-api";
+import {
+  incomeCategoryDefaults,
+  incomeCategorySchema,
+  incomeCategoryValues,
+  toIncomeCategoryInput,
+} from "./income-schemas";
+import type { IncomeCategory } from "./types";
 
-export function useIncomeCategoryForm(schoolId: string | null, onDone: () => void) {
+/** Adds a category, or renames `category` when given (its code is fixed). */
+export function useIncomeCategoryForm(schoolId: string | null, onDone: () => void, category?: IncomeCategory) {
   const create = useCreateIncomeCategory(schoolId);
+  const update = useUpdateIncomeCategory();
   return useServerForm({
     schema: incomeCategorySchema,
-    defaultValues: incomeCategoryDefaults,
-    onSubmit: (values) => create.mutateAsync(toIncomeCategoryInput(values)),
+    defaultValues: category ? incomeCategoryValues(category) : incomeCategoryDefaults,
+    onSubmit: (values) =>
+      category
+        ? update.mutateAsync({ id: category.id, name: values.name.trim() })
+        : create.mutateAsync(toIncomeCategoryInput(values)),
     onSuccess: onDone,
-    conflictField: "code",
+    conflictField: category ? "name" : "code",
   });
 }

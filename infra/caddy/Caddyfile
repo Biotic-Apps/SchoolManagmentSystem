@@ -30,6 +30,11 @@
 	reverse_proxy web:3000
 }
 
+# www.<app domain> gets its own certificate and sends visitors to the main address.
+www.{$APP_DOMAIN} {
+	redir https://{$APP_DOMAIN}{uri} permanent
+}
+
 {$API_DOMAIN} {
 	import common
 

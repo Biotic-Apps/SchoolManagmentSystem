@@ -96,7 +96,11 @@ export function TemplateForm({ template, onClose }: TemplateFormProps) {
 
         {/* Header */}
         <FormSection title="Header" description="Override the school header printed on the report card.">
-          <CheckboxField name="header.showLogo" label="Show school logo" />
+          <CheckboxField
+            name="header.showLogo"
+            label="Show school logo"
+            hint="Prints the logo from the school's settings in the header. Nothing is printed when no logo is set."
+          />
           <TextField name="header.schoolName" label="School name override" maxLength={200} />
           <TextField name="header.subtitle" label="Subtitle" maxLength={300} />
           <TextField name="header.address" label="Address" maxLength={300} />

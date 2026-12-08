@@ -2,7 +2,9 @@ import type { PersonRef } from "@/features/people/types";
 
 // phase4-contract §D. Money is integer minor units; fields marked optional may be absent on older payloads.
 
-export type ExpenseStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "PARTIALLY_PAID" | "PAID";
+export type ExpenseStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "PARTIALLY_PAID" | "PAID" | "CANCELLED";
+/** Archived vendors/categories keep their history but are hidden from pickers. */
+export type CatalogStatus = "ACTIVE" | "ARCHIVED";
 export type ExpensePaymentMethod = "CASH" | "BANK" | "CHEQUE";
 
 export interface Vendor {
@@ -13,6 +15,7 @@ export interface Vendor {
   email?: string | null;
   address?: string | null;
   ntn?: string | null;
+  status?: CatalogStatus;
 }
 
 export interface VendorInput {
@@ -29,6 +32,7 @@ export interface ExpenseCategory {
   name: string;
   code?: string | null;
   schoolId?: string;
+  status?: CatalogStatus;
 }
 
 export interface ExpenseCategoryInput {
@@ -65,8 +69,13 @@ export interface Expense {
   recurringMonthly?: boolean;
   recurringUntil?: string | null;
   purchaseOrderId?: string | null;
+  /** Set on a monthly copy generated from a recurring template. */
+  recurringParentId?: string | null;
   notes?: string | null;
   status: ExpenseStatus;
+  approvalId?: string | null;
+  cancelReason?: string | null;
+  cancelledAt?: string | null;
   payments?: ExpensePayment[];
   createdAt?: string;
 }
@@ -90,3 +99,12 @@ export interface ExpensePaymentInput {
   reference?: string;
   paidOn: string;
 }
+
+/** PATCH body of a DRAFT/REJECTED expense: `null` clears the vendor, due date, bill copy or monthly repeat. */
+export type ExpenseUpdateInput = Omit<ExpenseInput, "branchId" | "vendorId" | "dueDate" | "billFileId" | "recurring" | "notes"> & {
+  vendorId: string | null;
+  dueDate: string | null;
+  billFileId: string | null;
+  recurring: { monthly: true; untilMonth?: string } | null;
+  notes: string;
+};

@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../../core/prisma/prisma.service';
 import { PdfBuilder } from '../../../generated-docs/pdf-builder';
 import { drawReportCard } from '../../report-cards/report-card.layout';
-import { ReportCardLoader } from '../../report-cards/report-card.loader';
+import {
+  ReportCardLoader,
+  type LogoCache,
+} from '../../report-cards/report-card.loader';
 import { RosterService } from '../../shared/roster.service';
 import type { ComposedPdf, ExamPrintInput, Progress } from '../print-job';
 import { slug, today } from '../print-names';
@@ -35,9 +38,11 @@ export class ReportCardsComposer {
       input.templateId ??
       (await this.resolveTemplateId(exam.branchId, exam.schoolId));
 
+    // One logo read for the whole run.
+    const logos: LogoCache = new Map();
     // Load the first result to determine landscape orientation from template
     const firstContent = ordered.length
-      ? await this.loader.load(ordered[0].id, templateId ?? undefined)
+      ? await this.loader.load(ordered[0].id, templateId ?? undefined, logos)
       : null;
     const pdf = new PdfBuilder({
       landscape: firstContent?.landscape ?? false,
@@ -49,7 +54,7 @@ export class ReportCardsComposer {
       const content =
         index === 0 && firstContent
           ? firstContent
-          : await this.loader.load(result.id, templateId ?? undefined);
+          : await this.loader.load(result.id, templateId ?? undefined, logos);
       drawReportCard(pdf, content, `${content.schoolName} · ${stamp}`);
       if (exam.status !== 'PUBLISHED') pdf.watermark('PROVISIONAL');
       if (index % 5 === 4)

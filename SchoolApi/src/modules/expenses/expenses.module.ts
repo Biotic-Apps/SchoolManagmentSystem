@@ -6,6 +6,7 @@ import { ExpenseActionsService } from './expense-actions.service';
 import { ExpenseApprovalHandler } from './expense-approval.handler';
 import { ExpenseReader } from './expense-reader';
 import { ExpenseRefs } from './expense-refs';
+import { ExpenseRemovalService } from './expense-removal.service';
 import { ExpenseSubmission } from './expense-submission';
 import { ExpensesController } from './expenses.controller';
 import { ExpensesService } from './expenses.service';
@@ -26,6 +27,7 @@ import { VendorsService } from './vendors/vendors.service';
     ExpenseCategoriesService,
     ExpensesService,
     ExpenseActionsService,
+    ExpenseRemovalService,
     ExpenseReader,
     ExpenseRefs,
     ExpenseSubmission,

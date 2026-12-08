@@ -38,15 +38,36 @@ export class PdfBuilder {
     return this.doc.page.width - 80;
   }
 
-  header(schoolName: string, subtitle: string, title: string): this {
+  header(
+    schoolName: string,
+    subtitle: string,
+    title: string,
+    logo?: Buffer | null,
+  ): this {
     const { doc } = this;
     doc.rect(0, 0, doc.page.width, 70).fill(PRIMARY);
+    let textX = 40;
+    if (logo) {
+      doc.roundedRect(40, 11, 48, 48, 6).fill('#FFFFFF');
+      try {
+        doc.image(logo, 43, 14, {
+          fit: [42, 42],
+          align: 'center',
+          valign: 'center',
+        });
+        textX = 100;
+      } catch {
+        // Unreadable logo image: the header prints without it.
+        doc.rect(0, 0, doc.page.width, 70).fill(PRIMARY);
+      }
+    }
+    const textWidth = this.width - (textX - 40);
     doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(16);
-    doc.text(schoolName, 40, 18, { width: this.width });
+    doc.text(schoolName, textX, 18, { width: textWidth });
     doc
       .font('Helvetica')
       .fontSize(9)
-      .text(subtitle, 40, 42, { width: this.width });
+      .text(subtitle, textX, 42, { width: textWidth });
     doc.fillColor(TEXT).font('Helvetica-Bold').fontSize(14);
     doc.text(title, 40, 90, { width: this.width, align: 'center' });
     doc.moveDown(1);

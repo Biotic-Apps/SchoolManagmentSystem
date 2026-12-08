@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../core/prisma/prisma.service';
+import { SchoolLogoReader } from '../../guardians/login-slips/school-logo.reader';
 import { fullName } from '../../students/student.mapper';
 import { decimalToNumber } from '../shared/hundredths';
 import type { SubjectResult } from '../results/result-calculator';
@@ -8,6 +9,10 @@ import type { Standing } from '../results/standings';
 import { StandingsReader } from '../results/standings.reader';
 import type { StudentSkillDto } from '../skills/dto/skill.dto';
 import { SkillCardReader } from '../skills/skill-card.reader';
+import { showsLogo } from './report-card.layout';
+
+/** Logos already read during one print run, by school id. */
+export type LogoCache = Map<string, Promise<Buffer | null>>;
 
 export interface ReportCardContent {
   schoolName: string;
@@ -52,6 +57,8 @@ export interface ReportCardContent {
     phone?: string;
   } | null;
   attendanceSummary: { present: number; absent: number; total: number } | null;
+  /** School logo (PNG/JPEG) when the template shows it and one is set. */
+  logo: Buffer | null;
 }
 
 /** Everything a report card prints, for one ExamResult. */
@@ -61,11 +68,13 @@ export class ReportCardLoader {
     private readonly prisma: PrismaService,
     private readonly standings: StandingsReader,
     private readonly skills: SkillCardReader,
+    private readonly logos: SchoolLogoReader,
   ) {}
 
   async load(
     resultId: string,
     templateId?: string,
+    logoCache?: LogoCache,
   ): Promise<ReportCardContent> {
     const result = await this.prisma.examResult.findUniqueOrThrow({
       where: { id: resultId },
@@ -123,6 +132,20 @@ export class ReportCardLoader {
     const layout = (template?.layout ?? {}) as Record<string, unknown>;
     const header = (template?.header ?? {}) as Record<string, unknown>;
 
+    const customHeaderOverrides: ReportCardContent['customHeaderOverrides'] =
+      template
+        ? {
+            showLogo: header.showLogo as boolean | undefined,
+            schoolName: header.schoolName as string | undefined,
+            subtitle: header.subtitle as string | undefined,
+            address: header.address as string | undefined,
+            phone: header.phone as string | undefined,
+          }
+        : null;
+    const logo = showsLogo({ customHeaderOverrides })
+      ? await this.logo(result.schoolId, logoCache)
+      : null;
+
     return {
       schoolName: school.name,
       branchLine: [branch.name, branch.address, branch.phone]
@@ -161,17 +184,20 @@ export class ReportCardLoader {
       landscape: layout.orientation === 'landscape',
       customSignatures: template ? (template.signatures as string[]) : null,
       customFooterText: template?.footerText ?? null,
-      customHeaderOverrides: template
-        ? {
-            showLogo: header.showLogo as boolean | undefined,
-            schoolName: header.schoolName as string | undefined,
-            subtitle: header.subtitle as string | undefined,
-            address: header.address as string | undefined,
-            phone: header.phone as string | undefined,
-          }
-        : null,
+      customHeaderOverrides,
       attendanceSummary,
+      logo,
     };
+  }
+
+  private logo(schoolId: string, cache?: LogoCache): Promise<Buffer | null> {
+    if (!cache) return this.logos.read(schoolId);
+    let pending = cache.get(schoolId);
+    if (!pending) {
+      pending = this.logos.read(schoolId);
+      cache.set(schoolId, pending);
+    }
+    return pending;
   }
 
   /** Resolve the template by explicit ID, branch default, or school default. */

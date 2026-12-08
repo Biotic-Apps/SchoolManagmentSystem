@@ -51,11 +51,15 @@ Both clients keep the same catalogue. Ids, labels and permission keys must be id
 ## Default menus by role (order)
 
 - **SUPER_ADMIN**: dashboard, schools, branches, users, roles, sessions, classes, students, admissions, guardians, staff, timetable, diary, homework, activities, notices, attendance, exams, question_bank, fees, payroll, expenses, inventory, accounts, health, pickup, complaints, certificates, approvals, reports, settings, profile
-- **PRINCIPAL**: dashboard, branches (label "Branch & Calendar"), classes, students, admissions, guardians, staff, timetable, attendance, diary, homework, activities, notices, exams, question_bank, fees, payroll, expenses, inventory, accounts, health, pickup, messages, meetings, complaints, certificates, approvals, reports, settings (label "Settings"), profile
-- **COORDINATOR / HEAD_TEACHER**: dashboard, classes, students, staff, timetable, attendance, diary, homework, activities, exams, progress, health, pickup, messages, meetings, complaints, approvals, my_salary, profile (COORDINATOR also gets question_bank and payroll before my_salary)
-- **TEACHER**: dashboard, classes (label "My Classes & Students"), timetable, attendance, diary, homework, activities, exams, question_bank, progress, messages, meetings, complaints, my_salary, profile
-- **HELPER**: dashboard, classes, attendance, diary, activities, complaints, my_salary, profile
-- **ACCOUNTANT**: dashboard, students, fees, payroll, expenses, inventory, accounts, complaints, reports, my_salary, profile
+- **PRINCIPAL**: dashboard, branches (label "Branch & Calendar"), classes, students, admissions, guardians, staff, timetable, attendance, diary, homework, activities, notices, exams, question_bank, fees, payroll, expenses, inventory, accounts, health, pickup, messages, meetings, complaints, certificates, approvals, reports, my_salary, settings (label "Settings"), profile
+- **COORDINATOR / HEAD_TEACHER**: dashboard, classes, students, staff, timetable, attendance, diary, homework, activities, notices, exams, progress, health, pickup, messages, meetings, complaints, approvals, my_salary, profile (COORDINATOR also gets question_bank and payroll before my_salary)
+- **TEACHER**: dashboard, classes (label "My Classes & Students"), timetable, attendance, diary, homework, activities, notices, exams, question_bank, progress, messages, meetings, complaints, my_salary, profile
+- **HELPER**: dashboard, classes, attendance, diary, activities, notices, complaints, my_salary, profile
+- **ACCOUNTANT**: dashboard, students, fees, payroll, expenses, inventory, accounts, notices, complaints, reports, my_salary, profile
 - **PARENT** (child switcher on top): dashboard (label "Home"), students (label "Child Profile"), diary, homework, attendance, progress (label "Progress & Results"), timetable (label "Timetable, Calendar & Activities"), fees (label "Fees, Dues & Receipts"), certificates, messages (label "Messages, Notices & Requests"), meetings, complaints, profile
+
+`my_salary` is in every staff role's menu, the principal's included (owner decision 2026-12-08: the principal is salaried staff too). It shows only the signed-in user's own staff record — attendance, leave and payslips (`GET /payslips/me`, `GET /staff-attendance/me`, own leave); users without a staff record see an empty state. SUPER_ADMIN has no staff record and no `my_salary` entry.
+
+Notices (decision C12): every staff role holds `notices.view` and sees the notices addressed to it (whole school, its branch, staff-only, its sections/classes). Roles without `notices.add` (helper, accountant) get the read-only feed; management reach (drafts and every notice of the branch) needs a notice-writing permission. Writing stays with `notices.add` holders (teachers only for their own sections) and publishing with `notices.publish` holders (principal, super admin); others' drafts go through approval.
 
 Label overrides per role live next to the catalogue in each client (`labelFor(role, id)`).

@@ -2,7 +2,8 @@ import { z } from "zod";
 import { todayIso } from "@/lib/dates";
 import { moneyText, toMinor, toMoneyText } from "@/lib/money";
 import { blankToUndefined, isoDate, optionalIsoDate, optionalText, requiredText } from "@/lib/validation";
-import type { ExpenseInput, ExpensePaymentInput, ExpensePaymentMethod } from "./types";
+import { isRecurring, recurringUntil } from "./amounts";
+import type { Expense, ExpenseInput, ExpensePaymentInput, ExpensePaymentMethod, ExpenseUpdateInput } from "./types";
 
 export const expenseSchema = z
   .object({
@@ -49,6 +50,37 @@ export function toExpenseInput(branchId: string, values: ExpenseFormValues): Exp
     billFileId: blankToUndefined(values.billFileId),
     recurring: values.recurringMonthly ? { monthly: true, ...(untilMonth ? { untilMonth } : {}) } : undefined,
     notes: blankToUndefined(values.notes),
+  };
+}
+
+/** Edit form values of an existing (DRAFT/REJECTED) expense. */
+export function expenseValues(expense: Expense): ExpenseFormValues {
+  return {
+    categoryId: expense.category?.id ?? expense.categoryId ?? "",
+    vendorId: expense.vendor?.id ?? expense.vendorId ?? "",
+    title: expense.title,
+    amount: toMoneyText(expense.amountMinor),
+    billDate: expense.billDate,
+    dueDate: expense.dueDate ?? "",
+    billFileId: expense.billFileId ?? "",
+    recurringMonthly: isRecurring(expense),
+    untilMonth: recurringUntil(expense) ?? "",
+    notes: expense.notes ?? "",
+  };
+}
+
+export function toExpenseUpdate(values: ExpenseFormValues): ExpenseUpdateInput {
+  const input = toExpenseInput("", values);
+  return {
+    categoryId: input.categoryId,
+    title: input.title,
+    amountMinor: input.amountMinor,
+    billDate: input.billDate,
+    vendorId: input.vendorId ?? null,
+    dueDate: input.dueDate ?? null,
+    billFileId: input.billFileId ?? null,
+    recurring: input.recurring ?? null,
+    notes: values.notes?.trim() ?? "",
   };
 }
 

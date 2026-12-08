@@ -123,6 +123,8 @@ const HELPER: PermissionKey[] = [
   ...grant('diary', 'view', 'add', 'edit'),
   ...grant('activities', 'view', 'add', 'edit'),
   ...grant('complaints', 'view', 'add'),
+  // C12: every staff role reads the notices addressed to it (migration 20261208170000).
+  ...viewOnly('notices'),
   ...OWN_PROFILE,
   'self.payroll.view',
 ];
@@ -139,11 +141,13 @@ const ACCOUNTANT: PermissionKey[] = [
   // Accountant prepares, records and verifies (security.md §2.1).
   ...grant('fees', 'view', 'add', 'edit', 'submit', 'approve', 'export'),
   ...grant('payroll', 'view', 'add', 'edit', 'submit', 'export'),
-  ...grant('expenses', 'view', 'add', 'edit', 'submit', 'export'),
+  // expenses.delete: drafts, vendor/category archive, other income (migration 20261208160000).
+  ...grant('expenses', 'view', 'add', 'edit', 'submit', 'export', 'delete'),
   ...grant('inventory', 'view', 'add', 'edit', 'submit'),
   ...viewOnly('certificates'),
   ...grant('complaints', 'view', 'add'),
   ...grant('reports', 'view', 'export'),
+  ...viewOnly('notices'),
   ...OWN_PROFILE,
   'self.payroll.view',
 ];

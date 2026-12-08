@@ -7,6 +7,8 @@ enum ExpenseStatus {
   REJECTED
   PARTIALLY_PAID
   PAID
+  // Voided before any payment (draft deleted after review, or approved bill cancelled).
+  CANCELLED
 
   @@map("expense_status")
 }
@@ -120,6 +122,9 @@ model Expense {
   notes             String?
   status            ExpenseStatus @default(DRAFT)
   approvalId        String?       @map("approval_id") @db.Uuid
+  cancelReason      String?       @map("cancel_reason")
+  cancelledAt       DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById     String?       @map("cancelled_by_id") @db.Uuid
   createdById       String        @map("created_by_id") @db.Uuid
   createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)

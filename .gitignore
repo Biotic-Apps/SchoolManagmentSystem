@@ -34,3 +34,6 @@ SchoolApi/.pgdata-*/
 # Agent build artifacts
 SchoolApi/.agent-dist-live/
 SchoolApp/.gradle-agent-lock
+
+# Server-side marker written by infra/scripts/deploy-images.sh
+infra/.caddyfile.sha256

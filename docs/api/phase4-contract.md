@@ -177,7 +177,16 @@ Teachers/helpers can only read their own payslips; salary screens use FLAG_SECUR
 | GET/POST | `/expenses?branchId=&categoryId=&status=&from=&to=` | view / add `{ branchId, categoryId, vendorId?, title, amountMinor, billDate, dueDate?, billFileId?, recurring?: { monthly: true, untilMonth? } , notes? }` → DRAFT |
 | POST | `/expenses/:id/submit` | add → SUBMITTED → approval `EXPENSE` (limits) |
 | POST | `/expenses/:id/payments` | `expenses.edit` `{ amountMinor, method, reference?, paidOn }` (partial allowed) → PAID when settled |
-Job `expenses.recurring` creates next month's DRAFT on the 1st.
+| PATCH | `/vendors/:id` | `expenses.edit`/`inventory.edit` — details; empty string clears an optional field |
+| POST | `/vendors/:id/archive` · `/restore` | `expenses.delete`/`inventory.delete` — soft delete (hidden from pickers; list `?status=ARCHIVED`) |
+| PATCH | `/expense-categories/:id` · `/income-categories/:id` | `expenses.edit` `{ name }` (code is fixed) |
+| POST | `/expense-categories/:id/archive` · `/restore` (same for `/income-categories`) | `expenses.delete`; SUPPLIES (PO bills) cannot be archived; list `?includeArchived=true` |
+| PATCH | `/expenses/:id` | `expenses.add`/`expenses.edit` — DRAFT or REJECTED only (→ DRAFT) |
+| DELETE | `/expenses/:id` | `expenses.delete` `{ reason? }` — DRAFT/REJECTED only; never submitted → deleted (`data: null`), with approval history → CANCELLED; PO bills and recurring templates with copies → 409 |
+| POST | `/expenses/:id/cancel` | `expenses.approve` `{ reason }` — APPROVED with nothing paid → CANCELLED (`cancelReason`, `cancelledAt`); paid money is never edited or voided |
+| PATCH / DELETE | `/income/:id` | `expenses.add`/`expenses.edit` / `expenses.delete` — `reason` (3–500) required, kept in the audit log (no day/period close exists yet) |
+Job `expenses.recurring` creates next month's DRAFT on the 1st (not from REJECTED/CANCELLED templates).
+A school without any expense category gets the defaults above on first `GET /expense-categories` (and migration 20261208160000 backfills existing schools).
 
 ## E. Inventory and purchasing
 | Method | Path | Permission |

@@ -53,6 +53,7 @@ export class NoticesService {
       branchId: query.branchId,
       schoolId: branch?.schoolId,
       status: query.status,
+      manages: this.writes(user),
     });
     const [rows, total] = await Promise.all([
       this.prisma.notice.findMany({
@@ -165,7 +166,10 @@ export class NoticesService {
     id: string,
   ): Promise<NoticeReadsDto> {
     const notice = await this.load(user, id);
-    if (notice.authorId !== user.id && !this.canManage(scope, notice))
+    if (
+      notice.authorId !== user.id &&
+      !(this.writes(user) && this.canManage(scope, notice))
+    )
       throw forbiddenScope('Only the author or management');
     const [total, read] = await Promise.all([
       this.prisma.noticeRecipient.count({ where: { noticeId: id } }),
@@ -174,6 +178,13 @@ export class NoticesService {
       }),
     ]);
     return { total, read, unread: total - read };
+  }
+
+  /** Holds a notice-writing permission (read-only staff only see their own inbox). */
+  writes(user: AuthUser): boolean {
+    return ['notices.add', 'notices.edit', 'notices.publish'].some((p) =>
+      user.permissions.has(p),
+    );
   }
 
   canManage(

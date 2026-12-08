@@ -121,7 +121,11 @@ export class ReportCardTemplatesService {
               dto.layout ?? { orientation: 'portrait', paperSize: 'A4' },
             ),
             header: toJson(
-              dto.header ? cleanHeader(dto.header) : { showLogo: true },
+              // "Show school logo" defaults on.
+              {
+                showLogo: true,
+                ...(dto.header ? cleanHeader(dto.header) : {}),
+              },
             ),
             showGradingScale: dto.showGradingScale ?? true,
             showSkills: dto.showSkills ?? true,

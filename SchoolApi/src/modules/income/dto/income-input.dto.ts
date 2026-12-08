@@ -14,6 +14,7 @@ import {
   IsDateOnly,
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
+import { Trim } from '../../../core/common/validation/trim';
 
 export class CreateIncomeDto {
   @IsUUID()
@@ -52,7 +53,22 @@ export class CreateIncomeDto {
 
 export class UpdateIncomeDto extends PartialType(
   OmitType(CreateIncomeDto, ['branchId'] as const),
-) {}
+) {
+  /** Why recorded money is being changed (audit log). */
+  @Trim()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class DeleteIncomeDto {
+  @Trim()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
+}
 
 export class IncomeQueryDto extends PaginationQueryDto {
   @IsOptional()

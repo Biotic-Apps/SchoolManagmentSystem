@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { AppConfigService } from '../../../config/app-config.service';
 import { formatDate, parseDate } from '../../../core/common/dates';
 import { schoolDate } from '../../../core/common/school-time';
 import { PrismaService } from '../../../core/prisma/prisma.service';
@@ -7,6 +8,10 @@ import { BranchSettingsReader } from '../../branches/settings/branch-settings.re
 import { balanceOf, OPEN_STATUSES } from '../../finance-core/invoice-state';
 import { LedgerService } from '../../finance-core/ledger.service';
 import { sumMinor } from '../../finance-core/money';
+import {
+  MANUAL_GATEWAY,
+  manualGatewayAvailable,
+} from '../../payments/gateways/manual.gateway';
 import { FeeAccessService } from '../shared/fee-access.service';
 import type { FeeSummaryDto } from './dto/student-fees.dto';
 
@@ -18,6 +23,7 @@ export class FeeSummaryService {
     private readonly access: FeeAccessService,
     private readonly ledger: LedgerService,
     private readonly settings: BranchSettingsReader,
+    private readonly config: AppConfigService,
   ) {}
 
   async summary(scope: Scope, studentId: string): Promise<FeeSummaryDto> {
@@ -79,9 +85,17 @@ export class FeeSummaryService {
           }
         : null,
       currency: next?.currency ?? last?.currency ?? 'PKR',
-      onlineGatewayEnabled: !!gateway && gateway !== 'NONE',
+      onlineGatewayEnabled: this.offersOnline(gateway),
       onlineGateway: gateway || 'NONE',
       proofUploadEnabled: proofUpload === true,
     };
+  }
+
+  /** The testing-only manual gateway is never offered to parents in production. */
+  private offersOnline(gateway: string | null | undefined): boolean {
+    if (!gateway || gateway === 'NONE') return false;
+    if (gateway === MANUAL_GATEWAY)
+      return manualGatewayAvailable(this.config.isProduction);
+    return true;
   }
 }

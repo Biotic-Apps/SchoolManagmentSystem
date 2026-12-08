@@ -3,6 +3,7 @@ export interface IncomeCategory {
   name: string;
   code?: string | null;
   schoolId?: string;
+  status?: "ACTIVE" | "ARCHIVED";
 }
 
 export interface IncomeCategoryInput {
@@ -48,3 +49,9 @@ export interface ProfitLossReport {
   rows: ProfitLossRow[];
   columns: { key: string; header: string; kind?: string }[];
 }
+
+/** PATCH body: the change and why (audit log). Empty optional strings clear the field. */
+export type IncomeUpdateInput = Omit<IncomeInput, "branchId" | "receiptFileId"> & {
+  receiptFileId?: string;
+  reason: string;
+};

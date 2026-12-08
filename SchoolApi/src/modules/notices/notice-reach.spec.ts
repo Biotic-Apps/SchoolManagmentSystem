@@ -75,3 +75,25 @@ describe('noticeListWhere', () => {
     ]);
   });
 });
+
+describe('noticeReach for read-only staff (C12)', () => {
+  it('accountant with branch scope but no write permission: only addressed and own notices', () => {
+    const where = noticeReach('a', limited({ branchIds: ['branch'] }), false);
+    expect(where.OR).toEqual([
+      { status: 'PUBLISHED', recipients: { some: { userId: 'a' } } },
+      { authorId: 'a' },
+    ]);
+  });
+
+  it('noticeListWhere passes the manages flag through', () => {
+    const where = noticeListWhere('a', limited({ branchIds: ['branch'] }), {
+      manages: false,
+    });
+    expect(where.AND).toContainEqual({
+      OR: [
+        { status: 'PUBLISHED', recipients: { some: { userId: 'a' } } },
+        { authorId: 'a' },
+      ],
+    });
+  });
+});

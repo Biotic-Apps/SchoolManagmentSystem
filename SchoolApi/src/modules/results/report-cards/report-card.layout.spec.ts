@@ -1,4 +1,8 @@
-import { gradingScaleLine, reportCardHeader } from './report-card.layout';
+import {
+  gradingScaleLine,
+  reportCardHeader,
+  showsLogo,
+} from './report-card.layout';
 
 describe('reportCardHeader', () => {
   const base = { schoolName: 'QA Test School', branchLine: 'Main · Street 1' };
@@ -46,5 +50,19 @@ describe('gradingScaleLine', () => {
 
   it('is empty without bands', () => {
     expect(gradingScaleLine([])).toBe('');
+  });
+});
+
+describe('showsLogo', () => {
+  it('is on without a template and when the template leaves it unset', () => {
+    expect(showsLogo({ customHeaderOverrides: null })).toBe(true);
+    expect(showsLogo({ customHeaderOverrides: {} })).toBe(true);
+    expect(showsLogo({ customHeaderOverrides: { showLogo: true } })).toBe(true);
+  });
+
+  it('is off only when the template turns it off', () => {
+    expect(showsLogo({ customHeaderOverrides: { showLogo: false } })).toBe(
+      false,
+    );
   });
 });

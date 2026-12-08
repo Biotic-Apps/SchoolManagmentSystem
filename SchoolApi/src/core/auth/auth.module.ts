@@ -8,6 +8,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { LockoutService } from './lockout.service';
+import { UnknownAccountLockout } from './unknown-account-lockout';
 import { LoginOtpRepository } from './otp/login-otp.repository';
 import { OtpLoginController } from './otp/otp-login.controller';
 import { OtpRequestService } from './otp/otp-request.service';
@@ -51,6 +52,7 @@ import { UserAccountRepository } from './user-account.repository';
     SessionsService,
     SessionIssuer,
     LockoutService,
+    UnknownAccountLockout,
     UserAuthPolicyService,
     PasswordPolicyService,
     TwoFactorRepository,

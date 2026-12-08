@@ -6,17 +6,24 @@ import type { Scope } from '../../core/rbac/scope/scope';
  * (management) every notice of the schools/branches they manage, whatever the
  * audience, author or status. Global scope (super admin) sees all; it returns
  * no filter because Prisma treats `{}` inside OR as "match nothing".
+ * `manages` is false for read-only staff (accountant, helper): branch scope
+ * alone does not open drafts or notices addressed to others (C12).
  */
 export function noticeReach(
   userId: string,
   scope: Scope,
+  manages = true,
 ): Prisma.NoticeWhereInput {
   if (scope.global) return {};
   const reach: Prisma.NoticeWhereInput[] = [
     { status: 'PUBLISHED', recipients: { some: { userId } } },
     { authorId: userId },
   ];
-  if (!scope.guardian && (scope.schoolIds.size || scope.branchIds.size))
+  if (
+    manages &&
+    !scope.guardian &&
+    (scope.schoolIds.size || scope.branchIds.size)
+  )
     reach.push(scope.managedBranchFilter());
   return { OR: reach };
 }
@@ -27,6 +34,8 @@ export interface NoticeListFilter {
   /** School of `branchId`. */
   schoolId?: string;
   status?: Prisma.NoticeWhereInput['status'];
+  /** The user may write notices (see `noticeReach`). Default true. */
+  manages?: boolean;
 }
 
 /** List filter: reach AND the branch view AND the status. */
@@ -36,7 +45,7 @@ export function noticeListWhere(
   filter: NoticeListFilter,
 ): Prisma.NoticeWhereInput {
   const and: Prisma.NoticeWhereInput[] = [];
-  const reach = noticeReach(userId, scope);
+  const reach = noticeReach(userId, scope, filter.manages ?? true);
   if (reach.OR) and.push(reach);
   if (filter.branchId) {
     const branch: Prisma.NoticeWhereInput[] = [{ branchId: filter.branchId }];

@@ -55,7 +55,7 @@ export class RecurringExpensesProcessor
       where: {
         recurringMonthly: true,
         recurringParentId: null,
-        status: { not: 'REJECTED' },
+        status: { notIn: ['REJECTED', 'CANCELLED'] },
         OR: [{ recurringUntil: null }, { recurringUntil: { gte: month } }],
       },
     });

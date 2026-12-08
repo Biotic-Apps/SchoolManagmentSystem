@@ -31,3 +31,48 @@ export function applyExpensePayment(
     status: paid === amountMinor ? 'PAID' : 'PARTIALLY_PAID',
   };
 }
+
+export interface RemovableExpense {
+  status: ExpenseStatus;
+  paidMinor: bigint;
+  approvalId: string | null;
+  purchaseOrderId: string | null;
+}
+
+/**
+ * How a DRAFT/REJECTED expense is removed: a draft that never went for
+ * approval is deleted; one with approval history is CANCELLED so the trail
+ * stays. Purchase-order bills and templates with recurring copies stay.
+ */
+export function removalOf(
+  expense: RemovableExpense,
+  recurringCopies: number,
+): 'DELETE' | 'CANCEL' {
+  if (!EDITABLE_STATUSES.includes(expense.status)) {
+    throw conflict(
+      `Expense is ${expense.status} and cannot be deleted` +
+        (expense.status === 'APPROVED' ? '; cancel it instead' : ''),
+    );
+  }
+  if (expense.purchaseOrderId) {
+    throw conflict('A purchase-order bill cannot be deleted');
+  }
+  if (recurringCopies > 0) {
+    throw conflict(
+      'This recurring expense already has monthly copies and cannot be deleted',
+    );
+  }
+  return expense.approvalId ? 'CANCEL' : 'DELETE';
+}
+
+/** Only an APPROVED bill with nothing paid yet can be cancelled. */
+export function assertCancellable(expense: RemovableExpense): void {
+  if (expense.status !== 'APPROVED') {
+    throw conflict(
+      `Expense is ${expense.status}; only an approved, unpaid bill can be cancelled`,
+    );
+  }
+  if (expense.paidMinor > 0n) {
+    throw conflict('Expense already has payments and cannot be cancelled');
+  }
+}

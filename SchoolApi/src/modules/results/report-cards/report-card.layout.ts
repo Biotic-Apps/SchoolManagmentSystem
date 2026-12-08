@@ -57,6 +57,13 @@ export function reportCardHeader(
   };
 }
 
+/** Template "Show school logo" (default on; no template = on). */
+export function showsLogo(
+  c: Pick<ReportCardContent, 'customHeaderOverrides'>,
+): boolean {
+  return c.customHeaderOverrides?.showLogo !== false;
+}
+
 /** "Grading scale: A+ 90–100 · A 80–89 · …" (bands highest first). */
 export function gradingScaleLine(
   bands: ReportCardContent['gradeBands'],
@@ -82,6 +89,7 @@ export function drawReportCard(
       headerSchoolName,
       headerBranchLine,
       `Report Card — ${c.examName} · ${c.sessionName}`,
+      c.logo,
     )
     .fields([
       ['Student', c.studentName],
