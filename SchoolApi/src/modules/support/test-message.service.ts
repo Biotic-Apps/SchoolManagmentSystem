@@ -35,7 +35,11 @@ export class TestMessageService {
     input: TestMessageDto,
   ): Promise<TestMessageResultDto> {
     const to = this.destination(input);
-    let result: TestMessageResultDto = { ok: true };
+    const driver = this.config.get(
+      input.channel === 'EMAIL' ? 'EMAIL_DRIVER' : 'SMS_DRIVER',
+    );
+    let result: TestMessageResultDto =
+      driver === 'log' ? { ok: true, logOnly: true } : { ok: true };
     try {
       await this.channels.get(input.channel).send({
         userId: user.id,
@@ -54,9 +58,7 @@ export class TestMessageService {
       after: {
         channel: input.channel,
         to: input.channel === 'EMAIL' ? maskEmail(to) : maskPhone(to),
-        driver: this.config.get(
-          input.channel === 'EMAIL' ? 'EMAIL_DRIVER' : 'SMS_DRIVER',
-        ),
+        driver,
         ok: result.ok,
       },
     });

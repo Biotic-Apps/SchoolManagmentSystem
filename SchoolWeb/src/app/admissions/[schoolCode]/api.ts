@@ -38,6 +38,8 @@ export interface FormConfig {
 
 export interface ApplicationResult {
   applicationNo: string;
+  /** Random reference the family uses to check the status. */
+  publicRef: string;
   childName: string;
   className: string;
   status: string;
@@ -46,6 +48,7 @@ export interface ApplicationResult {
 
 export interface ApplicationStatus {
   applicationNo: string;
+  publicRef: string | null;
   childName: string;
   className: string;
   status: string;
@@ -78,16 +81,25 @@ export async function submitApplication(
   return json<ApplicationResult>(res);
 }
 
-/** Needs the application number and a guardian phone given on the form; the child name comes back masked. */
+/** Application numbers look like APP-2026-0001; anything else is sent as the reference. */
+const APPLICATION_NO = /^APP-/i;
+
+/**
+ * Needs the application reference (or, for older applications, the number) and a guardian phone
+ * given on the form; the child name comes back masked.
+ */
 export async function checkStatus(
   schoolCode: string,
-  applicationNo: string,
+  referenceOrNumber: string,
   guardianPhone: string,
 ): Promise<ApplicationStatus> {
+  const lookup = APPLICATION_NO.test(referenceOrNumber)
+    ? { applicationNo: referenceOrNumber }
+    : { reference: referenceOrNumber };
   const res = await fetch(`${BASE}/schools/${encodeURIComponent(schoolCode)}/status`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ applicationNo, guardianPhone }),
+    body: JSON.stringify({ ...lookup, guardianPhone }),
   });
   return json<ApplicationStatus>(res);
 }

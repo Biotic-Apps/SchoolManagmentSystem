@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfigService } from '../../config/app-config.service';
 import { CacheStore } from '../cache/cache-store';
 import { AUTH_THROTTLE_KEY } from './auth-throttle.decorator';
 import { CacheThrottlerStorage } from './cache-throttler.storage';
+import { RetryAfterThrottlerGuard } from './retry-after.guard';
 import { callerTracker, credentialTracker, ipTracker } from './request-tracker';
 
 const isAuthRoute = (handler: object, controller: object): boolean =>
@@ -46,6 +47,6 @@ const isAuthRoute = (handler: object, controller: object): boolean =>
       }),
     }),
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: RetryAfterThrottlerGuard }],
 })
 export class ThrottlingModule {}

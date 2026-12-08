@@ -61,6 +61,7 @@ export class MeService {
           : null,
         className: e?.section.schoolClass.name ?? '',
         sectionName: e?.section.name ?? '',
+        branchId: e?.branchId ?? null,
         branchName: e?.branch.name ?? '',
         sessionName: e?.session.name ?? '',
       };

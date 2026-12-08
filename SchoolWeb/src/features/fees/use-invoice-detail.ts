@@ -4,6 +4,7 @@ import { errorMessage } from "@/lib/error-messages";
 import { toast } from "@/lib/toast";
 import { useCancelInvoice, useInvoice, useIssueInvoices } from "./invoices-api";
 import { cancelNeedsApproval, isCancellable, isPayable } from "./invoice-options";
+import { hasPendingCancellation } from "./types";
 
 export type InvoiceDialog = "cancel" | "payment" | "ledger";
 
@@ -24,7 +25,12 @@ export function useInvoiceDetail(id: string | null) {
     rights: {
       issue: can("fees.approve") && status === "DRAFT",
       pay: can("fees.add") && !!status && isPayable(status) && (invoice?.balanceMinor ?? 0) > 0,
-      cancel: can("fees.edit") && !!status && isCancellable(status, invoice?.paidMinor ?? 0),
+      // Hidden while a cancellation already awaits approval (the API answers 409).
+      cancel:
+        can("fees.edit") &&
+        !!status &&
+        isCancellable(status, invoice?.paidMinor ?? 0) &&
+        !(invoice && hasPendingCancellation(invoice)),
     },
     dialog,
     openDialog: setDialog,

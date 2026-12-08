@@ -59,7 +59,8 @@ export interface AttendanceCounts {
   leave: number;
   halfDay: number;
   unmarked: number;
-  percent: number;
+  /** Null when no day is marked yet (the API's AttendanceTallyDto). */
+  percent: number | null;
 }
 
 export interface StudentAttendance {

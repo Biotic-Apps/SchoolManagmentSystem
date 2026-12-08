@@ -18,6 +18,7 @@ export function toApprovalDto(
     currentStep: row.currentStep,
     createdAt: row.createdAt.toISOString(),
     payload: row.payload,
+    reason: row.reason ?? null,
     ...(withSteps && {
       steps: row.steps.map((step) => ({
         order: step.order,

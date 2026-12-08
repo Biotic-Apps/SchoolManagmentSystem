@@ -32,7 +32,8 @@ describe('Support test message (e2e)', () => {
     const res = await t('admin')
       .post('/support/test-message', { channel: 'SMS', to: '0300 9998877' })
       .expect(200);
-    expect(data(res)).toEqual({ ok: true });
+    // The test environment uses the log driver: nothing is delivered.
+    expect(data(res)).toEqual({ ok: true, logOnly: true });
     expect(sms).toHaveBeenCalledWith(
       expect.objectContaining({ phone: '+923009998877' }),
     );

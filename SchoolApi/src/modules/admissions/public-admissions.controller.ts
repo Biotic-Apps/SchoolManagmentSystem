@@ -20,7 +20,12 @@ import {
   PublicFormConfigDto,
   type PublicSchoolInfoDto,
 } from './dto/public-admission.dto';
-import { guardianPhoneMatches, maskName } from './public-status-lookup';
+import { newPublicRef } from './application-ref';
+import {
+  guardianPhoneMatches,
+  maskName,
+  statusLookupWhere,
+} from './public-status-lookup';
 
 @ApiTags('public-admissions')
 @Public()
@@ -134,6 +139,7 @@ export class PublicAdmissionsController {
           sessionId: dto.sessionId,
           classId: dto.classId,
           applicationNo: formatNumber('APP', year, seq),
+          publicRef: newPublicRef(),
           childName: childFullName,
           child: toJson(dto.child),
           guardians: toJson(dto.guardians),
@@ -145,6 +151,7 @@ export class PublicAdmissionsController {
 
     return {
       applicationNo: row.applicationNo,
+      publicRef: row.publicRef ?? '',
       childName: row.childName,
       className: row.schoolClass.name,
       status: row.status,
@@ -153,8 +160,9 @@ export class PublicAdmissionsController {
   }
 
   /**
-   * Status of one application: school code + application number + a guardian
-   * phone from the application. POST keeps the phone out of URLs and logs;
+   * Status of one application: school code + the application's random
+   * reference (or, for families who only have it, the application number) +
+   * a guardian phone from the application. POST keeps the phone out of URLs and logs;
    * the strict per-IP auth throttle slows guessing. Any mismatch is the same
    * 404, and the child's name comes back masked.
    */
@@ -170,12 +178,11 @@ export class PublicAdmissionsController {
       select: { id: true },
     });
     if (!school) throw notFound('Application');
+    const where = statusLookupWhere(dto);
+    if (!where) throw notFound('Application');
     // Numbers are per branch, so one school may hold the same number twice.
     const rows = await this.prisma.admissionApplication.findMany({
-      where: {
-        schoolId: school.id,
-        applicationNo: dto.applicationNo.trim().toUpperCase(),
-      },
+      where: { schoolId: school.id, ...where },
       include: { schoolClass: { select: { name: true } } },
       take: 20,
     });
@@ -186,6 +193,7 @@ export class PublicAdmissionsController {
 
     return {
       applicationNo: row.applicationNo,
+      publicRef: row.publicRef,
       childName: maskName(row.childName),
       className: row.schoolClass.name,
       status: row.status,

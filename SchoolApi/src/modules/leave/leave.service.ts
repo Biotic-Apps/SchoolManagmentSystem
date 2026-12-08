@@ -88,7 +88,14 @@ export class LeaveService {
           branchId: approver === RoleKey.SUPER_ADMIN ? null : target.branchId,
           requestedById: user.id,
           title: `Leave: ${target.name} ${dto.from} to ${dto.to}`,
-          payload: { leaveId: leave.id },
+          // Shown to the approver (dates, type, length); the reason is on the request.
+          payload: {
+            leaveId: leave.id,
+            leaveType: leave.type,
+            from: dto.from,
+            to: dto.to,
+            days,
+          },
           reason: dto.reason,
           steps: [{ approverRole: approver }],
         },

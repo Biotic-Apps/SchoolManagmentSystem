@@ -14,6 +14,9 @@ import {
 
 export const EASYPAISA_GATEWAY = 'EASYPAISA';
 
+/** Server credentials Easypaisa needs (never sent to clients). */
+const EASYPAISA_KEYS = ['EASYPAISA_STORE_ID', 'EASYPAISA_HASH_KEY'];
+
 const SANDBOX_URL = 'https://easypay.easypaisa.com.pk/easypay/Index.jsf';
 const PRODUCTION_URL = 'https://easypay.easypaisa.com.pk/easypay/Index.jsf';
 
@@ -49,6 +52,10 @@ export class EasypaisaGateway implements PaymentGateway {
 
   refund(): Promise<void> {
     return Promise.reject(invalid('Easypaisa refunds are processed manually'));
+  }
+
+  isConfigured(): boolean {
+    return EASYPAISA_KEYS.every((key) => !!process.env[key]);
   }
 
   private buildInitiate(

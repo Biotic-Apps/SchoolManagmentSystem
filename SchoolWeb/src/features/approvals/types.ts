@@ -34,6 +34,8 @@ export interface ApprovalRequest {
   amountMinor?: number | null;
   /** Not in the Phase 1 contract; Phase 2 types (CHILD_LINK, CONTACT_CHANGE, ...) are summarised from it when sent. */
   payload?: Record<string, unknown> | null;
+  /** What the requester wrote when asking (leave, cancellation, refund…). */
+  reason?: string | null;
   steps?: ApprovalStep[];
 }
 

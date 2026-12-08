@@ -39,4 +39,6 @@ export interface PaymentGateway {
     request: GatewayCallbackRequest,
   ): Promise<VerifiedGatewayPayment | null>;
   refund(payment: Payment, amountMinor: bigint): Promise<void>;
+  /** False when the server lacks this gateway's credentials (absent = nothing to configure). */
+  isConfigured?(): boolean;
 }

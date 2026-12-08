@@ -58,3 +58,45 @@ describe('IncidentsService.report occurredAt', () => {
     expect(placements.read).toHaveBeenCalled();
   });
 });
+
+describe('IncidentsService.get', () => {
+  function getSetup(row: unknown) {
+    const findFirst = jest.fn().mockResolvedValue(row);
+    const mapper = { toDto: jest.fn().mockResolvedValue({ id: 'i1' }) };
+    const service = new IncidentsService(
+      { healthIncident: { findFirst } } as unknown as PrismaService,
+      {} as StudentPlacementService,
+      {} as SchoolPeopleService,
+      {} as FileRefService,
+      {} as NotificationService,
+      {} as AuditService,
+      mapper as unknown as IncidentMapper,
+      {} as SchoolScheduleService,
+    );
+    return { service, findFirst, mapper };
+  }
+  const guardianScope = {
+    global: false,
+    guardian: { id: 'g1' },
+    studentIds: new Set(['s1']),
+  } as unknown as Scope;
+
+  it('reads the incident within the caller scope', async () => {
+    const { service, findFirst } = getSetup({ id: 'i1' });
+    await expect(service.get(guardianScope, 'i1')).resolves.toEqual({
+      id: 'i1',
+    });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { AND: [{ id: 'i1' }, { studentId: { in: ['s1'] } }] },
+      }),
+    );
+  });
+
+  it('answers 404 for an incident outside the scope', async () => {
+    const { service } = getSetup(null);
+    await expect(service.get(guardianScope, 'i2')).rejects.toMatchObject({
+      code: ErrorCode.NOT_FOUND,
+    });
+  });
+});

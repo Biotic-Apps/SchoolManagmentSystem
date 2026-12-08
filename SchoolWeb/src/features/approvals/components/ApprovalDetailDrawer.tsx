@@ -39,6 +39,7 @@ export function ApprovalDetailDrawer({ request, onClose }: ApprovalDetailDrawerP
             { label: "Current step", value: formatNumber(summary.currentStep) },
             // entityType is PascalCase ("AttendanceCorrection" → "Attendance correction").
             { label: "Record", value: humanize(summary.entityType.replace(/([a-z])([A-Z])/g, "$1_$2")) },
+            ...(summary.reason ? [{ label: "Reason", value: summary.reason }] : []),
             ...(typeof summary.amountMinor === "number"
               ? [{ label: "Amount", value: <MoneyText amountMinor={summary.amountMinor} /> }]
               : []),

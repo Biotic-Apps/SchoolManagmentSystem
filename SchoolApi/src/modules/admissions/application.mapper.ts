@@ -18,6 +18,7 @@ export function toApplicationDto(
   return {
     id: row.id,
     applicationNo: row.applicationNo,
+    publicRef: row.publicRef,
     branchId: row.branchId,
     sessionId: row.sessionId,
     classId: row.classId,

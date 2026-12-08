@@ -85,6 +85,15 @@ export function useChangePrincipal() {
   });
 }
 
+/** Which online wallets have credentials on the server (yes/no per gateway, no key names). */
+export function useGatewayAvailability() {
+  return useQuery({
+    queryKey: ["payments", "gateways"] as const,
+    queryFn: async () => (await http.get<{ key: string; configured: boolean }[]>("/payments/online/gateways")).data,
+    staleTime: 5 * 60_000,
+  });
+}
+
 export function useBranchSettings(id: string | null) {
   return useQuery({
     queryKey: branchKeys.settings(id ?? ""),

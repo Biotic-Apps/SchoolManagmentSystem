@@ -12,6 +12,10 @@ const id = (data: Data, key: string): string | null => {
   return typeof value === 'string' && /^[\w-]+$/.test(value) ? value : null;
 };
 
+/** `path?open=<id>` (the page opens that record's drawer), or the list when there is no id. */
+const withOpen = (path: string, recordId: string | null): string =>
+  recordId ? `${path}?open=${recordId}` : path;
+
 function parentRoute(category: string, data: Data): string | null {
   switch (category) {
     case 'MESSAGE': {
@@ -46,7 +50,7 @@ function parentRoute(category: string, data: Data): string | null {
     case 'CERTIFICATE':
       return '/certificates';
     case 'MEETING':
-      return '/meetings';
+      return withOpen('/meetings', id(data, 'meetingId'));
     case 'COMPLAINT': {
       const complaint = id(data, 'complaintId');
       return complaint ? `/complaints?open=${complaint}` : '/complaints';
@@ -63,6 +67,7 @@ function staffRoute(category: string, data: Data): string | null {
       return thread ? `/messages?open=${thread}` : '/messages';
     }
     case 'APPROVAL':
+      return withOpen('/approvals', id(data, 'approvalId'));
     case 'LEAVE':
       return '/approvals';
     case 'EXAM': {
@@ -96,11 +101,11 @@ function staffRoute(category: string, data: Data): string | null {
       return complaint ? `/complaints?open=${complaint}` : '/complaints';
     }
     case 'MEETING':
-      return '/meetings';
+      return withOpen('/meetings', id(data, 'meetingId'));
     case 'HEALTH':
-      return '/health';
+      return withOpen('/health', id(data, 'incidentId'));
     case 'PICKUP':
-      return '/pickup';
+      return withOpen('/pickup', id(data, 'earlyLeaveId'));
     case 'FEE':
       return '/fees';
     case 'EXPENSE':

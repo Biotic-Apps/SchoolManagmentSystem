@@ -96,8 +96,11 @@ export interface TeacherWeek {
   cells: Record<string, TeacherSlot[]>;
 }
 
-/** Rows are the distinct periods in the week; weekend columns appear only when something is scheduled. */
-export function teacherWeek(slots: TeacherSlot[], weekOf: string): TeacherWeek {
+/**
+ * Rows are the distinct periods in the week. Columns are the branch working days when known
+ * (Saturday at a Mon–Sat school), else Mon–Fri; any other day appears only when something is scheduled.
+ */
+export function teacherWeek(slots: TeacherSlot[], weekOf: string, workingDays: number[] = SCHOOL_DAYS): TeacherWeek {
   const cells: Record<string, TeacherSlot[]> = {};
   const rowMap = new Map<number, GridRow>();
   for (const slot of slots) {
@@ -111,7 +114,7 @@ export function teacherWeek(slots: TeacherSlot[], weekOf: string): TeacherWeek {
       });
     }
   }
-  const days = new Set([...SCHOOL_DAYS, ...slots.map((slot) => slot.day)]);
+  const days = new Set([...workingDays, ...slots.map((slot) => slot.day)]);
   return {
     days: dayColumns([...days], weekOf),
     rows: [...rowMap.values()].sort((a, b) => a.periodIndex - b.periodIndex),

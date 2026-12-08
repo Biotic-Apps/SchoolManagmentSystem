@@ -8,14 +8,14 @@ import type { RecentExport } from "../types";
 import { useReportJob } from "../use-report-job";
 
 export function RecentExportRow({ item }: { item: RecentExport }) {
-  const job = useReportJob(item.jobId);
+  const job = useReportJob(item);
 
   return (
     <li className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-label font-medium text-fg">{item.name}</span>
         <span className="text-caption text-fg-muted">
-          {item.format} · {formatDateTime(item.startedAt)}
+          {[item.format, formatDateTime(item.startedAt)].filter(Boolean).join(" · ")}
         </span>
         {job.failed && job.errorText && <span className="text-caption text-error">{job.errorText}</span>}
       </div>

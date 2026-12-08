@@ -2,14 +2,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import type { RecentExport } from "../types";
 import { RecentExportRow } from "./RecentExportRow";
 
-/** Exports started in this browser tab; nothing is kept after a reload. */
+/** The user's own latest exports (GET /reports/jobs), kept across reloads. */
 export function RecentExports({ exports }: { exports: RecentExport[] }) {
   if (!exports.length) return null;
   return (
     <Card>
       <CardHeader>
         <CardTitle>Recent exports</CardTitle>
-        <CardDescription>Started in this browser session. Download links stay here until you reload.</CardDescription>
+        <CardDescription>Your latest exports. Download links are refreshed each time you open this page.</CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="flex flex-col divide-y divide-border">

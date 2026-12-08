@@ -53,6 +53,15 @@ export function useIncidents(filters: IncidentFilters, enabled = true) {
   });
 }
 
+/** One incident (notification deep links); idle without an id. */
+export function useIncident(id: string | null) {
+  return useQuery({
+    queryKey: [...healthKeys.incidents, "one", id] as const,
+    queryFn: async () => (await http.get<IncidentDetail>(`/health/incidents/${id}`)).data,
+    enabled: !!id,
+  });
+}
+
 export function useReportIncident() {
   return useApiMutation({
     mutationFn: (input: IncidentInput) => http.post<IncidentDetail>("/health/incidents", input),

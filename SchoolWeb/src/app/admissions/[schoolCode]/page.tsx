@@ -36,6 +36,12 @@ const STATUS_COLORS: Record<string, string> = {
   WITHDRAWN: "bg-gray-100 text-gray-600",
 };
 
+/** `DOCUMENTS_PENDING` → `Documents pending`. */
+function statusLabel(status: string): string {
+  const words = status.toLowerCase().replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 const GENDER_OPTIONS = [
   { value: "MALE", label: "Male" },
   { value: "FEMALE", label: "Female" },
@@ -51,12 +57,15 @@ const RELATION_OPTIONS = [
 
 // ── Field wrapper ───────────────────────────────────────────
 function Field({
+  id,
   label,
   required,
   error,
   className,
   children,
 }: {
+  /** The id of the input inside, so the label is linked to it. */
+  id: string;
   label: string;
   required?: boolean;
   error?: string;
@@ -65,7 +74,7 @@ function Field({
 }) {
   return (
     <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
-      <label className="text-label font-medium text-fg">
+      <label htmlFor={id} className="text-label font-medium text-fg">
         {label}
         {required && <span className="ml-0.5 text-error">*</span>}
       </label>
@@ -185,7 +194,7 @@ export default function PublicAdmissionPage() {
       setStatusError(
         err instanceof Error && !/not found/i.test(err.message)
           ? err.message
-          : "No application matches this number and phone. Check both and try again.",
+          : "No application matches this reference and phone. Check both and try again.",
       );
     } finally {
       setStatusLoading(false);
@@ -229,9 +238,13 @@ export default function PublicAdmissionPage() {
           </div>
           <div className="w-full rounded-lg bg-surface p-4">
             <div className="flex flex-col gap-3 text-left">
+              <div className="flex justify-between gap-3">
+                <span className="text-label text-fg-muted">Reference</span>
+                <span className="font-mono font-semibold text-fg">{result.publicRef}</span>
+              </div>
               <div className="flex justify-between">
                 <span className="text-label text-fg-muted">Application No</span>
-                <span className="font-semibold text-fg">{result.applicationNo}</span>
+                <span className="text-fg">{result.applicationNo}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-label text-fg-muted">Student Name</span>
@@ -244,20 +257,21 @@ export default function PublicAdmissionPage() {
               <div className="flex justify-between">
                 <span className="text-label text-fg-muted">Status</span>
                 <span className={`rounded-full px-2.5 py-0.5 text-caption font-medium ${STATUS_COLORS[result.status] ?? "bg-gray-100 text-gray-600"}`}>
-                  {result.status.replace(/_/g, " ")}
+                  {statusLabel(result.status)}
                 </span>
               </div>
             </div>
           </div>
           <p className="text-caption text-fg-muted">
-            Please save your application number <strong>{result.applicationNo}</strong> to check your status later.
+            Please save your application reference <strong className="font-mono">{result.publicRef}</strong>. You need it
+            and the guardian phone to check your status later.
           </p>
           <Button
             variant="secondary"
             onClick={() => {
               setResult(null);
               setTab("status");
-              setStatusQuery(result.applicationNo);
+              setStatusQuery(result.publicRef || result.applicationNo);
               setStatusPhone(guardianPhone);
             }}
           >
@@ -319,16 +333,18 @@ export default function PublicAdmissionPage() {
             <h2 className="text-card-title font-semibold text-fg">Check Application Status</h2>
           </div>
           <form onSubmit={handleStatusCheck} className="flex flex-col gap-4">
-            <Field label="Application Number" required>
+            <Field id="adm-application-number" label="Application Reference" required>
               <Input
-                placeholder="e.g. APP-2026-0001"
+                id="adm-application-number"
+                placeholder="e.g. K7Q4-M9XP-2H3D (older applications: APP-2026-0001)"
                 value={statusQuery}
                 onChange={(e) => setStatusQuery(e.target.value)}
                 required
               />
             </Field>
-            <Field label="Guardian Phone" required>
+            <Field id="adm-guardian-phone" label="Guardian Phone" required>
               <Input
+                id="adm-guardian-phone"
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
@@ -352,9 +368,15 @@ export default function PublicAdmissionPage() {
           {statusResult && (
             <div className="mt-4 rounded-lg border border-border bg-surface p-4">
               <div className="flex flex-col gap-3">
+                {statusResult.publicRef && (
+                  <div className="flex justify-between gap-3">
+                    <span className="text-label text-fg-muted">Reference</span>
+                    <span className="font-mono font-semibold text-fg">{statusResult.publicRef}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-label text-fg-muted">Application No</span>
-                  <span className="font-semibold text-fg">{statusResult.applicationNo}</span>
+                  <span className="text-fg">{statusResult.applicationNo}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-label text-fg-muted">Student Name</span>
@@ -367,7 +389,7 @@ export default function PublicAdmissionPage() {
                 <div className="flex justify-between">
                   <span className="text-label text-fg-muted">Status</span>
                   <span className={`rounded-full px-2.5 py-0.5 text-caption font-medium ${STATUS_COLORS[statusResult.status] ?? "bg-gray-100 text-gray-600"}`}>
-                    {statusResult.status.replace(/_/g, " ")}
+                    {statusLabel(statusResult.status)}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -393,9 +415,9 @@ export default function PublicAdmissionPage() {
           <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Admission Details</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label="Branch" required>
+              <Field id="adm-branch" label="Branch" required>
                 <Select value={branchId} onValueChange={handleBranchChange} required>
-                  <SelectTrigger>
+                  <SelectTrigger id="adm-branch">
                     <SelectValue placeholder="Select branch" />
                   </SelectTrigger>
                   <SelectContent>
@@ -408,14 +430,14 @@ export default function PublicAdmissionPage() {
                 </Select>
               </Field>
 
-              <Field label="Academic Session" required>
+              <Field id="adm-academic-session" label="Academic Session" required>
                 <Select
                   value={sessionId}
                   onValueChange={setSessionId}
                   disabled={!branchId}
                   required
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="adm-academic-session">
                     <SelectValue placeholder={branchId ? "Select session" : "Select branch first"} />
                   </SelectTrigger>
                   <SelectContent>
@@ -428,9 +450,9 @@ export default function PublicAdmissionPage() {
                 </Select>
               </Field>
 
-              <Field label="Class" required>
+              <Field id="adm-class" label="Class" required>
                 <Select value={classId} onValueChange={setClassId} required>
-                  <SelectTrigger>
+                  <SelectTrigger id="adm-class">
                     <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
@@ -449,8 +471,9 @@ export default function PublicAdmissionPage() {
           <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Student Information</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="First Name" required>
+              <Field id="adm-first-name" label="First Name" required>
                 <Input
+                  id="adm-first-name"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="First name"
@@ -458,8 +481,9 @@ export default function PublicAdmissionPage() {
                   maxLength={60}
                 />
               </Field>
-              <Field label="Last Name" required>
+              <Field id="adm-last-name" label="Last Name" required>
                 <Input
+                  id="adm-last-name"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Last name"
@@ -467,8 +491,9 @@ export default function PublicAdmissionPage() {
                   maxLength={60}
                 />
               </Field>
-              <Field label="Date of Birth" required>
+              <Field id="adm-date-of-birth" label="Date of Birth" required>
                 <Input
+                  id="adm-date-of-birth"
                   type="date"
                   value={dob}
                   max={new Date().toISOString().slice(0, 10)}
@@ -476,9 +501,9 @@ export default function PublicAdmissionPage() {
                   required
                 />
               </Field>
-              <Field label="Gender" required>
+              <Field id="adm-gender" label="Gender" required>
                 <Select value={gender} onValueChange={setGender} required>
-                  <SelectTrigger>
+                  <SelectTrigger id="adm-gender">
                     <SelectValue placeholder="Select gender" />
                   </SelectTrigger>
                   <SelectContent>
@@ -490,8 +515,9 @@ export default function PublicAdmissionPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Previous School" className="sm:col-span-2">
+              <Field id="adm-previous-school" label="Previous School" className="sm:col-span-2">
                 <Input
+                  id="adm-previous-school"
                   value={previousSchool}
                   onChange={(e) => setPreviousSchool(e.target.value)}
                   placeholder="Name of previous school (if any)"
@@ -505,8 +531,9 @@ export default function PublicAdmissionPage() {
           <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Guardian Information</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Guardian Name" required>
+              <Field id="adm-guardian-name" label="Guardian Name" required>
                 <Input
+                  id="adm-guardian-name"
                   value={guardianName}
                   onChange={(e) => setGuardianName(e.target.value)}
                   placeholder="Full name"
@@ -515,9 +542,9 @@ export default function PublicAdmissionPage() {
                   maxLength={100}
                 />
               </Field>
-              <Field label="Relation" required>
+              <Field id="adm-relation" label="Relation" required>
                 <Select value={guardianRelation} onValueChange={setGuardianRelation} required>
-                  <SelectTrigger>
+                  <SelectTrigger id="adm-relation">
                     <SelectValue placeholder="Select relation" />
                   </SelectTrigger>
                   <SelectContent>
@@ -529,8 +556,9 @@ export default function PublicAdmissionPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Phone Number" required>
+              <Field id="adm-phone-number" label="Phone Number" required>
                 <Input
+                  id="adm-phone-number"
                   type="tel"
                   value={guardianPhone}
                   onChange={(e) => setGuardianPhone(e.target.value)}
@@ -538,8 +566,9 @@ export default function PublicAdmissionPage() {
                   required
                 />
               </Field>
-              <Field label="Email">
+              <Field id="adm-email" label="Email">
                 <Input
+                  id="adm-email"
                   type="email"
                   value={guardianEmail}
                   onChange={(e) => setGuardianEmail(e.target.value)}
@@ -547,8 +576,9 @@ export default function PublicAdmissionPage() {
                   maxLength={254}
                 />
               </Field>
-              <Field label="CNIC" className="sm:col-span-2">
+              <Field id="adm-cnic" label="CNIC" className="sm:col-span-2">
                 <Input
+                  id="adm-cnic"
                   value={guardianCnic}
                   onChange={(e) => setGuardianCnic(e.target.value)}
                   placeholder="e.g. 35202-1234567-1"
@@ -562,6 +592,7 @@ export default function PublicAdmissionPage() {
           <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Additional Notes</h2>
             <textarea
+              aria-label="Additional notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Any additional information you would like to share..."

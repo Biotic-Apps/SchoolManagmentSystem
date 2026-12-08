@@ -30,5 +30,7 @@ export class ApprovalRequestDto {
   createdAt!: string;
   /** Stored JSON snapshot of the request (shape depends on type). */
   payload!: unknown;
+  /** Why the requester asked (leave, invoice cancellation, refund…), when given. */
+  reason!: string | null;
   steps?: ApprovalStepDto[];
 }

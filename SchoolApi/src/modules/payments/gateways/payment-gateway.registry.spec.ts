@@ -44,6 +44,19 @@ describe('PaymentGatewayRegistry', () => {
     expect(registry.find('JAZZCASH')?.key).toBe('JAZZCASH');
     expect(registry.find('EASYPAISA')?.key).toBe('EASYPAISA');
   });
+
+  it('tells which gateways are configured, without key names', () => {
+    const jc = { ...fake('JAZZCASH'), isConfigured: () => false };
+    const registry = new PaymentGatewayRegistry(
+      new ManualGateway(),
+      jc as unknown as JazzCashGateway,
+    );
+    expect(registry.availability(['MANUAL', 'JAZZCASH', 'EASYPAISA'])).toEqual([
+      { key: 'MANUAL', configured: true },
+      { key: 'JAZZCASH', configured: false },
+      { key: 'EASYPAISA', configured: false },
+    ]);
+  });
 });
 
 describe('ManualGateway', () => {

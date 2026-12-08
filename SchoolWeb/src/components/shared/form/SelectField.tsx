@@ -58,7 +58,7 @@ export function SelectField({
             <SelectContent>
               {emptyLabel && <SelectItem value={NONE}>{emptyLabel}</SelectItem>}
               {options.map((option) => (
-                <SelectItem key={option.id} value={option.id}>
+                <SelectItem key={option.id} value={option.id} disabled={option.disabled}>
                   {option.name}
                 </SelectItem>
               ))}

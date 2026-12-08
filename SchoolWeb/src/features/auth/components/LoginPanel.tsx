@@ -43,7 +43,7 @@ export function LoginPanel() {
             className="w-full"
             onClick={() => setWithCode(false)}
           >
-            Use username and password instead
+            Use your password instead
           </Button>
         </div>
       </AuthLayout>

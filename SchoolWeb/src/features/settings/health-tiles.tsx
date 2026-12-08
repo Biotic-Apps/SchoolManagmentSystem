@@ -11,6 +11,12 @@ export interface HealthTileData {
   hint?: string;
 }
 
+function antivirusBadge(antivirus: SystemHealth["antivirus"]): ReactNode {
+  if (!antivirus) return textOrDash(null);
+  if (!antivirus.enabled) return <StatusBadge status="PENDING" label="Not configured" />;
+  return antivirus.ok ? <StatusBadge status="OK" label="OK" /> : <StatusBadge status="DOWN" label="Unreachable" />;
+}
+
 export function healthTiles(health: SystemHealth): HealthTileData[] {
   const dbOk = health.db?.toLowerCase() === "ok";
   const storageOk = !!health.storage?.ok;
@@ -36,6 +42,7 @@ export function healthTiles(health: SystemHealth): HealthTileData[] {
         </span>
       ),
     },
+    { id: "antivirus", label: "Antivirus", value: antivirusBadge(health.antivirus) },
     { id: "backup", label: "Last backup", value: formatDateTime(lastBackupAt(health.lastBackup)) },
     { id: "restore", label: "Last verified restore", value: formatDateTime(health.lastRestoreVerified) },
     { id: "version", label: "Version", value: <span className="font-mono">{textOrDash(health.version)}</span> },

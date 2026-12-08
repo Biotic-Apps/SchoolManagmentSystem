@@ -166,6 +166,15 @@ export class AsyncTaskService {
   }
 
   /** Own tasks only (others look missing). */
+  /** The caller's latest tasks of one kind, newest first. */
+  listOwn(userId: string, kind: string, limit: number): Promise<AsyncTask[]> {
+    return this.prisma.asyncTask.findMany({
+      where: { requestedById: userId, kind },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    });
+  }
+
   findOwn(id: string, userId: string): Promise<AsyncTask | null> {
     return this.prisma.asyncTask.findFirst({
       where: { id, requestedById: userId },

@@ -28,6 +28,22 @@ export class PaymentGatewayRegistry {
     this.gateways.set(gateway.key, gateway);
   }
 
+  /**
+   * Whether each selectable gateway can take payments on this server
+   * (credentials present). Only a yes/no per gateway: key names stay private.
+   */
+  availability(
+    keys: readonly string[],
+  ): { key: string; configured: boolean }[] {
+    return keys.map((key) => {
+      const gateway = this.find(key);
+      return {
+        key,
+        configured: !!gateway && (gateway.isConfigured?.() ?? true),
+      };
+    });
+  }
+
   find(key: string): PaymentGateway | undefined {
     return this.gateways.get(key);
   }

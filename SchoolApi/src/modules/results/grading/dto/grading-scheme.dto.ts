@@ -16,9 +16,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { GradingSchemeStatus } from '../../../../generated/prisma/client';
+import { Trim } from '../../../../core/common/validation/trim';
 import { IdNameDto } from '../../../../core/common/dto/id-name.dto';
 
 export class GradeBandInputDto {
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(5)
@@ -35,6 +37,7 @@ export class GradeBandInputDto {
   maxPercent!: number;
 
   @IsOptional()
+  @Trim()
   @IsString()
   @MaxLength(100)
   remark?: string;
@@ -48,6 +51,7 @@ export class GradeBandInputDto {
 
 export class UpdateGradingSchemeDto {
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(100)
@@ -76,6 +80,7 @@ export class CreateGradingSchemeDto {
   @IsUUID()
   sessionId!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(100)

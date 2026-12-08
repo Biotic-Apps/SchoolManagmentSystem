@@ -66,10 +66,11 @@ export interface ReportJob {
   error?: string | null;
 }
 
-export interface RecentExport {
+/** GET /reports/jobs: one of the user's own exports with its status at listing time. */
+export interface RecentExport extends ReportJob {
   jobId: string;
   key: string;
   name: string;
-  format: ReportFormat;
+  format: ReportFormat | null;
   startedAt: string;
 }

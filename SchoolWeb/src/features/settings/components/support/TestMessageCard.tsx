@@ -39,7 +39,15 @@ export function TestMessageCard() {
                 required
               />
             </div>
-            {result?.ok && <InlineNotice>Sent. Check the inbox or phone to confirm it arrived.</InlineNotice>}
+            {result?.ok && !result.logOnly && (
+              <InlineNotice>Sent. Check the inbox or phone to confirm it arrived.</InlineNotice>
+            )}
+            {result?.ok && result.logOnly && (
+              <InlineNotice tone="warning">
+                Not delivered: this channel is in test mode and only writes messages to the server log. Configure an{" "}
+                {email ? "email" : "SMS"} provider to send real messages.
+              </InlineNotice>
+            )}
             {result && !result.ok && (
               <InlineNotice tone="error">Not sent: {result.error ?? "the provider rejected the message."}</InlineNotice>
             )}

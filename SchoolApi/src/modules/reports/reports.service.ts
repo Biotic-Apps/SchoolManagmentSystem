@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { AsyncTask } from '../../generated/prisma/client';
 import { invalid, notFound, forbidden } from '../../core/common/errors/errors';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { AuditService } from '../../core/audit/audit.service';
@@ -10,6 +11,7 @@ import { toJobStatus } from '../tasks/job-status.dto';
 import type {
   CreateReportDto,
   ReportCatalogEntryDto,
+  ReportJobSummaryDto,
   ReportStatusDto,
 } from './dto/report.dto';
 import {
@@ -22,6 +24,8 @@ import {
 import { REPORT_JOB, type ReportJobInput } from './report-job';
 import { validateParams } from './report-params';
 import { ReportScopeService } from './report-scope.service';
+
+const REPORT_KIND = `${QUEUES.REPORTS}/${REPORT_JOB}`;
 
 const viewerOf = (user: AuthUser, scope: Scope): CatalogViewer => ({
   activeRole: user.activeRole,
@@ -93,11 +97,32 @@ export class ReportsService {
     return { jobId };
   }
 
+  /** The caller's own latest exports, newest first (never other users' jobs). */
+  async recent(user: AuthUser, limit = 20): Promise<ReportJobSummaryDto[]> {
+    const tasks = await this.tasks.listOwn(user.id, REPORT_KIND, limit);
+    return tasks.map((task) => {
+      const params = (task.params ?? {}) as Record<string, unknown>;
+      const key = typeof params.key === 'string' ? params.key : '';
+      return {
+        jobId: task.id,
+        key,
+        name: findReport(key)?.title ?? 'Report',
+        format: task.format ?? null,
+        startedAt: task.createdAt.toISOString(),
+        ...this.toStatus(task),
+      };
+    });
+  }
+
   async status(user: AuthUser, jobId: string): Promise<ReportStatusDto> {
     const task = await this.tasks.findOwn(jobId, user.id);
-    if (!task || task.kind !== `${QUEUES.REPORTS}/${REPORT_JOB}`) {
+    if (!task || task.kind !== REPORT_KIND) {
       throw notFound('Report');
     }
+    return this.toStatus(task);
+  }
+
+  private toStatus(task: AsyncTask): ReportStatusDto {
     const job = toJobStatus(task, this.signer);
     const dto: ReportStatusDto = {
       status: job.status,

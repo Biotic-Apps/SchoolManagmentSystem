@@ -160,6 +160,19 @@ export class EarlyLeaveService {
     return this.mapper.toDtos(rows);
   }
 
+  /** One request in the caller's scope (notification deep links); 404 otherwise. */
+  async get(scope: Scope, id: string): Promise<EarlyLeaveDto> {
+    const scopeFilter = scope.guardian
+      ? { studentId: { in: [...scope.studentIds] } }
+      : scope.sectionFilter();
+    const row = await this.prisma.earlyLeave.findFirst({
+      where: { AND: [{ id }, scopeFilter] },
+      include: EARLY_LEAVE_INCLUDE,
+    });
+    if (!row) throw notFound('Early leave');
+    return this.mapper.toDto(row);
+  }
+
   async decide(
     user: AuthUser,
     scope: Scope,

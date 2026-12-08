@@ -56,6 +56,15 @@ export function useEarlyLeaves(filters: EarlyLeaveFilters, enabled = true) {
   });
 }
 
+/** One early-leave request (notification deep links); idle without an id. */
+export function useEarlyLeave(id: string | null) {
+  return useQuery({
+    queryKey: [...pickupKeys.earlyLeave, "one", id] as const,
+    queryFn: async () => (await http.get<EarlyLeave>(`/early-leave/${id}`)).data,
+    enabled: !!id,
+  });
+}
+
 export function useCreateEarlyLeave() {
   return useApiMutation({
     mutationFn: (input: EarlyLeaveInput) => http.post<EarlyLeave>("/early-leave", input),

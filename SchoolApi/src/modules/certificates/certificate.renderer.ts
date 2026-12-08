@@ -19,6 +19,18 @@ import {
   certificateVerifyUrl,
 } from './certificate-text';
 
+/**
+ * The "Leaving date" row: only on a school leaving certificate, or when a date
+ * is known. A current student's character/achievement certificate has none.
+ */
+export function leavingDateField(
+  type: string,
+  leavingDate: string | null,
+): [string, string][] {
+  if (type !== 'SCHOOL_LEAVING' && !leavingDate) return [];
+  return [['Leaving date', leavingDate ?? '-']];
+}
+
 /** CERTIFICATE PDFs: body text, serial, QR to the public verification page. */
 @Injectable()
 export class CertificateRenderer implements DocumentRenderer, OnModuleInit {
@@ -67,7 +79,7 @@ export class CertificateRenderer implements DocumentRenderer, OnModuleInit {
       ['Class', loaded.content.className ?? '-'],
       ['Guardian', loaded.content.guardianName ?? '-'],
       ['Admission date', loaded.content.admissionDate],
-      ['Leaving date', loaded.content.leavingDate ?? '-'],
+      ...leavingDateField(cert.type, loaded.content.leavingDate),
     ]);
     pdf.doc.moveDown(1);
     for (const line of certificateBody(loaded.content)) {

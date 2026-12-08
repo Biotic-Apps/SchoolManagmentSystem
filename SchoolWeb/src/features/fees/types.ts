@@ -92,6 +92,14 @@ export interface Invoice {
   balanceMinor: number;
   payments: InvoicePayment[];
   currency: string;
+  /** Set while a cancellation request awaits approval (cleared when rejected or returned). */
+  cancelApprovalId?: string | null;
+  cancelReason?: string | null;
+}
+
+/** A cancellation was requested and is still waiting for a decision. */
+export function hasPendingCancellation(invoice: Pick<Invoice, "status" | "cancelApprovalId">): boolean {
+  return invoice.status !== "CANCELLED" && !!invoice.cancelApprovalId;
 }
 
 export interface Payment {

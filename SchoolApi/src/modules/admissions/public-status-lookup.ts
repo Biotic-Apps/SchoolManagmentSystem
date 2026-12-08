@@ -6,6 +6,8 @@
  * wrong phone or wrong school all answer the same 404.
  */
 
+import { normalizePublicRef } from './application-ref';
+
 /** Digits only, last 10: `+92 300-1234567` and `03001234567` match. */
 export function phoneKey(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -34,4 +36,20 @@ export function maskName(name: string): string {
     .filter(Boolean)
     .map((word) => word[0] + '*'.repeat(Math.max(word.length - 1, 2)))
     .join(' ');
+}
+
+/**
+ * What to look an application up by: the random reference when given (a
+ * malformed one matches nothing), else the legacy application number.
+ */
+export function statusLookupWhere(query: {
+  reference?: string;
+  applicationNo?: string;
+}): { publicRef: string } | { applicationNo: string } | null {
+  if (query.reference !== undefined) {
+    const publicRef = normalizePublicRef(query.reference);
+    return publicRef ? { publicRef } : null;
+  }
+  const applicationNo = query.applicationNo?.trim().toUpperCase();
+  return applicationNo ? { applicationNo } : null;
 }

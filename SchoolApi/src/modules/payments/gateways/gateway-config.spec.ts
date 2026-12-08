@@ -57,4 +57,19 @@ describe('online gateways without credentials', () => {
       );
     },
   );
+
+  it('reports itself unconfigured until every credential is set', () => {
+    const jazzcash = new JazzCashGateway(config);
+    const easypaisa = new EasypaisaGateway(config);
+    expect(jazzcash.isConfigured()).toBe(false);
+    expect(easypaisa.isConfigured()).toBe(false);
+    process.env.JAZZCASH_MERCHANT_ID = 'm';
+    process.env.JAZZCASH_PASSWORD = 'p';
+    expect(jazzcash.isConfigured()).toBe(false);
+    process.env.JAZZCASH_INTEGRITY_SALT = 's';
+    expect(jazzcash.isConfigured()).toBe(true);
+    process.env.EASYPAISA_STORE_ID = 'st';
+    process.env.EASYPAISA_HASH_KEY = 'h';
+    expect(easypaisa.isConfigured()).toBe(true);
+  });
 });

@@ -25,4 +25,6 @@ export type TestMessageValues = z.infer<typeof testMessageSchema>;
 export interface TestMessageResult {
   ok: boolean;
   error?: string;
+  /** The channel only writes to the server log (driver `log`): nothing was delivered. */
+  logOnly?: boolean;
 }

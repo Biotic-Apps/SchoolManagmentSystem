@@ -4,7 +4,6 @@ import { useBranchPicker } from "@/features/branches/use-branch-picker";
 import { toast } from "@/lib/toast";
 import { useServerForm } from "@/lib/use-server-form";
 import { useGenerateReport } from "./api";
-import { addRecentExport } from "./recent-exports";
 import { reportDefaults, reportSchema, toReportRequest } from "./schemas";
 import type { Report } from "./types";
 import { useReportParamOptions } from "./use-report-param-options";
@@ -19,20 +18,11 @@ export function useReportForm(report: Report, onDone: () => void) {
     schema,
     defaultValues: reportDefaults(report, { branchId: picker.branchId, schoolId: picker.schoolId }),
     onSubmit: async (values) => {
-      const request = toReportRequest(report, values);
-      const result = await generate.mutateAsync(request);
-      return { request, jobId: result?.jobId ?? result?.id ?? null };
+      const result = await generate.mutateAsync(toReportRequest(report, values));
+      return result;
     },
-    onSuccess: ({ request, jobId }) => {
-      if (jobId) {
-        addRecentExport({
-          jobId,
-          key: report.key,
-          name: report.name,
-          format: request.format,
-          startedAt: new Date().toISOString(),
-        });
-      }
+    onSuccess: () => {
+      // useGenerateReport refreshes Recent exports (GET /reports/jobs).
       toast.success("Report queued. It appears under Recent exports when ready.");
       onDone();
     },

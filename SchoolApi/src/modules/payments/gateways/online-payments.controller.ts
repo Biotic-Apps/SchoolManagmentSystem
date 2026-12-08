@@ -15,17 +15,32 @@ import { RequirePermission } from '../../../core/rbac/require-permission.decorat
 import { CurrentScope } from '../../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import {
+  GatewayAvailabilityDto,
   GatewayCallbackResultDto,
   InitiateOnlineDto,
   InitiateOnlineResultDto,
   OnlinePaymentStatusDto,
+  ONLINE_GATEWAY_CHOICES,
 } from './dto/online-payment.dto';
 import { OnlinePaymentsService } from './online-payments.service';
+import { PaymentGatewayRegistry } from './payment-gateway.registry';
 
 @ApiTags('payments')
 @Controller('payments/online')
 export class OnlinePaymentsController {
-  constructor(private readonly online: OnlinePaymentsService) {}
+  constructor(
+    private readonly online: OnlinePaymentsService,
+    private readonly gateways: PaymentGatewayRegistry,
+  ) {}
+
+  /** For Branch settings: which wallets have credentials on this server (yes/no only). */
+  @Get('gateways')
+  @ApiBearerAuth()
+  @RequirePermission('settings.edit', 'branches.edit')
+  @ApiData(GatewayAvailabilityDto, { isArray: true })
+  gatewayAvailability(): GatewayAvailabilityDto[] {
+    return this.gateways.availability(ONLINE_GATEWAY_CHOICES);
+  }
 
   @Post('initiate')
   @HttpCode(200)

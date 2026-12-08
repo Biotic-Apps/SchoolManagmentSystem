@@ -1,4 +1,4 @@
-export type NotificationChannel = "EMAIL" | "SMS" | "PUSH";
+export type NotificationChannel = "EMAIL" | "SMS" | "PUSH" | "WHATSAPP";
 
 export type FailedRecipient = string | { name?: string | null; contact?: string | null };
 
@@ -32,6 +32,8 @@ export interface SystemHealth {
   db: string;
   queue: { driver: string; waiting: number; failed: number };
   storage: { driver: string; ok: boolean };
+  /** `enabled` false: uploads are stored without a virus scan. Optional for older API versions. */
+  antivirus?: { enabled: boolean; ok: boolean | null };
   lastBackup: LastBackupInfo;
   lastRestoreVerified: string | null;
   version: string;

@@ -1,10 +1,12 @@
 "use client";
 
-import { CalendarDays, FileText, Users } from "lucide-react";
+import { CalendarDays, FileText, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AttachmentList } from "@/components/shared/AttachmentList";
+import { todayIso } from "@/lib/dates";
+import { formatDate } from "@/lib/format";
 import type { Homework } from "../types";
 
 interface HomeworkCardProps {
@@ -12,19 +14,26 @@ interface HomeworkCardProps {
   onSelect: () => void;
   /** Parent/student view: hide submission counts, show due status. */
   compact?: boolean;
+  /** Shown when the viewer may remove this homework (their own, or homework.delete). */
+  onDelete?: () => void;
 }
 
-function dueLabel(dueDate: string): { text: string; overdue: boolean } {
-  const due = new Date(dueDate + "T23:59:59");
-  const now = new Date();
-  const diff = Math.ceil((due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-  if (diff < 0) return { text: `Overdue by ${Math.abs(diff)} day(s)`, overdue: true };
+/** Whole calendar days since the epoch for a "YYYY-MM-DD" date (no time-of-day or zone drift). */
+function dayNumber(iso: string): number {
+  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
+  return Date.UTC(year, month - 1, day) / 86_400_000;
+}
+
+/** Calendar days from today to the due date: due on the 12th, today the 8th → "Due in 4 days". */
+export function dueLabel(dueDate: string, today = todayIso()): { text: string; overdue: boolean } {
+  const diff = dayNumber(dueDate) - dayNumber(today);
+  if (diff < 0) return { text: `Overdue by ${Math.abs(diff)} day${diff === -1 ? "" : "s"}`, overdue: true };
   if (diff === 0) return { text: "Due today", overdue: false };
   if (diff === 1) return { text: "Due tomorrow", overdue: false };
   return { text: `Due in ${diff} days`, overdue: false };
 }
 
-export function HomeworkCard({ homework, onSelect, compact }: HomeworkCardProps) {
+export function HomeworkCard({ homework, onSelect, compact, onDelete }: HomeworkCardProps) {
   const due = dueLabel(homework.dueDate);
 
   return (
@@ -44,7 +53,7 @@ export function HomeworkCard({ homework, onSelect, compact }: HomeworkCardProps)
       <div className="flex flex-wrap items-center gap-3 text-caption text-fg-muted">
         <span className="inline-flex items-center gap-1">
           <CalendarDays className="size-3.5" />
-          {homework.dueDate}
+          {formatDate(homework.dueDate)}
         </span>
         {due.overdue && <span className="font-medium text-error">{due.text}</span>}
         {!due.overdue && <span>{due.text}</span>}
@@ -66,7 +75,13 @@ export function HomeworkCard({ homework, onSelect, compact }: HomeworkCardProps)
         <AttachmentList items={homework.attachments} />
       )}
 
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        {onDelete && (
+          <Button variant="ghost" size="sm" onClick={onDelete} aria-label={`Delete ${homework.title}`}>
+            <Trash2 />
+            Delete
+          </Button>
+        )}
         <Button variant="secondary" size="sm" onClick={onSelect}>
           {compact ? "View / Submit" : "View submissions"}
         </Button>

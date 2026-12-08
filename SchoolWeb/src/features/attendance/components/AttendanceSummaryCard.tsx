@@ -1,6 +1,7 @@
 import { ProgressBar } from "@/components/shared/ProgressBar";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { EMPTY_VALUE } from "@/lib/format";
 import { percentTone } from "../options";
 import type { AttendanceCounts } from "../types";
 import { AttendanceCountsBar } from "./AttendanceCountsBar";
@@ -21,9 +22,19 @@ export function AttendanceSummaryCard({ counts, caption, loading }: AttendanceSu
           {loading ? (
             <Skeleton className="h-8 w-24" />
           ) : (
-            <span className="text-page-title font-semibold tabular-nums text-fg">{counts.percent}%</span>
+            <span className="text-page-title font-semibold tabular-nums text-fg">
+              {counts.percent === null ? EMPTY_VALUE : `${counts.percent}%`}
+            </span>
           )}
-          <ProgressBar percent={counts.percent} tone={percentTone(counts.percent)} label="Attendance" />
+          {!loading && counts.percent === null ? (
+            <span className="text-caption text-fg-muted">No days marked yet</span>
+          ) : (
+            <ProgressBar
+              percent={counts.percent ?? 0}
+              tone={percentTone(counts.percent ?? 0)}
+              label="Attendance"
+            />
+          )}
         </div>
         <AttendanceCountsBar counts={counts} />
       </CardContent>

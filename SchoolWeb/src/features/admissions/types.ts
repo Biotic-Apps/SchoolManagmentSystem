@@ -81,6 +81,8 @@ export interface ApplicationTest {
 export interface Application extends ApplicationInput {
   id: string;
   applicationNo: string;
+  /** Random reference the family uses to check the status online. */
+  publicRef?: string | null;
   status: ApplicationStatus;
   className: string;
   waitlistPosition: number | null;

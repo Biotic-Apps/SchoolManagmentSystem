@@ -16,6 +16,8 @@ export class EntranceTestDto {
 export class ApplicationDto {
   id!: string;
   applicationNo!: string;
+  /** Random reference the family uses to check status (null only if never set). */
+  publicRef!: string | null;
   branchId!: string;
   sessionId!: string;
   classId!: string;

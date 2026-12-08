@@ -4,7 +4,8 @@ import { useSession } from "@/features/auth/session-context";
 import { useCan } from "@/features/auth/use-can";
 import { useHealthAlerts } from "@/features/health/alerts-api";
 import { errorMessage } from "@/lib/error-messages";
-import { notifyActionResult } from "@/lib/probation";
+import { todayIso } from "@/lib/dates";
+import { isHeldForReview, notifyActionResult } from "@/lib/probation";
 import { toast } from "@/lib/toast";
 import { attendanceKeys, useRegister, useSaveRegister, useSubmitRegister } from "./api";
 import { isAlreadySubmitted, isNonWorkingDay, isRecordLocked, registerFromConflict } from "./register-errors";
@@ -72,7 +73,12 @@ export function useRegisterTab(sectionId: string | null, date: string) {
     setNotice(null);
     submit.mutate(input(), {
       onSuccess: (result) => {
-        notifyActionResult(result, "Attendance submitted");
+        // A past day submitted late is held for approval (principal, or super admin for a principal), not a probation review.
+        if (isHeldForReview(result) && date < todayIso()) {
+          toast.info("Late register sent for approval — this day's attendance applies once it's approved");
+        } else {
+          notifyActionResult(result, "Attendance submitted");
+        }
         editor.reset();
         void queryClient.invalidateQueries({ queryKey });
       },

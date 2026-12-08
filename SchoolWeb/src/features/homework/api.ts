@@ -87,7 +87,7 @@ export function useArchiveHomework() {
     mutationFn: async (id: string) =>
       (await http.delete<Homework>(`/homework/${id}`)).data,
     invalidate: [homeworkKeys.all],
-    success: "Homework archived",
+    success: "Homework deleted",
   });
 }
 

@@ -14,6 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { Trim } from '../../../core/common/validation/trim';
 import {
   DifficultyLevel,
   ExamPaperStatus,
@@ -41,6 +42,7 @@ export class ExamPaperQueryDto extends PaginationQueryDto {
 }
 
 export class GenerateSectionInput {
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(100)
@@ -75,6 +77,7 @@ export class GenerateExamPaperDto {
   @IsUUID()
   classId!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(200)
@@ -99,6 +102,7 @@ export class GenerateExamPaperDto {
 
 export class UpdateExamPaperDto {
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(200)

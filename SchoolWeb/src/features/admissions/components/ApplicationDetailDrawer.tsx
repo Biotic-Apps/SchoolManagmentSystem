@@ -38,6 +38,11 @@ export function ApplicationDetailDrawer({ applicationId, classOptions, onClose }
         app && (
           <span className="flex flex-wrap items-center gap-2">
             {app.applicationNo}
+            {app.publicRef && (
+              <span title="Reference the family uses to check the status online">
+                · Ref <span className="font-mono">{app.publicRef}</span>
+              </span>
+            )}
             <StatusBadge status={app.status} />
           </span>
         )

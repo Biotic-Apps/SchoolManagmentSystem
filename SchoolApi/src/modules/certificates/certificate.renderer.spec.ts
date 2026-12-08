@@ -2,7 +2,7 @@ import type { AppConfigService } from '../../config/app-config.service';
 import type { PrismaService } from '../../core/prisma/prisma.service';
 import type { DocumentRendererRegistry } from '../generated-docs/document-renderer';
 import type { CertificateContentLoader } from './certificate-content.loader';
-import { CertificateRenderer } from './certificate.renderer';
+import { CertificateRenderer, leavingDateField } from './certificate.renderer';
 import { certificateDate, certificateVerifyUrl } from './certificate-text';
 
 const pageCount = (pdf: Buffer) =>
@@ -106,5 +106,21 @@ describe('certificate text helpers', () => {
     expect(
       certificateVerifyUrl('A B', null, 'https://api.example.org/', 'api/v1'),
     ).toBe('https://api.example.org/api/v1/certificates/verify/A%20B');
+  });
+});
+
+describe('leavingDateField', () => {
+  it('leaves the row out for a current student on a non-leaving certificate', () => {
+    expect(leavingDateField('ACHIEVEMENT', null)).toEqual([]);
+    expect(leavingDateField('CHARACTER', null)).toEqual([]);
+  });
+
+  it('always shows it on a school leaving certificate', () => {
+    expect(leavingDateField('SCHOOL_LEAVING', '08-Dec-2026')).toEqual([
+      ['Leaving date', '08-Dec-2026'],
+    ]);
+    expect(leavingDateField('SCHOOL_LEAVING', null)).toEqual([
+      ['Leaving date', '-'],
+    ]);
   });
 });

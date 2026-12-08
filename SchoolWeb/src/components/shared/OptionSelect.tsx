@@ -5,6 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export interface Option {
   id: string;
   name: string;
+  /** Shown but not selectable (SelectField). */
+  disabled?: boolean;
 }
 
 interface OptionSelectProps {

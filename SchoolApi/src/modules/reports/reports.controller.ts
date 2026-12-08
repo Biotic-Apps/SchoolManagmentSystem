@@ -5,6 +5,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../core/common/decorators/current-user.decorator';
@@ -18,6 +19,8 @@ import {
   CreateReportDto,
   ReportCatalogEntryDto,
   ReportJobDto,
+  ReportJobSummaryDto,
+  ReportJobsQueryDto,
   ReportStatusDto,
 } from './dto/report.dto';
 import { ReportsService } from './reports.service';
@@ -58,6 +61,17 @@ export class ReportsController {
     @Body() body: CreateReportDto,
   ): Promise<ReportJobDto> {
     return this.reports.request(user, scope, body);
+  }
+
+  /** The caller's own recent exports (declared before `:jobId`). */
+  @Get('jobs')
+  @RequirePermission(...REPORT_ACCESS)
+  @ApiData(ReportJobSummaryDto, { isArray: true })
+  jobs(
+    @CurrentUser() user: AuthUser,
+    @Query() query: ReportJobsQueryDto,
+  ): Promise<ReportJobSummaryDto[]> {
+    return this.reports.recent(user, query.limit ?? 20);
   }
 
   @Get(':jobId')

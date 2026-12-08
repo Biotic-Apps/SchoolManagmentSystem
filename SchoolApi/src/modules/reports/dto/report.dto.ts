@@ -1,10 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
   IsObject,
   IsOptional,
   IsString,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { JOB_STATUSES, type JobStatus } from '../../tasks/job-status.dto';
 import {
@@ -60,10 +64,30 @@ export class ReportJobDto {
   @ApiProperty() jobId!: string;
 }
 
+export class ReportJobsQueryDto {
+  @ApiPropertyOptional({ default: 20, minimum: 1, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}
+
 export class ReportStatusDto {
   @ApiProperty({ enum: JOB_STATUSES }) status!: JobStatus;
   @ApiProperty({ nullable: true }) fileUrl!: string | null;
   @ApiPropertyOptional({ description: 'Rows in the report (when DONE)' })
   count?: number;
   @ApiPropertyOptional() error?: string;
+}
+
+/** One of the caller's own exports (Recent exports survives a reload). */
+export class ReportJobSummaryDto extends ReportStatusDto {
+  @ApiProperty() jobId!: string;
+  @ApiProperty({ example: 'fees.aging' }) key!: string;
+  @ApiProperty({ example: 'Fee aging' }) name!: string;
+  @ApiProperty({ enum: REPORT_FORMATS, nullable: true })
+  format!: ReportFormatName | null;
+  @ApiProperty() startedAt!: string;
 }

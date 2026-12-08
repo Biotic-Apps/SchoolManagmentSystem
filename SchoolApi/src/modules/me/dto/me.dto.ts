@@ -15,6 +15,8 @@ export class MeChildDto {
   photoUrl!: string | null;
   className!: string;
   sectionName!: string;
+  /** Branch of the current enrolment (its working days shape the week). */
+  branchId!: string | null;
   branchName!: string;
   sessionName!: string;
 }

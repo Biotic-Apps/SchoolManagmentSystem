@@ -2,6 +2,7 @@ import {
   guardianPhoneMatches,
   maskName,
   phoneKey,
+  statusLookupWhere,
 } from './public-status-lookup';
 
 describe('public status lookup', () => {
@@ -30,5 +31,26 @@ describe('public status lookup', () => {
     expect(maskName('Ayesha  Khan')).toBe('A***** K***');
     expect(maskName('Al')).toBe('A**');
     expect(maskName('Ayesha Khan')).not.toContain('yesha');
+  });
+});
+
+describe('statusLookupWhere', () => {
+  it('looks up by the random reference when one is given', () => {
+    expect(statusLookupWhere({ reference: 'k7q4 m9xp 2h3d' })).toEqual({
+      publicRef: 'K7Q4-M9XP-2H3D',
+    });
+  });
+
+  it('matches nothing for a malformed reference (no fallback to the number)', () => {
+    expect(
+      statusLookupWhere({ reference: 'APP-2026-0001', applicationNo: 'x' }),
+    ).toBeNull();
+  });
+
+  it('still accepts the application number for older applications', () => {
+    expect(statusLookupWhere({ applicationNo: ' app-2026-0001 ' })).toEqual({
+      applicationNo: 'APP-2026-0001',
+    });
+    expect(statusLookupWhere({ applicationNo: '  ' })).toBeNull();
   });
 });

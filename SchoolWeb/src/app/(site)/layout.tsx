@@ -31,17 +31,15 @@ export const metadata: Metadata = {
   applicationName: SITE.name,
   creator: "Pixdevelop",
   publisher: "Pixdevelop",
+  // No title/description here: Next fills og:/twitter: title and description
+  // from each page's own metadata, so /contact is not shared as the home page.
   openGraph: {
     type: "website",
     locale: "en_PK",
     siteName: SITE.name,
-    title: `${SITE.name} | ${SITE.tagline}`,
-    description: SITE.description,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE.name} | ${SITE.tagline}`,
-    description: SITE.description,
   },
   robots: { index: true, follow: true },
 };

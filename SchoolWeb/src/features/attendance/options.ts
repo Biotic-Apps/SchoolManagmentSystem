@@ -63,7 +63,7 @@ export const EMPTY_COUNTS: AttendanceCounts = {
   leave: 0,
   halfDay: 0,
   unmarked: 0,
-  percent: 0,
+  percent: null,
 };
 
 const COUNT_KEY: Record<AttendanceStatus, keyof Omit<AttendanceCounts, "percent">> = {
@@ -83,7 +83,7 @@ export function countStatuses(statuses: (AttendanceStatus | null)[]): Attendance
   }
   const marked = statuses.length - counts.unmarked;
   const attended = counts.present + counts.late + counts.halfDay * 0.5;
-  counts.percent = marked ? Math.round((attended / marked) * 100) : 0;
+  counts.percent = marked ? Math.round((attended / marked) * 100) : null;
   return counts;
 }
 

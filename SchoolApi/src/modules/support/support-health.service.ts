@@ -4,11 +4,16 @@ import { ModuleRef } from '@nestjs/core';
 import type { Queue } from 'bullmq';
 import { APP_VERSION } from '../../config/app-version';
 import { AuditService } from '../../core/audit/audit.service';
+import { AntivirusScanner } from '../../core/files/antivirus/antivirus-scanner';
 import { StorageDriver } from '../../core/files/storage/storage-driver';
 import { jobsDriverFromEnv } from '../../core/jobs/jobs-driver';
 import { ACTIVE_QUEUES } from '../../core/jobs/queues';
 import { PrismaService } from '../../core/prisma/prisma.service';
-import type { QueueHealthDto, SystemHealthDto } from './dto/system-health.dto';
+import type {
+  AntivirusHealthDto,
+  QueueHealthDto,
+  SystemHealthDto,
+} from './dto/system-health.dto';
 
 const DAY_MS = 86_400_000;
 
@@ -18,26 +23,29 @@ export class SupportHealthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageDriver,
+    private readonly scanner: AntivirusScanner,
     private readonly moduleRef: ModuleRef,
     private readonly audit: AuditService,
   ) {}
 
   async health(): Promise<SystemHealthDto> {
-    const [db, queue, storageOk, lastBackup, verified] = await Promise.all([
-      this.db(),
-      this.queue(),
-      this.storage.check().catch(() => false),
-      this.prisma.backupRun.findFirst({
-        where: { status: 'DONE' },
-        orderBy: [{ finishedAt: 'desc' }, { startedAt: 'desc' }],
-        select: { id: true, finishedAt: true, status: true },
-      }),
-      this.prisma.backupRun.findFirst({
-        where: { verifyStatus: 'PASSED', verifiedAt: { not: null } },
-        orderBy: { verifiedAt: 'desc' },
-        select: { verifiedAt: true },
-      }),
-    ]);
+    const [db, queue, storageOk, antivirus, lastBackup, verified] =
+      await Promise.all([
+        this.db(),
+        this.queue(),
+        this.storage.check().catch(() => false),
+        this.antivirus(),
+        this.prisma.backupRun.findFirst({
+          where: { status: 'DONE' },
+          orderBy: [{ finishedAt: 'desc' }, { startedAt: 'desc' }],
+          select: { id: true, finishedAt: true, status: true },
+        }),
+        this.prisma.backupRun.findFirst({
+          where: { verifyStatus: 'PASSED', verifiedAt: { not: null } },
+          orderBy: { verifiedAt: 'desc' },
+          select: { verifiedAt: true },
+        }),
+      ]);
     await this.audit.recordNow({
       action: 'support.health_read',
       entityType: 'System',
@@ -47,6 +55,7 @@ export class SupportHealthService {
       db,
       queue,
       storage: { driver: this.storage.name, ok: storageOk },
+      antivirus,
       lastBackup: lastBackup && {
         id: lastBackup.id,
         finishedAt: lastBackup.finishedAt?.toISOString() ?? null,
@@ -55,6 +64,15 @@ export class SupportHealthService {
       lastRestoreVerified: verified?.verifiedAt?.toISOString() ?? null,
       version: APP_VERSION,
     };
+  }
+
+  /** Scans a few harmless bytes, so an unreachable ClamAV shows up here. */
+  private async antivirus(): Promise<AntivirusHealthDto> {
+    if (!this.scanner.enabled) return { enabled: false, ok: null };
+    const result = await this.scanner
+      .scan(Buffer.from('eschool health check'))
+      .catch(() => null);
+    return { enabled: true, ok: result?.status === 'CLEAN' };
   }
 
   private async db(): Promise<'ok' | 'error'> {

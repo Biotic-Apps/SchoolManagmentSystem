@@ -6,9 +6,13 @@ interface TableProps extends HTMLAttributes<HTMLTableElement> {
   wrapperClassName?: string;
 }
 
+/**
+ * The scroll box is `relative` so absolutely positioned content (e.g. `sr-only` header labels)
+ * is laid out inside it; otherwise it widens the page on phones.
+ */
 export function Table({ className, wrapperClassName, ...props }: TableProps) {
   return (
-    <div className={cn("w-full overflow-x-auto", wrapperClassName)}>
+    <div className={cn("relative w-full overflow-x-auto", wrapperClassName)}>
       <table className={cn("w-full caption-bottom border-collapse text-label", className)} {...props} />
     </div>
   );

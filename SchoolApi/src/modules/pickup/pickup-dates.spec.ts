@@ -187,3 +187,42 @@ describe('AddPickupPersonDto', () => {
     ).toEqual([]);
   });
 });
+
+describe('EarlyLeaveService.get', () => {
+  function getSetup(row: unknown) {
+    const findFirst = jest.fn().mockResolvedValue(row);
+    const mapper = { toDto: jest.fn().mockResolvedValue({ id: 'l1' }) };
+    const service = new EarlyLeaveService(
+      { earlyLeave: { findFirst } } as unknown as PrismaService,
+      {} as StudentPlacementService,
+      {} as SchoolPeopleService,
+      {} as ApprovalService,
+      {} as NotificationService,
+      {} as AuditService,
+      mapper as unknown as EarlyLeaveMapper,
+      {} as SchoolScheduleService,
+    );
+    return { service, findFirst };
+  }
+  const staffScope = {
+    guardian: null,
+    sectionFilter: () => ({ branchId: { in: ['b1'] } }),
+  } as unknown as Scope;
+
+  it('reads the request within the caller scope', async () => {
+    const { service, findFirst } = getSetup({ id: 'l1' });
+    await expect(service.get(staffScope, 'l1')).resolves.toEqual({ id: 'l1' });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { AND: [{ id: 'l1' }, { branchId: { in: ['b1'] } }] },
+      }),
+    );
+  });
+
+  it('answers 404 outside the scope', async () => {
+    const { service } = getSetup(null);
+    await expect(service.get(staffScope, 'l2')).rejects.toMatchObject({
+      code: ErrorCode.NOT_FOUND,
+    });
+  });
+});

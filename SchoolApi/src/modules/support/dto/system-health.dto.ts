@@ -11,6 +11,13 @@ export class StorageHealthDto {
   @ApiProperty() ok!: boolean;
 }
 
+export class AntivirusHealthDto {
+  /** False when CLAMAV_HOST is unset: uploads are stored unscanned. */
+  @ApiProperty() enabled!: boolean;
+  /** A probe scan succeeded; null when no scanner is configured. */
+  @ApiProperty({ nullable: true, type: Boolean }) ok!: boolean | null;
+}
+
 export class LastBackupDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' })
@@ -22,6 +29,7 @@ export class SystemHealthDto {
   @ApiProperty({ enum: ['ok', 'error'] }) db!: 'ok' | 'error';
   @ApiProperty({ type: QueueHealthDto }) queue!: QueueHealthDto;
   @ApiProperty({ type: StorageHealthDto }) storage!: StorageHealthDto;
+  @ApiProperty({ type: AntivirusHealthDto }) antivirus!: AntivirusHealthDto;
   @ApiProperty({ type: LastBackupDto, nullable: true })
   lastBackup!: LastBackupDto | null;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' })

@@ -14,6 +14,13 @@ import {
 
 export const JAZZCASH_GATEWAY = 'JAZZCASH';
 
+/** Server credentials JazzCash needs (never sent to clients). */
+const JAZZCASH_KEYS = [
+  'JAZZCASH_MERCHANT_ID',
+  'JAZZCASH_PASSWORD',
+  'JAZZCASH_INTEGRITY_SALT',
+];
+
 const SANDBOX_URL =
   'https://sandbox.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantform';
 const PRODUCTION_URL =
@@ -51,6 +58,10 @@ export class JazzCashGateway implements PaymentGateway {
 
   refund(): Promise<void> {
     return Promise.reject(invalid('JazzCash refunds are processed manually'));
+  }
+
+  isConfigured(): boolean {
+    return JAZZCASH_KEYS.every((key) => !!process.env[key]);
   }
 
   private buildInitiate(

@@ -7,10 +7,20 @@ import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { Button } from "@/components/ui/Button";
 import { EARLY_LEAVE_STATUS_OPTIONS } from "../options";
 import { useEarlyLeaveTab } from "../use-early-leave-tab";
+import { EarlyLeaveDetailDrawer } from "./EarlyLeaveDetailDrawer";
 import { EarlyLeaveDialog } from "./EarlyLeaveDialog";
 
-export function EarlyLeaveTab({ branchId, date }: { branchId: string; date: string }) {
+interface EarlyLeaveTabProps {
+  branchId: string;
+  date: string;
+  /** Request opened from a notification link; its drawer shows once the day's list has it. */
+  linkedId?: string | null;
+  onLinkedClose?: () => void;
+}
+
+export function EarlyLeaveTab({ branchId, date, linkedId, onLinkedClose }: EarlyLeaveTabProps) {
   const tab = useEarlyLeaveTab(branchId, date);
+  const linked = linkedId ? (tab.query.data?.find((row) => row.id === linkedId) ?? null) : null;
   const approveName = tab.approveTarget.item?.student.name;
   const rejectName = tab.rejectTarget.item?.student.name;
 
@@ -30,8 +40,21 @@ export function EarlyLeaveTab({ branchId, date }: { branchId: string; date: stri
         loading={tab.query.isLoading}
         error={tab.query.error}
         onRetry={() => tab.query.refetch()}
+        highlightRowId={linkedId}
         emptyTitle="No early-leave requests"
         emptyDescription="Requests from parents and staff for this day appear here."
+      />
+      <EarlyLeaveDetailDrawer
+        leave={linked}
+        onClose={() => onLinkedClose?.()}
+        onApprove={tab.canDecide ? (leave) => {
+                onLinkedClose?.();
+                tab.approveTarget.show(leave);
+              } : undefined}
+        onReject={tab.canDecide ? (leave) => {
+                onLinkedClose?.();
+                tab.rejectTarget.show(leave);
+              } : undefined}
       />
       {tab.creating && <EarlyLeaveDialog branchId={branchId} date={date} onClose={() => tab.setCreating(false)} />}
       <ReasonDialog

@@ -5,8 +5,10 @@ import {
   IsArray,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import type { ApplicationStatus } from '../../../generated/prisma/client';
@@ -16,13 +18,13 @@ import { PrimaryGuardianInputDto } from '../../students/dto/guardian-input.dto';
 // ── Input DTOs ──────────────────────────────────────────────
 
 export class PublicApplicationInputDto {
-  @IsString()
+  @IsUUID()
   branchId!: string;
 
-  @IsString()
+  @IsUUID()
   sessionId!: string;
 
-  @IsString()
+  @IsUUID()
   classId!: string;
 
   @ValidateNested()
@@ -42,17 +44,28 @@ export class PublicApplicationInputDto {
   notes?: string;
 }
 
-/** Status lookup: the number alone is guessable, so a guardian phone is required too. */
+/**
+ * Status lookup: the application reference (random) or, for applications
+ * made before references existed, the application number (guessable); a
+ * guardian phone is required either way.
+ */
 export class PublicApplicationStatusQueryDto {
+  @IsOptional()
   @IsString()
   @MaxLength(40)
-  @Matches(/S/, { message: 'applicationNo is required' })
-  applicationNo!: string;
+  @Matches(/\S/, { message: 'reference is required' })
+  reference?: string;
+
+  @ValidateIf((o: PublicApplicationStatusQueryDto) => o.reference === undefined)
+  @IsString()
+  @MaxLength(40)
+  @Matches(/\S/, { message: 'applicationNo is required' })
+  applicationNo?: string;
 
   /** A guardian phone given on the application. */
   @IsString()
   @MaxLength(30)
-  @Matches(/d{7,}/, { message: 'guardianPhone must be a phone number' })
+  @Matches(/(?:\d\D*){7,}/, { message: 'guardianPhone must be a phone number' })
   guardianPhone!: string;
 }
 
@@ -94,6 +107,8 @@ export class PublicFormConfigDto {
 
 export class PublicApplicationResultDto {
   applicationNo!: string;
+  /** Give this (not the number) with a guardian phone to check the status. */
+  publicRef!: string;
   childName!: string;
   className!: string;
   status!: ApplicationStatus;
@@ -102,6 +117,7 @@ export class PublicApplicationResultDto {
 
 export class PublicApplicationStatusDto {
   applicationNo!: string;
+  publicRef!: string | null;
   /** Masked (initials only): the lookup is public. */
   childName!: string;
   className!: string;

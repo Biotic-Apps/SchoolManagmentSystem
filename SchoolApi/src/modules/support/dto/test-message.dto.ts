@@ -20,4 +20,9 @@ export class TestMessageResultDto {
   @ApiProperty() ok!: boolean;
   /** Provider error (sanitised, ≤ 300 characters) when `ok` is false. */
   @ApiPropertyOptional() error?: string;
+  /**
+   * True when the channel's driver is `log`: the message was only written to
+   * the server log, nothing was delivered.
+   */
+  @ApiPropertyOptional() logOnly?: boolean;
 }

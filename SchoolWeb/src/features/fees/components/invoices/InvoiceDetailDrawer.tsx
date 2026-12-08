@@ -2,10 +2,12 @@
 
 import { DetailDrawer } from "@/components/shared/DetailDrawer";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatPeriod } from "@/lib/period";
+import { hasPendingCancellation } from "../../types";
 import { useInvoiceDetail } from "../../use-invoice-detail";
 import { InvoiceChallan } from "./InvoiceChallan";
 import { InvoiceDetailActions } from "./InvoiceDetailActions";
@@ -47,6 +49,12 @@ export function InvoiceDetailDrawer({ invoiceId, onClose }: InvoiceDetailDrawerP
       {!!query.error && <ErrorState error={query.error} onRetry={() => query.refetch()} />}
       {invoice && (
         <>
+          {hasPendingCancellation(invoice) && (
+            <InlineNotice tone="warning">
+              Cancellation requested — waiting for approval.
+              {invoice.cancelReason && <span className="block text-fg-muted">Reason: {invoice.cancelReason}</span>}
+            </InlineNotice>
+          )}
           <InvoiceSummary invoice={invoice} />
           <section className="flex flex-col gap-3">
             <SectionHeading title="Lines" />

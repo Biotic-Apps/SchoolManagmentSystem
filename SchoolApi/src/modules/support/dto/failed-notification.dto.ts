@@ -3,7 +3,7 @@ import { IsIn, IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../../core/common/pagination/pagination-query.dto';
 import { IsOptionalDateOnly } from '../../../core/common/validation/is-date-only';
 
-export const SUPPORT_CHANNELS = ['EMAIL', 'SMS', 'PUSH'] as const;
+export const SUPPORT_CHANNELS = ['EMAIL', 'SMS', 'PUSH', 'WHATSAPP'] as const;
 export type SupportChannel = (typeof SUPPORT_CHANNELS)[number];
 
 /** List filters; resend-all takes the same body (paging ignored). */

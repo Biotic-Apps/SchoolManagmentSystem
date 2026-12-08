@@ -50,6 +50,16 @@ export class EarlyLeaveController {
     return this.leaves.list(scope, query);
   }
 
+  @Get(':id')
+  @RequirePermission('pickup.view')
+  @ApiData(EarlyLeaveDto)
+  get(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<EarlyLeaveDto> {
+    return this.leaves.get(scope, id);
+  }
+
   @Post(':id/approve')
   @HttpCode(200)
   @RequirePermission('pickup.view', 'pickup.approve')

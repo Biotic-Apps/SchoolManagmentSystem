@@ -29,6 +29,7 @@ export function useEarlyLeaveTab(branchId: string, date: string) {
   return {
     query,
     columns,
+    canDecide,
     status,
     setStatus,
     creating,

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus } from "lucide-react";
 import { useCan } from "@/features/auth/use-can";
+import { useIsExamManager } from "../../use-exam-manager";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -16,6 +17,9 @@ export function TemplateBuilderRoute() {
   const [editId, setEditId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const can = useCan();
+  // Templates are managed like the exams themselves: create/edit/delete need branch management.
+  const isManager = useIsExamManager();
+  const canManage = isManager && can("exams.edit");
 
   const { data: templates, isLoading } = useReportCardTemplates();
   const { data: editTemplate, isError: editFailed } = useReportCardTemplate(editId);
@@ -45,7 +49,7 @@ export function TemplateBuilderRoute() {
         title="Report Card Templates"
         description="Configure the layout and sections of printed report cards."
         actions={
-          can("exams.add") ? (
+          isManager && can("exams.add") ? (
             <Button onClick={openCreate}>
               <Plus className="mr-1.5 size-4" />
               Create template
@@ -62,8 +66,8 @@ export function TemplateBuilderRoute() {
         <TemplateList
           templates={templates ?? []}
           onEdit={openEdit}
-          canEdit={can("exams.edit")}
-          canDelete={can("exams.delete")}
+          canEdit={canManage}
+          canDelete={canManage}
         />
       )}
 

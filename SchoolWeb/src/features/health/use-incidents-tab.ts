@@ -3,7 +3,8 @@ import { useBranchPicker } from "@/features/branches/use-branch-picker";
 import { addDays, todayIso } from "@/lib/dates";
 import { paginationFrom } from "@/lib/pagination";
 import { useDialogState } from "@/lib/use-dialog-state";
-import { useIncidents } from "./api";
+import { useOpenId, useShowLinked } from "@/lib/use-open-link";
+import { useIncident, useIncidents } from "./api";
 import { incidentColumns } from "./incident-columns";
 import type { IncidentDetail } from "./types";
 
@@ -17,6 +18,9 @@ export function useIncidentsTab() {
   const [page, setPage] = useState(1);
   const [reporting, setReporting] = useState(false);
   const detail = useDialogState<IncidentDetail>();
+  // `?open=<incidentId>` (notification link) opens that incident's drawer.
+  const linked = useIncident(useOpenId());
+  useShowLinked(linked.data, detail.show);
 
   const query = useIncidents({ branchId: picker.branchId, from, to, page }, !!picker.branchId);
   const columns = useMemo(() => incidentColumns(), []);

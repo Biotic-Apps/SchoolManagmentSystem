@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { useReportCatalog } from "./api";
+import { useRecentReportJobs, useReportCatalog } from "./api";
 import { groupByArea } from "./catalog";
-import { useRecentExports } from "./recent-exports";
 import type { Report } from "./types";
 
 export function useReportsPage() {
@@ -13,6 +12,6 @@ export function useReportsPage() {
     selected,
     select: setSelected,
     closeForm: () => setSelected(null),
-    recent: useRecentExports(),
+    recent: useRecentReportJobs().data ?? [],
   };
 }

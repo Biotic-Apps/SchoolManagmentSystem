@@ -70,6 +70,16 @@ export class IncidentsController {
     return this.incidents.list(scope, query);
   }
 
+  @Get('incidents/:id')
+  @RequirePermission('health.view')
+  @ApiData(IncidentDto)
+  get(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<IncidentDto> {
+    return this.incidents.get(scope, id);
+  }
+
   @Post('incidents/:id/close')
   @HttpCode(200)
   @RequirePermission('health.edit')

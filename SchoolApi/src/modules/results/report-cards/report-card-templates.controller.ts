@@ -80,7 +80,8 @@ export class ReportCardTemplatesController {
 
   @Delete(':id')
   @HttpCode(204)
-  @RequirePermission('exams.delete')
+  // Same permission as create/edit: whoever manages the template's branch can remove it.
+  @RequirePermission('exams.edit')
   remove(
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,

@@ -19,7 +19,7 @@ export function LoginForm({ login }: { login: ReturnType<typeof useLoginForm> })
       <FormAlert message={serverError} />
       <FormField
         id="identifier"
-        label="Username"
+        label="Email, phone or admission no."
         error={errors.identifier}
       >
         <Input
@@ -27,7 +27,7 @@ export function LoginForm({ login }: { login: ReturnType<typeof useLoginForm> })
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Email or phone"
+          placeholder="e.g. name@example.com or 0300 1234567"
           autoFocus
           aria-invalid={!!errors.identifier}
           aria-describedby={errors.identifier ? errorId("identifier") : undefined}

@@ -49,6 +49,8 @@ const LABELS: Record<string, string> = {
   from: "From",
   to: "To",
   reason: "Reason",
+  leaveType: "Leave type",
+  days: "Working days",
   method: "Method",
   lineCount: "Lines",
 };

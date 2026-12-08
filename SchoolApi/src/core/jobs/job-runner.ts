@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AppError } from '../common/errors/app-error';
 import { toJson } from '../common/prisma-json';
 import { PrismaService } from '../prisma/prisma.service';
 import { JobProcessorRegistry } from './job-processor.registry';
@@ -17,6 +18,17 @@ export interface JobRunInput {
  * never stored, so they cannot be retried from Settings > Support.
  */
 const UNSTORED_JOB_DATA = new Set(['notifications/notifications.direct']);
+
+/**
+ * Text stored on a failed run (shown in Settings > Support). Domain errors keep
+ * their message; anything else (SQL, driver errors) is only logged, with its
+ * class name kept as a hint for the support log search.
+ */
+export function jobRunErrorText(error: unknown): string {
+  if (error instanceof AppError) return error.message;
+  const kind = error instanceof Error ? error.name : 'Error';
+  return `Unexpected error (${kind}). The details are in the server log.`;
+}
 
 /** Runs a processor and records the run in `job_runs` for visibility. */
 @Injectable()
@@ -46,8 +58,15 @@ export class JobRunner {
       await this.finish(run.id, 'COMPLETED');
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`Job ${input.queue}/${input.name} failed: ${message}`);
-      await this.finish(run.id, 'FAILED', message.slice(0, 2000));
+      this.logger.error(
+        `Job ${input.queue}/${input.name} (run ${run.id}) failed: ${message}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      await this.finish(
+        run.id,
+        'FAILED',
+        jobRunErrorText(error).slice(0, 2000),
+      );
       throw error;
     }
   }

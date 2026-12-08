@@ -51,7 +51,7 @@ export function PickupRoute() {
             <TabsTrigger value="persons">Authorized persons</TabsTrigger>
           </TabsList>
           <TabsContent value="early-leave">
-            <EarlyLeaveTab branchId={branchId} date={date} />
+            <EarlyLeaveTab branchId={branchId} date={date} linkedId={route.linkedId} onLinkedClose={route.clearLinked} />
           </TabsContent>
           <TabsContent value="departures">
             <DeparturesTab branchId={branchId} date={date} />

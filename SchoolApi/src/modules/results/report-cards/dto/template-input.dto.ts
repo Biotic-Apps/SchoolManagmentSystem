@@ -7,8 +7,10 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
+import { Trim } from '../../../../core/common/validation/trim';
 import { PaginationQueryDto } from '../../../../core/common/pagination/pagination-query.dto';
 
 export class TemplateLayoutDto {
@@ -56,7 +58,9 @@ export class TemplateHeaderDto {
 
 export class CreateReportCardTemplateDto {
   @ApiProperty()
+  @Trim()
   @IsString()
+  @MinLength(1)
   @MaxLength(100)
   name!: string;
 
@@ -132,7 +136,9 @@ export class CreateReportCardTemplateDto {
 export class UpdateReportCardTemplateDto {
   @ApiPropertyOptional()
   @IsOptional()
+  @Trim()
   @IsString()
+  @MinLength(1)
   @MaxLength(100)
   name?: string;
 

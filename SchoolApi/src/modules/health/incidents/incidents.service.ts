@@ -167,6 +167,16 @@ export class IncidentsService {
     return toPageResult(await this.mapper.toDtos(rows), total, query);
   }
 
+  /** One incident in the caller's scope (notification deep links); 404 otherwise. */
+  async get(scope: Scope, id: string): Promise<IncidentDto> {
+    const row = await this.prisma.healthIncident.findFirst({
+      where: { AND: [{ id }, await studentScopeWhere(scope, this.people)] },
+      include: INCIDENT_INCLUDE,
+    });
+    if (!row) throw notFound('Incident');
+    return this.mapper.toDto(row);
+  }
+
   async close(
     user: AuthUser,
     scope: Scope,

@@ -31,6 +31,7 @@ export interface ChildSummary {
   photoUrl?: string | null;
   className?: string | null;
   sectionName?: string | null;
+  branchId?: string | null;
   branchName?: string | null;
   sessionName?: string | null;
 }

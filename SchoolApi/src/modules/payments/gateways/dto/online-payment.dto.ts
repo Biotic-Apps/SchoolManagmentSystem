@@ -9,6 +9,12 @@ export const ONLINE_GATEWAY_CHOICES = [
 ] as const;
 export type OnlineGatewayChoice = (typeof ONLINE_GATEWAY_CHOICES)[number];
 
+/** GET /payments/online/gateways: may this server take payments through the gateway? */
+export class GatewayAvailabilityDto {
+  @ApiProperty({ enum: ONLINE_GATEWAY_CHOICES }) key!: string;
+  @ApiProperty() configured!: boolean;
+}
+
 export class InitiateOnlineDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()

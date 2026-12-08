@@ -11,12 +11,16 @@ describe('notificationRoute', () => {
       '/messages?open=t-1',
     ],
     ['MESSAGE', { threadId: 't-1' }, 'PARENT', '/messages?open=t-1'],
-    ['MEETING', { meetingId: 'x' }, 'TEACHER', '/meetings'],
+    ['MEETING', { meetingId: 'x' }, 'TEACHER', '/meetings?open=x'],
+    ['MEETING', { meetingId: 'x' }, 'PARENT', '/meetings?open=x'],
+    ['MEETING', {}, 'TEACHER', '/meetings'],
     ['COMPLAINT', { complaintId: 'x' }, 'PRINCIPAL', '/complaints?open=x'],
     ['COMPLAINT', { complaintId: 'x' }, 'PARENT', '/complaints?open=x'],
     ['COMPLAINT', {}, 'PARENT', '/complaints'],
     ['APPROVAL', { approvalId: 'x' }, 'PARENT', '/messages'],
-    ['APPROVAL', { approvalId: 'x' }, 'PRINCIPAL', '/approvals'],
+    ['APPROVAL', { approvalId: 'x' }, 'PRINCIPAL', '/approvals?open=x'],
+    ['APPROVAL', { examId: 'e' }, 'PRINCIPAL', '/approvals'],
+    ['LEAVE', {}, 'PRINCIPAL', '/approvals'],
     ['EXAM', { examId: 'e1' }, 'TEACHER', '/exams/e1'],
     ['EXAM', { examId: 'e1' }, 'PARENT', '/progress'],
     ['RESULT', {}, 'PARENT', '/progress'],
@@ -26,10 +30,11 @@ describe('notificationRoute', () => {
     ['NOTICE', { noticeId: 'n' }, 'COORDINATOR', '/notices'],
     ['NOTICE', { backupId: 'b', kind: 'FAILED' }, 'SUPER_ADMIN', '/settings'],
     ['HEALTH', { incidentId: 'i' }, 'PARENT', '/students'],
-    ['HEALTH', { incidentId: 'i' }, 'PRINCIPAL', '/health'],
+    ['HEALTH', { incidentId: 'i' }, 'PRINCIPAL', '/health?open=i'],
     ['PICKUP', { earlyLeaveId: 'l' }, 'PARENT', '/messages'],
     ['PICKUP', { departureId: 'd' }, 'PARENT', '/students'],
-    ['PICKUP', { earlyLeaveId: 'l' }, 'TEACHER', '/pickup'],
+    ['PICKUP', { earlyLeaveId: 'l' }, 'TEACHER', '/pickup?open=l'],
+    ['PICKUP', { pickupPersonId: 'p' }, 'PRINCIPAL', '/pickup'],
     ['PAYROLL', { runId: 'r' }, 'ACCOUNTANT', '/payroll'],
     ['PAYROLL', { month: '2026-11' }, 'TEACHER', '/my-salary'],
     ['FEE', { invoiceId: 'i' }, 'PARENT', '/fees'],
@@ -59,7 +64,7 @@ describe('withRoute', () => {
   it('adds a route, keeping the other data', () => {
     expect(withRoute('MEETING', { meetingId: 'm' }, 'PARENT')).toEqual({
       meetingId: 'm',
-      route: '/meetings',
+      route: '/meetings?open=m',
     });
   });
 

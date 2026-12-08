@@ -35,6 +35,15 @@ export function useMeetings(params: Query, enabled = true) {
   });
 }
 
+/** One meeting (notification deep links); idle without an id. */
+export function useMeeting(id: string | null) {
+  return useQuery({
+    queryKey: [...meetingKeys.all, "one", id] as const,
+    queryFn: async () => (await http.get<Meeting>(`/meetings/${id}`)).data,
+    enabled: !!id,
+  });
+}
+
 /** The API nests the owner as `staff: { userId, name }`; screens use the flat fields. */
 type ApiSlot = MeetingSlot & { staff?: { userId: string; name: string } | null };
 

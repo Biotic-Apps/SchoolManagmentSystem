@@ -30,6 +30,6 @@ export function applyHttpSecurity(
   app.enableCors({
     origin: corsOrigins,
     credentials: true,
-    exposedHeaders: ['Content-Disposition'],
+    exposedHeaders: ['Content-Disposition', 'Retry-After'],
   });
 }

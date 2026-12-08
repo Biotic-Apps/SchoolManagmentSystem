@@ -17,6 +17,7 @@ import type { AttachDocumentDto } from '../documents/dto/document-input.dto';
 import type { DocumentDto } from '../documents/dto/document.dto';
 import { assertOnePrimary } from '../students/registration/guardian-writer';
 import { fullName } from '../students/student.mapper';
+import { newPublicRef } from './application-ref';
 import { ApplicationAccessService } from './application-access.service';
 import { toApplicationDto } from './application.mapper';
 import {
@@ -96,6 +97,7 @@ export class ApplicationsService {
           sessionId: dto.sessionId,
           classId: dto.classId,
           applicationNo: formatNumber('APP', year, seq),
+          publicRef: newPublicRef(),
           childName: fullName(dto.child),
           child: toJson(dto.child),
           guardians: toJson(dto.guardians),
