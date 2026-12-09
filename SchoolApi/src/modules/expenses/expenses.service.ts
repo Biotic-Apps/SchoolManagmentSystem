@@ -11,6 +11,7 @@ import {
 } from '../../core/common/pagination/paginate';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { PrismaService } from '../../core/prisma/prisma.service';
+import { FinanceSettingsService } from '../finance-core/settings/finance-settings.service';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { BranchAccess } from './branch-access';
 import type {
@@ -33,6 +34,7 @@ export class ExpensesService {
     private readonly reader: ExpenseReader,
     private readonly refs: ExpenseRefs,
     private readonly audit: AuditService,
+    private readonly finance: FinanceSettingsService,
   ) {}
 
   async list(
@@ -85,6 +87,8 @@ export class ExpensesService {
     const dueDate = dto.dueDate ? parseDate(dto.dueDate) : null;
     const until = dto.recurring?.untilMonth ?? null;
     assertExpenseDates(billDate, dueDate, until, parseDate(schoolDate()));
+    // A bill dated inside closed books would change a closed month (QA 2026-12-09).
+    await this.finance.assertOpen(branch.id, billDate, 'an expense bill');
     await this.refs.check(branch.schoolId, user.id, dto);
     const row = await this.prisma.expense.create({
       data: {
@@ -152,6 +156,12 @@ export class ExpensesService {
       until,
       dto.billDate ? parseDate(schoolDate()) : undefined,
     );
+    if (dto.billDate)
+      await this.finance.assertOpen(
+        before.branchId,
+        billDate,
+        'an expense bill',
+      );
     await this.refs.check(before.schoolId, user.id, dto);
     const updated = await this.prisma.expense.updateMany({
       where: { id, status: { in: EDITABLE_STATUSES } },

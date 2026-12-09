@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { AppConfigService } from '../../config/app-config.service';
+import { phoneVariants, toE164 } from '../common/phone';
 import { PrismaService } from '../prisma/prisma.service';
 import type { Identifier } from './identifier';
 
@@ -11,7 +13,10 @@ export interface UserAuthState {
 
 @Injectable()
 export class UserAccountRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: AppConfigService,
+  ) {}
 
   /** One user; an admission number shared by several parents matches none. */
   async findByIdentifier(identifier: Identifier) {
@@ -21,12 +26,22 @@ export class UserAccountRepository {
       );
       return parents.length === 1 ? parents[0] : null;
     }
-    if (!identifier.email && !identifier.phone) return null;
-    return this.prisma.user.findFirst({
-      where: identifier.email
-        ? { email: identifier.email }
-        : { phone: identifier.phone },
+    if (identifier.email)
+      return this.prisma.user.findFirst({ where: { email: identifier.email } });
+    if (!identifier.phone) return null;
+    // Phones are stored as typed (0300…, +92300…): match every form of the
+    // number, and only when exactly one account has it.
+    const matches = await this.prisma.user.findMany({
+      where: { phone: { in: this.phoneForms(identifier.phone) } },
+      take: 2,
     });
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  private phoneForms(phone: string): string[] {
+    const country = this.config.get('DEFAULT_PHONE_COUNTRY');
+    const e164 = toE164(phone, country);
+    return [...new Set([phone, ...(e164 ? phoneVariants(e164, country) : [])])];
   }
 
   /** Logins of the guardians verified for a child with this admission number. */

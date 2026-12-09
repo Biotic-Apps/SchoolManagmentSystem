@@ -80,10 +80,12 @@ export function userColumns(handlers: UserRowHandlers): DataTableColumn<UserSumm
               },
               {
                 id: "unlock",
-                label: "Unlock account",
+                // A lock from one address (audit S14) is not on the user row, so this
+                // stays available: it also lifts per-address locks (QA 2026-12-09).
+                label: mayBeLocked(row) ? "Unlock account" : "Clear sign-in locks",
                 icon: LockOpen,
                 onSelect: () => handlers.onUnlock?.(row),
-                hidden: !handlers.onUnlock || isSelf || !mayBeLocked(row),
+                hidden: !handlers.onUnlock || isSelf,
               },
               {
                 id: "status",

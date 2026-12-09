@@ -28,6 +28,9 @@ function fromObject(value: Record<string, unknown>): Issue[] {
   return Object.entries(value).flatMap(([key, entry]) =>
     (Array.isArray(entry) ? entry : [entry])
       .filter((message): message is string => typeof message === "string")
+      // Machine codes (e.g. `{ reason: "LEAVE_TOO_OLD" }`) are not messages: the
+      // error's own message is shown instead.
+      .filter((message) => !/^[A-Z][A-Z0-9_]+$/.test(message))
       .map((message) => ({ field: key, message: sentence(message) })),
   );
 }

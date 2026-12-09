@@ -273,8 +273,10 @@ export class QrScanService {
     limit = 20,
   ): Promise<QrScanLogDto[]> {
     // Security (audit H4): parents never see scan logs; staff see their own scans,
-    // school-level managers see the whole school's.
+    // school-level managers see the whole school's, branch managers the scans
+    // made by staff assigned to their branches.
     if (scope.guardian) return [];
+    const branchIds = [...scope.branchIds];
     const logs = await this.prisma.qrScanLog.findMany({
       where: scope.global
         ? {}
@@ -282,6 +284,17 @@ export class QrScanService {
             OR: [
               { scannedById: user.id },
               { schoolId: { in: [...scope.schoolIds] } },
+              ...(branchIds.length
+                ? [
+                    {
+                      scannedBy: {
+                        roleAssignments: {
+                          some: { branchId: { in: branchIds } },
+                        },
+                      },
+                    },
+                  ]
+                : []),
             ],
           },
       orderBy: { scannedAt: 'desc' },

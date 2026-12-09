@@ -12,6 +12,7 @@ import { TextField } from "@/components/shared/form/TextField";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useSession } from "@/features/auth/session-context";
 import { useCan } from "@/features/auth/use-can";
 import { addDays, todayIso } from "@/lib/dates";
 import { formatDate } from "@/lib/format";
@@ -98,6 +99,9 @@ function FinanceSettingsDialog({
   onClose: () => void;
 }) {
   const update = useUpdateFinanceSettings();
+  // Reopening the books and changing the advance limit are principal decisions (API rule).
+  const role = useSession().session?.activeRole;
+  const principal = role === "PRINCIPAL" || role === "SUPER_ADMIN";
   const { form, submit, submitting, formError } = useServerForm<Values>({
     schema,
     defaultValues: defaults(settings),
@@ -126,14 +130,26 @@ function FinanceSettingsDialog({
         name="booksClosedUntil"
         label="Books closed up to"
         type="date"
+        min={principal ? undefined : (settings.booksClosedUntil ?? undefined)}
         max={addDays(todayIso(), -1)}
-        hint="Usually the last day of the month you have reported."
+        hint={
+          principal
+            ? "Usually the last day of the month you have reported."
+            : "You can close further; only the principal can reopen an earlier period."
+        }
       />
-      {settings.booksClosedUntil && <CheckboxField name="reopen" label="Reopen all periods (clear the closed date)" />}
+      {principal && settings.booksClosedUntil && (
+        <CheckboxField name="reopen" label="Reopen all periods (clear the closed date)" />
+      )}
       <MoneyField
         name="maxAdvance"
         label="Advance credit without confirmation"
-        hint="A counter payment above the open balance by more than this needs the cashier to confirm it."
+        disabled={!principal}
+        hint={
+          principal
+            ? "A counter payment above the open balance by more than this needs the cashier to confirm it."
+            : "Set by the principal."
+        }
       />
     </FormDialog>
   );

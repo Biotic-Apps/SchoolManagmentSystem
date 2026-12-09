@@ -337,7 +337,7 @@ export function QrScannerPage() {
                         </p>
                       </div>
                       <span className="shrink-0 text-xs text-muted-foreground">
-                        {new Date(log.scannedAt).toLocaleTimeString()}
+                        {new Date(log.scannedAt).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </div>
                   );
