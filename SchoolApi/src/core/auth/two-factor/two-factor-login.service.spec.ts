@@ -116,6 +116,25 @@ describe('TwoFactorLoginService.verify', () => {
     );
   });
 
+  it('pauses 2FA account-wide after 10 wrong codes from different addresses', async () => {
+    const { service, codes } = setup();
+    codes.consume.mockResolvedValue(null);
+    for (let i = 0; i < 9; i++) {
+      expect(
+        await codeOf(service.verify('c1', '000000', { ip: `10.0.0.${i}` })),
+      ).toBe(ErrorCode.INVALID_CREDENTIALS);
+    }
+    expect(
+      await codeOf(service.verify('c1', '000000', { ip: '10.0.1.1' })),
+    ).toBe(ErrorCode.ACCOUNT_LOCKED);
+    // A fresh address is refused too, before the code is checked.
+    codes.consume.mockClear();
+    expect(
+      await codeOf(service.verify('c1', '123456', { ip: '10.0.2.2' })),
+    ).toBe(ErrorCode.ACCOUNT_LOCKED);
+    expect(codes.consume).not.toHaveBeenCalled();
+  });
+
   it('refuses a challenge without attempts left before checking the code', async () => {
     const { service, codes, repository } = setup();
     repository.takeAttempt.mockResolvedValue(false);

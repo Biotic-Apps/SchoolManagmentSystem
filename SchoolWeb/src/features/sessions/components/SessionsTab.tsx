@@ -6,7 +6,7 @@ import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/Button";
 import { useSessionsTab } from "../use-sessions-tab";
 import { SessionFormDialog } from "./SessionFormDialog";
-import { SessionReopenDialog } from "./SessionReopenDialog";
+import { SessionForceCloseDialog, SessionReopenDialog } from "./SessionReopenDialog";
 import { SessionTransitionDialog } from "./SessionTransitionDialog";
 import { TermsDrawer } from "./TermsDrawer";
 
@@ -42,6 +42,7 @@ export function SessionsTab({ branchId }: { branchId: string | null }) {
       {tab.terms.item && <TermsDrawer session={tab.terms.item} onClose={tab.terms.close} />}
       <SessionTransitionDialog target={tab.transition} onClose={tab.closeTransition} />
       <SessionReopenDialog session={tab.reopen.item} onClose={tab.reopen.close} />
+      <SessionForceCloseDialog session={tab.forceClose.item} onClose={tab.forceClose.close} />
     </div>
   );
 }

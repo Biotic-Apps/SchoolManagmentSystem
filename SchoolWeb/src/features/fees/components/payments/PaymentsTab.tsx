@@ -36,7 +36,7 @@ export function PaymentsTab({ branchId }: { branchId: string | null }) {
         emptyDescription="Payments recorded at the counter and verified proofs appear here."
         pagination={tab.pagination}
       />
-      <RecordPaymentDialog open={dialogs.record.open} onOpenChange={dialogs.record.onOpenChange} />
+      <RecordPaymentDialog open={dialogs.record.open} onOpenChange={dialogs.record.onOpenChange} branchId={branchId} />
       <ReceiptDialog payment={dialogs.receipt.item} open={dialogs.receipt.open} onOpenChange={dialogs.receipt.onOpenChange} />
       <RefundDialog payment={dialogs.refund.item} open={dialogs.refund.open} onOpenChange={dialogs.refund.onOpenChange} />
       <ReversePaymentDialog payment={dialogs.reverse.item} open={dialogs.reverse.open} onOpenChange={dialogs.reverse.onOpenChange} />

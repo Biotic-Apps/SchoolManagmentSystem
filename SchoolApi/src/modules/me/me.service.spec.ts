@@ -73,6 +73,26 @@ describe('MeService.update (audit S15)', () => {
     expect(sessions.revokeAllForUser).not.toHaveBeenCalled();
   });
 
+  it('treats a stored mixed-case email and formatted phone as unchanged', async () => {
+    const { service, repository, hasher, sessions } = setup({
+      ...PROFILE,
+      email: 'Ayesha@School.pk',
+      phone: '+92 300 1234567',
+    });
+    await service.update(USER, {
+      name: 'Ayesha K',
+      email: 'Ayesha@School.pk',
+      phone: '+92 300 1234567',
+    });
+    expect(hasher.verify).not.toHaveBeenCalled();
+    expect(repository.updateUser).toHaveBeenCalledWith('u1', {
+      name: 'Ayesha K',
+      email: undefined,
+      phone: undefined,
+    });
+    expect(sessions.revokeAllForUser).not.toHaveBeenCalled();
+  });
+
   it('requires the current password to change the login email', async () => {
     const { service, repository } = setup();
     expect(await codeOf(service.update(USER, { email: 'new@x.pk' }))).toBe(

@@ -130,7 +130,12 @@ export class SessionsRepository {
         orderBy: { name: 'asc' },
       }),
       this.prisma.promotionDecision.count({
-        where: { fromSessionId: sessionId, status: { not: 'APPLIED' } },
+        where: {
+          fromSessionId: sessionId,
+          status: { not: 'APPLIED' },
+          // A decision for a student who has since left can never be applied.
+          student: { enrollments: { some: { sessionId, status: 'ACTIVE' } } },
+        },
       }),
       this.prisma.enrollment.count({ where: { sessionId, status: 'ACTIVE' } }),
     ]);

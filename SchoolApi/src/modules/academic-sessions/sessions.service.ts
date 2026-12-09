@@ -15,7 +15,10 @@ import { isSuperAdmin } from '../../core/rbac/actor';
 import type { Scope } from '../../core/rbac/scope/scope';
 import type { AcademicSessionDto } from './dto/academic-session.dto';
 import type { CreateSessionDto } from './dto/create-session.dto';
-import type { ReopenSessionDto } from './dto/reopen-session.dto';
+import type {
+  CloseSessionDto,
+  ReopenSessionDto,
+} from './dto/reopen-session.dto';
 import type { SessionQueryDto } from './dto/session-query.dto';
 import type { UpdateSessionDto } from './dto/update-session.dto';
 import { assertSessionOpen } from './session-lock';
@@ -168,13 +171,25 @@ export class SessionsService {
     user: AuthUser,
     scope: Scope,
     id: string,
+    dto: CloseSessionDto = {},
   ): Promise<AcademicSessionDto> {
     const before = await this.managed(scope, id);
     assertSessionOpen(before);
     if (before.status !== 'ACTIVE')
       throw invalid('Only an ACTIVE session can be closed');
+    const force = dto.force === true;
+    if (force) {
+      if (!isSuperAdmin(user))
+        throw forbidden('Only a super admin can force-close a session');
+      if ((dto.reason ?? '').trim().length < 3)
+        throw invalid('Give a reason for force-closing');
+    }
     // backendFlows §1.3 / audit #10: results published, promotions decided.
-    const blockers = await this.repository.closeBlockers(id);
+    // A super admin may override exams/promotions, never active students.
+    const found = await this.repository.closeBlockers(id);
+    const blockers = force
+      ? { ...found, exams: [], pendingPromotions: 0 }
+      : found;
     const reasons = closeBlockerMessages(blockers);
     if (reasons.length > 0)
       throw conflict(
@@ -188,6 +203,19 @@ export class SessionsService {
       status: 'CLOSED',
       updatedById: user.id,
     });
+    if (force)
+      this.audit.stage({
+        action: 'session.force-close',
+        entityType: 'AcademicSession',
+        entityId: id,
+        schoolId: before.schoolId,
+        branchId: before.branchId,
+        before: {
+          unpublishedExams: found.exams.map((e) => e.name),
+          pendingPromotions: found.pendingPromotions,
+        },
+        after: { reason: dto.reason?.trim() },
+      });
     return this.audited('session.close', before, row);
   }
 

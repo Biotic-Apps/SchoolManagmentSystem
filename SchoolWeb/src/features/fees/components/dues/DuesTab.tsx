@@ -57,7 +57,7 @@ export function DuesTab({ branchId }: { branchId: string | null }) {
         pagination={tab.pagination}
       />
       <StudentLedgerDialog student={ledger.item?.student ?? null} open={ledger.open} onOpenChange={ledger.onOpenChange} />
-      <RecordPaymentDialog open={payment.open} onOpenChange={payment.onOpenChange} student={payment.item?.student ?? null} />
+      <RecordPaymentDialog open={payment.open} onOpenChange={payment.onOpenChange} student={payment.item?.student ?? null} branchId={branchId} />
     </div>
   );
 }

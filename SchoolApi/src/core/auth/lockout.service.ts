@@ -9,6 +9,7 @@ import {
   lockoutUntil,
   MAX_ACCOUNT_FAILED_LOGINS,
   MAX_FAILED_LOGINS,
+  MAX_SECOND_FACTOR_FAILURES,
   SOURCE_FAILURE_MEMORY_MS,
 } from './lockout-policy';
 import { UserAccountRepository } from './user-account.repository';
@@ -84,6 +85,46 @@ export class LockoutService {
     }
     if (ip !== undefined) await this.registerSourceFailure(userId, ip);
     throw new AppError(ErrorCode.INVALID_CREDENTIALS, message);
+  }
+
+  /** Account-wide pause of 2FA sign-in after repeated wrong codes. */
+  async assertSecondFactorNotLocked(
+    userId: string,
+    now = new Date(),
+  ): Promise<void> {
+    const until = await this.cache.get<string>(
+      `auth:lockout:${userId}:2fa:lock`,
+    );
+    if (until && new Date(until) > now) throw locked(until);
+  }
+
+  /**
+   * Counts a wrong 2FA code across every source. Does not throw unless the
+   * pause starts; call registerFailure afterwards for the usual answer.
+   */
+  async registerSecondFactorFailure(userId: string): Promise<void> {
+    const key = `auth:lockout:${userId}:2fa`;
+    const { count } = await this.cache.increment(
+      `${key}:failures`,
+      SOURCE_FAILURE_MEMORY_MS,
+    );
+    if (count < MAX_SECOND_FACTOR_FAILURES) return;
+    const until = lockoutUntil(new Date()).toISOString();
+    await this.cache.set(`${key}:lock`, until, LOCKOUT_MINUTES * 60);
+    await this.cache.del(`${key}:failures`);
+    await this.audit.recordNow({
+      action: 'auth.account_locked',
+      entityType: 'User',
+      entityId: userId,
+      actorId: userId,
+      after: { lockedUntil: until, scope: 'second-factor' },
+    });
+    throw locked(until, 'Too many failed attempts');
+  }
+
+  /** A successful 2FA sign-in restarts the account-wide code count. */
+  async clearSecondFactor(userId: string): Promise<void> {
+    await this.cache.del(`auth:lockout:${userId}:2fa:failures`);
   }
 
   /** A successful sign-in from this source restarts its failure count. */

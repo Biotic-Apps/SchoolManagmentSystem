@@ -2,16 +2,22 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client';
 import { AuditService } from '../../../core/audit/audit.service';
 import { formatDate, parseDate } from '../../../core/common/dates';
-import { invalid, notFound } from '../../../core/common/errors/errors';
+import {
+  forbidden,
+  invalid,
+  notFound,
+} from '../../../core/common/errors/errors';
 import { schoolDate } from '../../../core/common/school-time';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
+import { isPrincipal, isSuperAdmin } from '../../../core/rbac/actor';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import {
   assertBooksOpen,
   BOOKS_CLOSED_KEY,
   financeRules,
   MAX_ADVANCE_KEY,
+  principalOnlyChange,
   type FinanceRules,
 } from './finance-settings';
 
@@ -67,6 +73,12 @@ export class FinanceSettingsService {
   ): Promise<FinanceSettingsView> {
     const branch = await this.branch(scope, dto.branchId, true);
     const before = await this.rules(branch.id);
+    // fees.approve (accountants too) may close the books further; reopening
+    // or changing the advance limit is for the principal or super admin.
+    const restricted = principalOnlyChange(before, dto);
+    if (restricted && !isPrincipal(user) && !isSuperAdmin(user)) {
+      throw forbidden(restricted);
+    }
     if (
       dto.booksClosedUntil &&
       parseDate(dto.booksClosedUntil) >= parseDate(schoolDate())

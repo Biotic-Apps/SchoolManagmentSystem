@@ -95,6 +95,12 @@ export function QrScannerPage() {
     },
     [scanType, scanMutation, queryClient],
   );
+  // The scan loops run for as long as the camera does: they call the latest callback
+  // through this ref, so switching Check In / Check Out applies to the next scan.
+  const processQrCodeRef = useRef(processQrCode);
+  useEffect(() => {
+    processQrCodeRef.current = processQrCode;
+  }, [processQrCode]);
 
   const loadJsQrFallback = useCallback(async () => {
     // Browsers without BarcodeDetector (Safari, Firefox): decode frames with jsQR,
@@ -122,7 +128,7 @@ export function QrScannerPage() {
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(imageData.data, imageData.width, imageData.height);
         if (code?.data) {
-          await processQrCode(code.data);
+          await processQrCodeRef.current(code.data);
         }
       } catch {
         // Detection failed, continue
@@ -132,7 +138,7 @@ export function QrScannerPage() {
       }
     };
     void scanFrame();
-  }, [processQrCode]);
+  }, []);
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
@@ -157,7 +163,7 @@ export function QrScannerPage() {
           try {
             const barcodes = await detector.detect(videoRef.current);
             if (barcodes.length > 0) {
-              await processQrCode(barcodes[0].rawValue);
+              await processQrCodeRef.current(barcodes[0].rawValue);
             }
           } catch {
             // Detection failed, continue
@@ -174,7 +180,7 @@ export function QrScannerPage() {
       const msg = err instanceof Error ? err.message : "Could not access camera";
       setCameraError(msg);
     }
-  }, [processQrCode, loadJsQrFallback]);
+  }, [loadJsQrFallback]);
 
   useEffect(() => {
     return () => {

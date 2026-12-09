@@ -225,22 +225,36 @@ describe('Files & Phase 4 carry-overs (e2e)', () => {
         where: { status: 'APPROVED' },
         include: { items: true },
       });
+      const body = (classId: string) => ({
+        branchId: seeded.branchId,
+        sessionId: seeded.sessionId,
+        classId,
+        name: unique('Archive '),
+        items: seeded.items.map((i) => ({
+          feeHeadId: i.feeHeadId,
+          amountMinor: 1000,
+          frequency: i.frequency,
+          dueDay: i.dueDay,
+        })),
+        lateFee: null,
+      });
+      // Audit F-08: one live plan per class and session.
+      await t('accountant')
+        .post('/fee-plans', body(seeded.classId))
+        .expect(409);
+      // A class without a plan yet, so this test owns the plan it archives.
+      const branch = await prisma.branch.findUniqueOrThrow({
+        where: { id: seeded.branchId },
+      });
+      const spare = await prisma.schoolClass.create({
+        data: {
+          schoolId: branch.schoolId,
+          name: unique('Archive class '),
+          levelOrder: 900,
+        },
+      });
       const plan = data<{ id: string; status: string }>(
-        await t('accountant')
-          .post('/fee-plans', {
-            branchId: seeded.branchId,
-            sessionId: seeded.sessionId,
-            classId: seeded.classId,
-            name: unique('Archive '),
-            items: seeded.items.map((i) => ({
-              feeHeadId: i.feeHeadId,
-              amountMinor: 1000,
-              frequency: i.frequency,
-              dueDay: i.dueDay,
-            })),
-            lateFee: null,
-          })
-          .expect(201),
+        await t('accountant').post('/fee-plans', body(spare.id)).expect(201),
       );
       const query = `branchId=${seeded.branchId}&sessionId=${seeded.sessionId}`;
 

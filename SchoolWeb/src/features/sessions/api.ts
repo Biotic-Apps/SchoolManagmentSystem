@@ -64,6 +64,16 @@ export function useSessionTransition() {
   });
 }
 
+/** Super admin only: close despite unpublished exams / unapplied promotions. */
+export function useForceCloseSession() {
+  return useApiMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      http.post(`/sessions/${id}/close`, { force: true, reason }),
+    invalidate: [sessionKeys.all],
+    success: "Session closed",
+  });
+}
+
 /** Super admin only: undo a mistaken close (API audit #10). */
 export function useReopenSession() {
   return useApiMutation({

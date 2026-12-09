@@ -24,6 +24,15 @@ const branchStaff = Scope.createLimited({
   memberBranchIds: ['a'],
 });
 
+/** School member who manages no branch (read scope only). */
+const memberOnly = Scope.createLimited({
+  schoolIds: [],
+  branchIds: [],
+  sectionIds: [],
+  memberSchoolIds: ['school'],
+  memberBranchIds: ['a'],
+});
+
 function prisma() {
   const transaction = jest.fn();
   const createItem = jest.fn();
@@ -32,6 +41,7 @@ function prisma() {
       findUnique: jest.fn(({ where }: { where: { id: string } }) =>
         Promise.resolve({ ...branches[where.id], code: 'X', name: 'X' }),
       ),
+      count: jest.fn().mockResolvedValue(0),
     },
     inventoryItem: {
       findFirst: jest.fn().mockResolvedValue({ id: 'item' }),
@@ -64,7 +74,7 @@ describe('inventory scope (audit S17)', () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
-  it('refuses adding a school-wide catalogue item with branch scope only', async () => {
+  it('refuses adding a catalogue item without manage scope in the school', async () => {
     const { db, createItem } = prisma();
     const service = new ItemsService(
       db,
@@ -73,7 +83,7 @@ describe('inventory scope (audit S17)', () => {
       {} as AuditService,
     );
     await expect(
-      service.create(branchStaff, {
+      service.create(memberOnly, {
         branchId: 'a',
         sku: 'SH-1',
         name: 'Shirt',

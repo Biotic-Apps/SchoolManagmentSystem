@@ -17,6 +17,7 @@ export function useSessionsTab(branchId: string | null) {
   const form = useDialogState<AcademicSession>();
   const terms = useDialogState<AcademicSession>();
   const reopen = useDialogState<AcademicSession>();
+  const forceClose = useDialogState<AcademicSession>();
   const isSuperAdmin = useSession().session?.activeRole === "SUPER_ADMIN";
   const [transition, setTransition] = useState<TransitionTarget | null>(null);
 
@@ -35,8 +36,9 @@ export function useSessionsTab(branchId: string | null) {
         onEdit: canEdit ? form.show : undefined,
         onTransition: canEdit ? onTransition : undefined,
         onReopen: canEdit && isSuperAdmin ? reopen.show : undefined,
+        onForceClose: canEdit && isSuperAdmin ? forceClose.show : undefined,
       }),
-    [terms.show, form.show, reopen.show, onTransition, canEdit, isSuperAdmin],
+    [terms.show, form.show, reopen.show, forceClose.show, onTransition, canEdit, isSuperAdmin],
   );
 
   return {
@@ -48,6 +50,7 @@ export function useSessionsTab(branchId: string | null) {
     form,
     terms,
     reopen,
+    forceClose,
     transition,
     closeTransition: () => setTransition(null),
   };

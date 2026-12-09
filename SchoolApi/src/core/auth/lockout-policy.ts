@@ -13,6 +13,13 @@ export const LOCKOUT_MINUTES = 15;
 export const MAX_ACCOUNT_FAILED_LOGINS = 20;
 /** How long per-source failures are remembered without a lock. */
 export const SOURCE_FAILURE_MEMORY_MS = 60 * 60_000;
+/**
+ * Wrong 2FA codes across ALL sources before 2FA sign-in is paused for the
+ * account. Only someone who already has the password can reach this, so it
+ * cannot be used by strangers to lock the owner out, but it stops code
+ * guessing from many addresses (one IPv6 /64 is plenty).
+ */
+export const MAX_SECOND_FACTOR_FAILURES = 10;
 
 export function lockoutUntil(now: Date): Date {
   return new Date(now.getTime() + LOCKOUT_MINUTES * 60_000);

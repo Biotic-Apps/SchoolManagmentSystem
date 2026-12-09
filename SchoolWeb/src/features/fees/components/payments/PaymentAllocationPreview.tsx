@@ -21,7 +21,12 @@ export function PaymentAllocationPreview({ payment }: { payment: PaymentForm }) 
   if (!payment.hasStudent) return null;
   if (invoicesQuery.isLoading) return <Skeleton className="h-24 w-full" />;
   if (invoicesQuery.error) {
-    return <InlineNotice tone="warning">Open invoices could not be loaded. The payment is allocated oldest due first.</InlineNotice>;
+    return (
+      <div className="flex flex-col gap-3">
+        <InlineNotice tone="warning">Open invoices could not be loaded. The payment is allocated oldest due first.</InlineNotice>
+        {payment.confirmAdvanceMinor > 0 && <AdvanceConfirm amountMinor={payment.confirmAdvanceMinor} />}
+      </div>
+    );
   }
 
   return (
@@ -77,14 +82,12 @@ export function PaymentAllocationPreview({ payment }: { payment: PaymentForm }) 
           Advance credit <MoneyText amountMinor={payment.advanceMinor} className="font-medium text-fg" />
         </span>
       </div>
-      {payment.advanceMinor > 0 && (
-        <AdvanceConfirm amountMinor={payment.advanceMinor} />
-      )}
+      {payment.confirmAdvanceMinor > 0 && <AdvanceConfirm amountMinor={payment.confirmAdvanceMinor} />}
     </div>
   );
 }
 
-/** The part above the open balance needs the cashier's confirmation (audit F-05). */
+/** Advance above the branch limit needs the cashier's confirmation (audit F-05). */
 function AdvanceConfirm({ amountMinor }: { amountMinor: number }) {
   const { formState } = useFormContext<PaymentFormValues>();
   const error = formState.errors.allowAdvance?.message;

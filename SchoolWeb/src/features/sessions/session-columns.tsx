@@ -13,6 +13,7 @@ export interface SessionRowHandlers {
   onTransition?: (session: AcademicSession, action: SessionTransition) => void;
   /** Super admin only. */
   onReopen?: (session: AcademicSession) => void;
+  onForceClose?: (session: AcademicSession) => void;
 }
 
 export function sessionColumns(handlers: SessionRowHandlers): DataTableColumn<AcademicSession>[] {
@@ -58,6 +59,14 @@ export function sessionColumns(handlers: SessionRowHandlers): DataTableColumn<Ac
                 icon: LockOpen,
                 onSelect: () => handlers.onReopen?.(row),
                 hidden: !handlers.onReopen || row.status !== "CLOSED",
+              },
+              {
+                id: "force-close",
+                label: "Force close…",
+                icon: Lock,
+                danger: true,
+                onSelect: () => handlers.onForceClose?.(row),
+                hidden: !handlers.onForceClose || row.status !== "ACTIVE",
               },
             ]}
           />

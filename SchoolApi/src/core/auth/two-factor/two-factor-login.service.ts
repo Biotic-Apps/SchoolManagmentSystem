@@ -64,11 +64,14 @@ export class TwoFactorLoginService {
     // account-wide lock from strangers cannot block the owner (audit S14).
     const ip = client.ip ?? challenge.ip ?? 'unknown';
     await this.lockout.assertSourceNotLocked(user.id, ip);
+    // Code guessing from many addresses is capped account-wide (review S14).
+    await this.lockout.assertSecondFactorNotLocked(user.id);
     // The attempt is spent before the code is checked (no parallel guessing).
     if (!(await this.repository.takeAttempt(challenge.id))) throw rejected();
 
     const factor = await this.codes.consume(user.id, record.secretEnc, code);
     if (!factor) {
+      await this.lockout.registerSecondFactorFailure(user.id);
       await this.lockout.registerFailure(user.id, 'Invalid code', ip);
     }
     if (!(await this.repository.consumeChallenge(challenge.id))) {
@@ -83,6 +86,7 @@ export class TwoFactorLoginService {
 
     await this.users.recordLogin(user.id);
     await this.lockout.clearSource(user.id, ip);
+    await this.lockout.clearSecondFactor(user.id);
     this.audit.stage({
       action: 'auth.login',
       entityType: 'User',

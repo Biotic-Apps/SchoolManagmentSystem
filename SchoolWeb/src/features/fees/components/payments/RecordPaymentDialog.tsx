@@ -18,6 +18,8 @@ interface RecordPaymentDialogProps {
   onOpenChange: (open: boolean) => void;
   student?: { id: string; name: string } | null;
   invoiceId?: string;
+  /** The branch being worked in, for its advance limit. */
+  branchId?: string | null;
 }
 
 export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
@@ -26,8 +28,8 @@ export function RecordPaymentDialog(props: RecordPaymentDialogProps) {
   return <RecordPaymentForm {...props} />;
 }
 
-function RecordPaymentForm({ open, onOpenChange, student, invoiceId }: RecordPaymentDialogProps) {
-  const payment = usePaymentForm({ studentId: student?.id, invoiceId });
+function RecordPaymentForm({ open, onOpenChange, student, invoiceId, branchId }: RecordPaymentDialogProps) {
+  const payment = usePaymentForm({ studentId: student?.id, invoiceId, branchId });
 
   if (payment.recorded) {
     return (
@@ -50,6 +52,7 @@ function RecordPaymentForm({ open, onOpenChange, student, invoiceId }: RecordPay
       description="Counter payment against the student's open invoices. A receipt is issued on save."
       submitLabel="Record payment"
       submitting={payment.submitting}
+      submitDisabled={payment.invoicesLoading}
       onSubmit={payment.submit}
       form={payment.form}
       error={payment.formError}

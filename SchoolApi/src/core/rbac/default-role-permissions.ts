@@ -15,6 +15,8 @@ const PRINCIPAL: PermissionKey[] = [
   ...grant('users', 'view', 'add', 'edit'),
   ...viewOnly('roles'),
   ...grant('sessions', 'view', 'add', 'edit'),
+  // School relay phone (audit C2): the principal's own phone usually runs it.
+  'sms.relay',
   ...grant('classes', 'view', 'add', 'edit', 'delete'),
   ...grant('students', 'view', 'add', 'edit', 'export', 'delete'),
   ...grant('admissions', 'view', 'add', 'edit', 'approve'),

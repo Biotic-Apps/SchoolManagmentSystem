@@ -58,6 +58,32 @@ export function assertBooksOpen(
 }
 
 /**
+ * Which part of a finance-settings change only a principal or super admin
+ * may make, or null when `fees.approve` is enough. Closing the books further
+ * is routine; reopening a period (an earlier date or null) or changing the
+ * advance limit loosens a control, so it is a principal-level decision.
+ * Re-sending the current values changes nothing and is allowed.
+ */
+export function principalOnlyChange(
+  before: FinanceRules,
+  change: { booksClosedUntil?: string | null; maxAdvanceMinor?: number },
+): string | null {
+  const closed = change.booksClosedUntil;
+  if (closed !== undefined && before.booksClosedUntil) {
+    if (closed === null || parseDate(closed) < before.booksClosedUntil) {
+      return 'Only the principal can reopen closed books';
+    }
+  }
+  if (
+    change.maxAdvanceMinor !== undefined &&
+    BigInt(change.maxAdvanceMinor) !== before.maxAdvanceMinor
+  ) {
+    return 'Only the principal can change the advance limit';
+  }
+  return null;
+}
+
+/**
  * Counter payments (audit F-05): the part above the open balance becomes
  * advance credit. Above the branch limit it needs the cashier's explicit
  * confirmation, so a typo (an extra zero) can't silently become a huge

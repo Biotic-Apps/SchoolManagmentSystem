@@ -30,7 +30,10 @@ export class FinanceSettingsController {
     return this.settings.get(scope, query.branchId);
   }
 
-  /** Closing or reopening the books is a principal-level decision (audited). */
+  /**
+   * fees.approve may close the books further; reopening them or changing the
+   * advance limit is checked in the service: principal or super admin only.
+   */
   @Put()
   @RequirePermission('fees.approve')
   @ApiData(FinanceSettingsDto)

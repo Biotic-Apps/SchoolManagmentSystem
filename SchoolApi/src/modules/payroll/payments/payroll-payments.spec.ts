@@ -3,6 +3,7 @@ import type { AuthUser } from '../../../core/common/types/auth-user';
 import type { ClientRequestService } from '../../../core/idempotency/client-request.service';
 import type { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
+import type { FinanceSettingsService } from '../../finance-core/settings/finance-settings.service';
 import type { PayrollAccess } from '../payroll-access.service';
 import type { RunViewService } from '../runs/run-view.service';
 import { runStatusAfterVoid } from './line-payment';
@@ -31,6 +32,7 @@ describe('salary payment idempotency (audit F-04)', () => {
         seen: jest.fn().mockResolvedValue('payment-1'),
       } as unknown as ClientRequestService,
       { stage: jest.fn() } as unknown as AuditService,
+      { assertOpen: jest.fn() } as unknown as FinanceSettingsService,
     );
     await expect(
       service.pay(user('acc-1'), scope, RUN.id, {
@@ -41,6 +43,40 @@ describe('salary payment idempotency (audit F-04)', () => {
         clientRequestId: 'retry-key-123',
       }),
     ).resolves.toEqual({ id: RUN.id });
+    expect(transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('salary payment books lock (audit F-12)', () => {
+  it('refuses a salary payment dated inside closed books', async () => {
+    const transaction = jest.fn();
+    const assertOpen = jest
+      .fn()
+      .mockRejectedValue(new Error('Books are closed up to 2026-11-30'));
+    const service = new PayrollPaymentsService(
+      { $transaction: transaction } as unknown as PrismaService,
+      { run: jest.fn().mockResolvedValue(RUN) } as unknown as PayrollAccess,
+      { one: jest.fn() } as unknown as RunViewService,
+      {
+        seen: jest.fn().mockResolvedValue(null),
+      } as unknown as ClientRequestService,
+      { stage: jest.fn() } as unknown as AuditService,
+      { assertOpen } as unknown as FinanceSettingsService,
+    );
+    await expect(
+      service.pay(user('acc-1'), scope, RUN.id, {
+        staffId: 'staff-1',
+        amountMinor: 2500000,
+        method: 'CASH',
+        paidOn: '2026-11-28',
+        clientRequestId: 'pay-key-123',
+      }),
+    ).rejects.toThrow('Books are closed');
+    expect(assertOpen).toHaveBeenCalledWith(
+      RUN.branchId,
+      new Date('2026-11-28T00:00:00.000Z'),
+      'a salary payment',
+    );
     expect(transaction).not.toHaveBeenCalled();
   });
 });

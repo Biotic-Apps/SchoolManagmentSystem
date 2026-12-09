@@ -1,6 +1,7 @@
 import {
   buildProfitLoss,
   expensePaymentMovements,
+  salaryPaidBetween,
 } from './profit-loss-figures';
 
 describe('buildProfitLoss (cash basis)', () => {
@@ -81,5 +82,39 @@ describe('expensePaymentMovements (audit F-04/F-12)', () => {
     expect(expensePaymentMovements([p], '2026-11-01', '2026-11-30')).toEqual([
       { key: 'rent', amountMinor: 5_000n },
     ]);
+  });
+});
+
+describe('salaryPaidBetween (voided salary payments)', () => {
+  const day = (v: string) => new Date(`${v}T00:00:00.000Z`);
+  const paid = (
+    paidOn: string,
+    voidedAt: Date | null,
+    amountMinor = 7_000n,
+  ) => ({
+    amountMinor,
+    paidOn: day(paidOn),
+    voidedAt,
+  });
+
+  it('keeps a voided payment in its paid month and books the void when voided', () => {
+    // Paid 25-Nov, voided 5-Dec 11:00 PKT; November stays as reported.
+    const p = paid('2026-11-25', new Date('2026-12-05T06:00:00Z'));
+    expect(salaryPaidBetween([p], '2026-11-01', '2026-11-30')).toBe(7_000n);
+    expect(salaryPaidBetween([p], '2026-12-01', '2026-12-31')).toBe(-7_000n);
+  });
+
+  it('nets a payment paid and voided in the same range to zero', () => {
+    const p = paid('2026-12-02', new Date('2026-12-03T06:00:00Z'));
+    const kept = paid('2026-12-04', null, 3_000n);
+    expect(salaryPaidBetween([p, kept], '2026-12-01', '2026-12-31')).toBe(
+      3_000n,
+    );
+  });
+
+  it('uses the school day for the void (00:30 PKT on 1-Dec is December)', () => {
+    const p = paid('2026-11-20', new Date('2026-11-30T19:30:00Z'));
+    expect(salaryPaidBetween([p], '2026-11-01', '2026-11-30')).toBe(7_000n);
+    expect(salaryPaidBetween([p], '2026-12-01', '2026-12-31')).toBe(-7_000n);
   });
 });

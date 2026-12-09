@@ -14,6 +14,7 @@ import {
 } from '../../../core/idempotency/client-request.service';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
+import { FinanceSettingsService } from '../../finance-core/settings/finance-settings.service';
 import { PayrollAccess } from '../payroll-access.service';
 import type { PayrollRunDto } from '../runs/dto/run.dto';
 import { PAYABLE_STATUSES } from '../runs/run-status';
@@ -34,6 +35,7 @@ export class PayrollPaymentsService {
     private readonly view: RunViewService,
     private readonly requests: ClientRequestService,
     private readonly audit: AuditService,
+    private readonly finance: FinanceSettingsService,
   ) {}
 
   async pay(
@@ -53,6 +55,12 @@ export class PayrollPaymentsService {
     if (dto.paidOn > schoolDate()) {
       throw invalid('paidOn cannot be in the future');
     }
+    // Period lock (audit F-12): no salary payment dated inside closed books.
+    await this.finance.assertOpen(
+      run.branchId,
+      parseDate(dto.paidOn),
+      'a salary payment',
+    );
     const amount = BigInt(dto.amountMinor);
     const payee = await this.prisma.staff.findUnique({
       where: { id: dto.staffId },

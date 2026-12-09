@@ -136,6 +136,28 @@ export function expensePaymentMovements(
   return moves;
 }
 
+/**
+ * Salary paid in `from`..`to`, void-aware like {@link expensePaymentMovements}:
+ * a payment counts in the month it was paid and a void is booked as a
+ * negative in the month (school time) it was voided, so voiding never
+ * rewrites a past or closed month.
+ */
+export function salaryPaidBetween(
+  payments: readonly {
+    amountMinor: bigint;
+    paidOn: Date;
+    voidedAt: Date | null;
+  }[],
+  from: string,
+  to: string,
+): bigint {
+  return expensePaymentMovements(
+    payments.map((p) => ({ ...p, expense: { categoryId: '' } })),
+    from,
+    to,
+  ).reduce((total, move) => total + move.amountMinor, 0n);
+}
+
 /** Group amounts by a key and name each group (unknown keys → `fallback`). */
 function named(
   groups: { key: string; amountMinor: bigint }[],
@@ -161,6 +183,11 @@ export async function loadProfitLoss(
   const range = { gte: parseDate(from), lte: parseDate(to) };
   // Approval instants are UTC; a day earlier covers the school time zone.
   const approvedSince = new Date(parseDate(from).getTime() - 86_400_000);
+  // Void instants are UTC; a day either side covers the school time zone.
+  const voidedInRange = {
+    gte: approvedSince,
+    lt: new Date(parseDate(to).getTime() + 2 * 86_400_000),
+  };
   const [fees, refunds, incomeGroups, expensePayments, salaries, withheld] =
     await Promise.all([
       prisma.payment.aggregate({
@@ -182,15 +209,7 @@ export async function loadProfitLoss(
         // month, so a closed month is never rewritten; audit F-04/F-12).
         where: {
           expense: { branchId },
-          OR: [
-            { paidOn: range },
-            {
-              voidedAt: {
-                gte: approvedSince,
-                lt: new Date(parseDate(to).getTime() + 2 * 86_400_000),
-              },
-            },
-          ],
+          OR: [{ paidOn: range }, { voidedAt: voidedInRange }],
         },
         select: {
           amountMinor: true,
@@ -199,10 +218,14 @@ export async function loadProfitLoss(
           expense: { select: { categoryId: true } },
         },
       }),
-      prisma.payrollPayment.aggregate({
-        // Voided salary payments never left the till.
-        where: { paidOn: range, run: { branchId }, voidedAt: null },
-        _sum: { amountMinor: true },
+      prisma.payrollPayment.findMany({
+        // Paid in the range, or voided in it: a void is booked in its own
+        // month like an expense void, so a closed month is never rewritten.
+        where: {
+          run: { branchId },
+          OR: [{ paidOn: range }, { voidedAt: voidedInRange }],
+        },
+        select: { amountMinor: true, paidOn: true, voidedAt: true },
       }),
       prisma.payrollLine.findMany({
         where: {
@@ -260,7 +283,7 @@ export async function loadProfitLoss(
       new Map(expenseCategories.map((c) => [c.id, c.name])),
       'Expense',
     ),
-    salariesPaidMinor: salaries._sum.amountMinor ?? 0n,
+    salariesPaidMinor: salaryPaidBetween(salaries, from, to),
     withheldMinor: withheldBetween(withheld, from, to),
   });
 }

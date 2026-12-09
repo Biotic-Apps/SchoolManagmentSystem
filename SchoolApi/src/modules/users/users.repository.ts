@@ -55,6 +55,18 @@ export class UsersRepository {
             { branchId: { notIn: [...scope.branchIds] } },
           ],
         },
+        // A parent login in the caller's own school (school-wide, no branch) is
+        // not "elsewhere": a branch teacher who is also a parent there stays visible.
+        {
+          NOT: {
+            AND: [
+              { role: { key: RoleKey.PARENT } },
+              // Keeps the NOT null-safe (a NULL schoolId yields false, not NULL).
+              { schoolId: { not: null } },
+              { schoolId: { in: [...scope.memberSchoolIds] } },
+            ],
+          },
+        },
       ],
     };
     return {

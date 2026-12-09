@@ -77,17 +77,22 @@ export class MeService {
 
   async update(user: AuthUser, dto: UpdateMeDto): Promise<MeUserDto> {
     const before = await this.repository.findUser(user.id);
+    // Clients (web, Android) send the whole profile: compare in the stored
+    // form, so an unchanged mixed-case email or formatted phone is no change.
     const email = dto.email?.toLowerCase();
     const phone = dto.phone ? normalizePhone(dto.phone) : undefined;
-    const contactChanged =
-      (email !== undefined && email !== before.email) ||
-      (phone !== undefined && phone !== before.phone);
+    const emailChanged =
+      email !== undefined && email !== before.email?.toLowerCase();
+    const phoneChanged =
+      phone !== undefined &&
+      phone !== (before.phone ? normalizePhone(before.phone) : before.phone);
+    const contactChanged = emailChanged || phoneChanged;
     if (contactChanged) await this.assertReauthenticated(user, before, dto);
 
     const after = await this.repository.updateUser(user.id, {
       name: dto.name?.trim(),
-      email,
-      phone,
+      email: emailChanged ? email : undefined,
+      phone: phoneChanged ? phone : undefined,
     });
     if (contactChanged) {
       // Other devices must sign in again with the account's new identifier.
