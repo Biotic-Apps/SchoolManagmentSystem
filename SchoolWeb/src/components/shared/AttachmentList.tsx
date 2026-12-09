@@ -44,7 +44,7 @@ export function AttachmentList({ items, className }: AttachmentListProps) {
                 href={item.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex min-w-0 items-center gap-1.5 rounded-input border border-border bg-surface px-2.5 py-1 text-caption text-fg hover:bg-selected/60"
+                className="flex min-w-0 items-center gap-1.5 rounded-input border border-border bg-surface px-2.5 py-1 text-caption text-fg hover:bg-surface-muted"
               >
                 <FileText className="size-3.5 shrink-0 text-primary" />
                 <span className="truncate">{item.name}</span>

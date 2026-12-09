@@ -22,20 +22,10 @@ export function ThreadRow({ thread, selected, onSelect }: ThreadRowProps) {
       onClick={onSelect}
       aria-current={selected ? "true" : undefined}
       className={cn(
-        "flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors",
-        "border-l-2",
-        selected
-          ? "border-primary bg-selected"
-          : "border-transparent hover:bg-selected/50",
+        "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors outline-none focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+        selected ? "bg-primary-50" : "hover:bg-surface-muted",
       )}
     >
-      {/* Unread indicator dot */}
-      <span className="flex shrink-0 items-center self-center w-2">
-        {unread && (
-          <span className="block size-2 rounded-full bg-primary" />
-        )}
-      </span>
-
       {/* Student avatar */}
       <PersonAvatar
         name={thread.student.name}
@@ -56,7 +46,7 @@ export function ThreadRow({ thread, selected, onSelect }: ThreadRowProps) {
           >
             {thread.subject}
           </span>
-          <span className="shrink-0 whitespace-nowrap text-caption text-fg-muted">
+          <span className={cn("shrink-0 whitespace-nowrap text-micro tabular-nums", unread ? "font-medium text-primary" : "text-fg-muted")}>
             {shortStamp(last?.at)}
           </span>
         </span>

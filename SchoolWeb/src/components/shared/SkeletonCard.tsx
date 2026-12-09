@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 /** Card-shaped placeholder (title + a few text lines) shown while a panel loads. */
 export function SkeletonCard({ lines = 2, className }: { lines?: number; className?: string }) {
   return (
-    <Card aria-hidden className={cn("flex flex-col gap-4 p-5 sm:p-6", className)}>
+    <Card aria-hidden className={cn("flex flex-col gap-4 p-4 sm:p-5", className)}>
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-4 w-16" />

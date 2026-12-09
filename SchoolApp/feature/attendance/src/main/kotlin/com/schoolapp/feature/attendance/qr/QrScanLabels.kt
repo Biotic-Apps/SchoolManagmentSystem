@@ -26,20 +26,21 @@ internal fun qrOutcomeLabel(outcome: QrScanOutcome): String = stringResource(
         QrScanOutcome.ALREADY_MARKED -> R.string.qr_result_already
         QrScanOutcome.NOT_FOUND -> R.string.qr_result_not_found
         QrScanOutcome.OUTSIDE_HOURS -> R.string.qr_result_outside
+        QrScanOutcome.REFUSED -> R.string.qr_result_refused
     },
 )
 
 internal fun QrScanOutcome.tone(): StatusTone = when (this) {
     QrScanOutcome.MARKED -> StatusTone.Success
     QrScanOutcome.ALREADY_MARKED -> StatusTone.Warning
-    QrScanOutcome.NOT_FOUND, QrScanOutcome.OUTSIDE_HOURS -> StatusTone.Error
+    QrScanOutcome.NOT_FOUND, QrScanOutcome.OUTSIDE_HOURS, QrScanOutcome.REFUSED -> StatusTone.Error
 }
 
 internal fun QrScanOutcome.icon(): ImageVector = when (this) {
     QrScanOutcome.MARKED -> Icons.Outlined.CheckCircle
     QrScanOutcome.ALREADY_MARKED -> Icons.Outlined.Schedule
     QrScanOutcome.NOT_FOUND -> Icons.Outlined.HighlightOff
-    QrScanOutcome.OUTSIDE_HOURS -> Icons.Outlined.ErrorOutline
+    QrScanOutcome.OUTSIDE_HOURS, QrScanOutcome.REFUSED -> Icons.Outlined.ErrorOutline
 }
 
 @Composable

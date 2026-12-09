@@ -38,14 +38,14 @@ export function SegmentedControl({ id, label, options, value, onChange, disabled
       id={id}
       role="radiogroup"
       aria-label={label}
-      className={cn("relative inline-flex h-10 rounded-input border border-border-strong bg-surface p-0.5", className)}
+      className={cn("relative inline-flex h-11 rounded-card bg-surface-sunken p-1 sm:h-9 sm:p-0.5", className)}
     >
       {pillStyle && (
         <span
           aria-hidden
           style={pillStyle}
           className={cn(
-            "pointer-events-none absolute left-0 top-0 rounded-lg bg-primary will-change-transform",
+            "pointer-events-none absolute left-0 top-0 rounded-input border border-border bg-surface shadow-xs will-change-transform",
             disabled && "opacity-60",
             pillAnimated && "transition-[transform,width,height] duration-(--dur-standard) ease-standard motion-reduce:transition-none",
           )}
@@ -67,10 +67,10 @@ export function SegmentedControl({ id, label, options, value, onChange, disabled
             onClick={() => onChange(option.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "relative z-[1] min-w-11 flex-auto whitespace-nowrap rounded-lg px-3 text-label font-medium tabular-nums transition-colors duration-(--dur-quick) disabled:opacity-60",
+              "relative z-[1] min-w-11 flex-auto whitespace-nowrap rounded-input px-3 text-label font-medium tabular-nums transition-colors duration-(--dur-quick) disabled:opacity-60",
               selected
-                ? cn("text-on-primary", !pillStyle && "bg-primary")
-                : "text-fg-muted hover:bg-selected hover:text-fg",
+                ? cn("text-fg", !pillStyle && "bg-surface shadow-xs")
+                : "text-fg-muted hover:text-fg",
               focusRing,
             )}
           >

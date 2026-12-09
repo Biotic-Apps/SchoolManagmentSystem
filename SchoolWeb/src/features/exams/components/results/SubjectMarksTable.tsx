@@ -9,7 +9,7 @@ import { PassBadge } from "./PassBadge";
 /** Per-subject marks of one result with the total row. */
 export function SubjectMarksTable({ result }: { result: StudentResult }) {
   return (
-    <div className="overflow-hidden rounded-card border border-border bg-surface shadow-card">
+    <div className="min-w-0 overflow-hidden rounded-card border border-border bg-surface">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -23,7 +23,7 @@ export function SubjectMarksTable({ result }: { result: StudentResult }) {
           {(result.subjects ?? []).map((subject) => (
             <TableRow key={subject.subjectId} className="hover:bg-transparent">
               <TableCell className="font-medium">{subject.name}</TableCell>
-              <TableCell className={NUMERIC_COLUMN}>
+              <TableCell className={`${NUMERIC_COLUMN} whitespace-nowrap`}>
                 {subject.absent ? (
                   <Badge tone="warning">Absent</Badge>
                 ) : (
@@ -36,9 +36,9 @@ export function SubjectMarksTable({ result }: { result: StudentResult }) {
               </TableCell>
             </TableRow>
           ))}
-          <TableRow className="bg-background/60 hover:bg-background/60">
+          <TableRow className="bg-surface-muted hover:bg-surface-muted">
             <TableCell className="font-semibold">Total</TableCell>
-            <TableCell className={`${NUMERIC_COLUMN} font-semibold`}>
+            <TableCell className={`${NUMERIC_COLUMN} whitespace-nowrap font-semibold`}>
               {formatMarks(result.totalMarks)} / {formatMarks(result.maxTotal)}
             </TableCell>
             <TableCell className="font-semibold">{result.grade ?? EMPTY_VALUE}</TableCell>

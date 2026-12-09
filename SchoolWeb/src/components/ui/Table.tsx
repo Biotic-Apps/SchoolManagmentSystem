@@ -19,7 +19,7 @@ export function Table({ className, wrapperClassName, ...props }: TableProps) {
 }
 
 export function TableHeader({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("border-b border-border bg-gradient-to-b from-[#F8F6FF] to-[#F3F0FF]", className)} {...props} />;
+  return <thead className={cn("border-b border-border bg-surface-muted", className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
@@ -27,19 +27,19 @@ export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSecti
 }
 
 export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("border-b border-border/60 transition-colors duration-(--dur-quick) ease-standard hover:bg-selected/50", className)} {...props} />;
+  return <tr className={cn("border-b border-border transition-colors duration-(--dur-quick) ease-standard hover:bg-surface-muted", className)} {...props} />;
 }
 
-// Header text was 60 %-alpha primary on the lavender gradient (~2.5:1); --on-selected is 7.7:1 (audit W11).
+// 40px neutral header, sentence-case 12px medium in the secondary text colour (6.9:1 on --surface-muted).
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn("h-11 whitespace-nowrap px-5 text-left align-middle text-[11.5px] font-semibold uppercase tracking-[0.06em] text-on-selected", className)}
+      className={cn("h-10 whitespace-nowrap px-4 text-left align-middle text-micro font-medium text-fg-muted", className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-5 py-4 align-middle text-fg", className)} {...props} />;
+  return <td className={cn("h-12 px-4 py-2.5 align-middle text-fg", className)} {...props} />;
 }

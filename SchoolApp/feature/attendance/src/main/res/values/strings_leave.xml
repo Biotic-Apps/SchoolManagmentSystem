@@ -77,6 +77,7 @@
     <string name="qr_result_already">Already marked</string>
     <string name="qr_result_not_found">Not found</string>
     <string name="qr_result_outside">Outside school hours</string>
+    <string name="qr_result_refused">Not marked</string>
     <string name="qr_type_student">Student</string>
     <string name="qr_type_staff">Staff</string>
     <string name="qr_admission_no">Admission no. %1$s</string>

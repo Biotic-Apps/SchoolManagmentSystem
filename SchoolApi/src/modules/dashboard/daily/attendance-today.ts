@@ -24,7 +24,8 @@ export async function attendanceToday(
     ],
   };
   const [students, entries] = await Promise.all([
-    prisma.enrollment.findMany({ where, select: { studentId: true } }),
+    // A count, not every enrollment row (dashboard speed, live QA).
+    prisma.enrollment.count({ where }),
     prisma.attendanceEntry.groupBy({
       by: ['status'],
       where: {
@@ -41,6 +42,6 @@ export async function attendanceToday(
     present: count('PRESENT') + count('HALF_DAY'),
     absent: count('ABSENT'),
     late: count('LATE'),
-    unmarked: Math.max(0, students.length - marked),
+    unmarked: Math.max(0, students - marked),
   };
 }

@@ -29,7 +29,7 @@ export function NotificationBell() {
             <span
               key={bell.badge}
               aria-hidden
-              className="absolute right-1 top-1 grid h-4 min-w-4 animate-fade-in place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-on-primary"
+              className="absolute left-1/2 top-1 ml-0.5 grid h-4 min-w-4 animate-fade-in place-items-center rounded-full bg-error px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-surface"
             >
               {bell.badge}
             </span>

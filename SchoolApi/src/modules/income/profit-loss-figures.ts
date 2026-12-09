@@ -13,8 +13,9 @@ import { withheldBetween } from './withheld-deductions';
  * - Expenses: vendor bill / expense payments made (not bills raised).
  * - Payroll: salaries paid (payroll payments) + the deductions withheld from
  *   salaries (income tax, EOBI, other) whose salary was settled in the range
- *   (last payment date; approval day for a zero-net line). Only what the pay
- *   could cover counts; the rest carries to next month and counts there.
+ *   (the payment that made it fully paid; approval day for a zero-net line).
+ *   A void that leaves the line owing books the reversal in the void month.
+ *   Only what the pay could cover counts; the rest carries to next month.
  *   Withheld money is still a staff cost even though staff did not get it.
  */
 export const PROFIT_LOSS_BASIS = 'CASH' as const;
@@ -88,7 +89,7 @@ export function buildProfitLoss(inputs: ProfitLossInputs): ProfitLossFigures {
     item: 'Salaries paid',
     amountMinor: inputs.salariesPaidMinor,
   });
-  if (inputs.withheldMinor > 0n) {
+  if (inputs.withheldMinor !== 0n) {
     lines.push({
       section: 'EXPENSE',
       item: 'Salary deductions withheld (tax, EOBI, other)',
@@ -228,20 +229,17 @@ export async function loadProfitLoss(
         select: { amountMinor: true, paidOn: true, voidedAt: true },
       }),
       prisma.payrollLine.findMany({
+        // Lines with a payment made or voided in the range (a void books the
+        // reversal in its own month), or zero-net lines approved around it.
         where: {
-          status: 'PAID',
           run: { branchId, status: { in: [...PAYROLL_APPROVED] } },
           OR: [
-            {
-              payments: {
-                some: { paidOn: { gte: range.gte }, voidedAt: null },
-              },
-            },
+            { payments: { some: { paidOn: range } } },
+            { payments: { some: { voidedAt: voidedInRange } } },
             { netMinor: 0n, run: { approvedAt: { gte: approvedSince } } },
           ],
         },
         select: {
-          status: true,
           netMinor: true,
           basicMinor: true,
           allowancesMinor: true,
@@ -249,7 +247,9 @@ export async function loadProfitLoss(
           leaveDeductionMinor: true,
           deductionsMinor: true,
           detail: true,
-          payments: { where: { voidedAt: null }, select: { paidOn: true } },
+          payments: {
+            select: { amountMinor: true, paidOn: true, voidedAt: true },
+          },
           run: { select: { approvedAt: true } },
         },
       }),

@@ -246,6 +246,30 @@ describe('AuthService', () => {
       expect(until.getTime() - Date.now()).toBeGreaterThan(14 * 60_000);
     });
 
+    it('keeps authenticated re-check failures apart from sign-in failures of strangers', async () => {
+      const users = {
+        incrementFailures: jest.fn().mockResolvedValue(19),
+        lock: jest.fn().mockResolvedValue(true),
+      };
+      const lockout = new LockoutService(
+        users as unknown as UserAccountRepository,
+        { recordNow: jest.fn() } as unknown as AuditService,
+        new MemoryCacheStore(),
+      );
+      const recheck = () =>
+        codeOf(lockout.registerFailure('u1', 'Current password is incorrect'));
+
+      // Strangers raised failedLoginCount to 19; one owner typo must not lock.
+      expect(await recheck()).toBe(ErrorCode.INVALID_CREDENTIALS);
+      expect(users.incrementFailures).not.toHaveBeenCalled();
+      expect(users.lock).not.toHaveBeenCalled();
+      for (let i = 0; i < 3; i++)
+        expect(await recheck()).toBe(ErrorCode.INVALID_CREDENTIALS);
+      // The fifth wrong re-check still locks the account.
+      expect(await recheck()).toBe(ErrorCode.ACCOUNT_LOCKED);
+      expect(users.lock).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses an account-wide locked account without 2FA, without counting', async () => {
       const { service, users, hasher } = setup();
       users.findByIdentifier.mockResolvedValue(

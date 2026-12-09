@@ -28,7 +28,7 @@ export function ProgressBar({ percent, label, valueText, tone = "primary", class
         aria-valuenow={value}
         aria-label={label}
         aria-valuetext={valueText}
-        className="h-2 flex-1 overflow-hidden rounded-full bg-border/70"
+        className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken"
       >
         <div className={cn("h-full rounded-full transition-[width] duration-(--dur-slow) ease-standard", TONE_CLASS[tone])} style={{ width: `${value}%` }} />
       </div>

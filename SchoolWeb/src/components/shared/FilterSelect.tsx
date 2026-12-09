@@ -2,6 +2,7 @@
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/Select";
 import { cn } from "@/lib/cn";
+import { useActiveFilter } from "./FilterBar";
 import type { Option } from "./OptionSelect";
 
 const ALL = "__all";
@@ -17,6 +18,7 @@ interface FilterSelectProps {
 
 /** List filter with an "All" choice that clears the value. */
 export function FilterSelect({ label, options, value, onChange, allLabel, className }: FilterSelectProps) {
+  useActiveFilter(value !== undefined);
   return (
     <Select value={value ?? ALL} onValueChange={(next) => onChange(next === ALL ? undefined : next)}>
       <SelectTrigger aria-label={label} className={cn("md:w-48", className)}>

@@ -4,6 +4,7 @@ import { FilterSelect } from "@/components/shared/FilterSelect";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import { BranchPickerSelect } from "@/features/branches/components/BranchPickerSelect";
 import type { AcademicScope } from "../use-academic-scope";
+import { SCOPE_ROW } from "./scope-row";
 
 interface AcademicScopeBarProps {
   scope: AcademicScope;
@@ -14,7 +15,7 @@ interface AcademicScopeBarProps {
 /** Branch (when more than one), session and optional class pickers bound to useAcademicScope. */
 export function AcademicScopeBar({ scope, withClass }: AcademicScopeBarProps) {
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+    <div className={SCOPE_ROW}>
       <BranchPickerSelect picker={scope.picker} className="md:w-56" />
       <OptionSelect
         label="Session"

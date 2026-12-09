@@ -47,7 +47,7 @@ export function CheckboxList({
           options.map((option) => {
             const optionId = `${id}-${option.id}`;
             return (
-              <div key={option.id} className="flex items-center gap-3 rounded-input px-2 py-2 hover:bg-selected/60">
+              <div key={option.id} className="flex items-center gap-3 rounded-input px-2 py-2 hover:bg-surface-muted">
                 <Checkbox
                   id={optionId}
                   checked={selected.has(option.id)}

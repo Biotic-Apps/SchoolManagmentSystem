@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, MessageSquare } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { PersonAvatar } from "@/components/shared/PersonAvatar";
@@ -28,7 +29,7 @@ function DateDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 py-2">
       <div className="h-px flex-1 bg-border" />
-      <span className="select-none text-caption text-fg-muted">{label}</span>
+      <span className="select-none text-micro font-medium text-fg-muted">{label}</span>
       <div className="h-px flex-1 bg-border" />
     </div>
   );
@@ -57,7 +58,7 @@ export function Conversation({ threadId, readOnly, onBack }: ConversationProps) 
   return (
     <>
       {/* ---- Header ---- */}
-      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 py-4">
+      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 py-3">
         <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Back to conversations" onClick={onBack}>
           <ArrowLeft />
         </Button>
@@ -84,7 +85,7 @@ export function Conversation({ threadId, readOnly, onBack }: ConversationProps) 
       </div>
 
       {/* ---- Message list ---- */}
-      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto bg-background px-4 py-4">
+      <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-surface-muted px-4 py-4 sm:px-6">
         {chat.canLoadEarlier && (
           <button
             type="button"
@@ -98,24 +99,21 @@ export function Conversation({ threadId, readOnly, onBack }: ConversationProps) 
 
         {query.isLoading && (
           <div className="flex flex-col gap-3">
-            <Skeleton className="h-14 w-3/5 rounded-2xl rounded-bl-md" />
-            <Skeleton className="h-10 w-2/5 self-end rounded-2xl rounded-br-md" />
-            <Skeleton className="h-14 w-1/2 rounded-2xl rounded-bl-md" />
+            <Skeleton className="h-14 w-3/5 rounded-card" />
+            <Skeleton className="h-10 w-2/5 self-end rounded-card" />
+            <Skeleton className="h-14 w-1/2 rounded-card" />
           </div>
         )}
 
         {!!query.error && <ErrorState error={query.error} onRetry={() => query.refetch()} />}
 
         {!query.isLoading && !query.error && messages.length === 0 && (
-          <div className="m-auto flex flex-col items-center gap-3 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-surface">
-              <MessageSquare className="size-7 text-fg-muted" />
-            </div>
-            <p className="text-label font-medium text-fg-muted">No messages yet</p>
-            <p className="max-w-xs text-caption text-fg-muted">
-              Start the conversation by sending the first message below.
-            </p>
-          </div>
+          <EmptyState
+            icon={MessageSquare}
+            title="No messages yet"
+            description="Start the conversation by sending the first message below."
+            className="m-auto"
+          />
         )}
 
         {messages.map((message, i) => (

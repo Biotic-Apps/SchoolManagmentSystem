@@ -21,10 +21,12 @@ export function AssignmentsTab({ staffId, branchId, canEdit }: AssignmentsTabPro
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SessionPicker picker={tab.session} />
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 md:flex-none">
+          <SessionPicker picker={tab.session} />
+        </div>
         {tab.canAdd && (
-          <Button onClick={() => tab.add.show(true)} className="self-start">
+          <Button onClick={() => tab.add.show(true)} className="shrink-0">
             <Plus />
             Add assignment
           </Button>

@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { fieldError } from "@/components/shared/form/field-error";
 import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { cardSelected, focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/time";
 import { modeLabel, weekdayLabel } from "../options";
@@ -38,8 +39,9 @@ export function SlotPicker({ booking }: { booking: ParentBooking }) {
                   title={[modeLabel(slot.mode), slot.location, slot.staffName].filter(Boolean).join(" · ")}
                   onClick={() => booking.selectSlot(slot.id)}
                   className={cn(
-                    "h-9 whitespace-nowrap rounded-input border px-3 text-label font-medium transition-colors",
-                    selected ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-fg hover:bg-selected/60",
+                    "h-11 whitespace-nowrap rounded-input border px-3 text-label font-medium tabular-nums transition-colors sm:h-9",
+                    selected ? cardSelected : "border-border-strong bg-surface text-fg hover:bg-surface-muted",
+                    focusRing,
                   )}
                 >
                   {formatTime(slot.startTime)}

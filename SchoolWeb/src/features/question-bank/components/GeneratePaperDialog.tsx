@@ -83,7 +83,7 @@ export function GeneratePaperDialog({
       </FormSection>
       <FormSection title="Sections">
         {fields.map((field, index) => (
-          <div key={field.id} className="mb-4 rounded-lg border border-border p-4">
+          <div key={field.id} className="mb-4 rounded-card border border-border p-4">
             <div className="mb-2 flex items-center justify-between">
               <span className="text-label font-medium">Section {index + 1}</span>
               {fields.length > 1 && (

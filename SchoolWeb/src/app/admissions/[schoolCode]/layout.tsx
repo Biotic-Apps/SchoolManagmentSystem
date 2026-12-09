@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function AdmissionLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-surface">
+    <div className="min-h-dvh bg-background">
       {children}
     </div>
   );

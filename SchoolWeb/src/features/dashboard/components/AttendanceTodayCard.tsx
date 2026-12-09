@@ -4,40 +4,54 @@ import { cn } from "@/lib/cn";
 import type { AttendanceToday } from "../types";
 import { TodayCard } from "./TodayCard";
 
-const ITEMS: { key: keyof AttendanceToday; label: string; dot: string; bar: string }[] = [
-  { key: "present", label: "Present", dot: "bg-success", bar: "bg-success" },
-  { key: "absent", label: "Absent", dot: "bg-error", bar: "bg-error" },
-  { key: "late", label: "Late", dot: "bg-[#c98a12]", bar: "bg-[#e0a43a]" },
-  { key: "unmarked", label: "Unmarked", dot: "bg-border-strong", bar: "bg-border" },
+const ITEMS: { key: keyof AttendanceToday; label: string; color: string; alert?: string }[] = [
+  { key: "present", label: "Present", color: "bg-success" },
+  { key: "absent", label: "Absent", color: "bg-error", alert: "text-error" },
+  { key: "late", label: "Late", color: "bg-warning" },
+  { key: "unmarked", label: "Unmarked", color: "bg-border-strong" },
 ];
 
+/** Today's student attendance: one stacked bar and four counts; only a non-zero absent count is coloured. */
 export function AttendanceTodayCard({ counts, linked }: { counts: AttendanceToday; linked: boolean }) {
   const total = ITEMS.reduce((sum, item) => sum + counts[item.key], 0);
+  const marked = total - counts.unmarked;
+  const percent = marked > 0 ? Math.round(((counts.present + counts.late) / marked) * 100) : null;
 
   return (
     <TodayCard title="Attendance today" icon={CalendarCheck} href={linked ? "/attendance" : null}>
       <div className="flex flex-col gap-4">
+        {percent !== null && (
+          <p className="text-caption text-fg-muted">
+            <span className="font-semibold tabular-nums text-fg">{percent}%</span> of marked students are in school
+            {counts.unmarked > 0 && ` · ${counts.unmarked} not marked yet`}
+          </p>
+        )}
         {total > 0 && (
-          <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-background">
+          <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-sunken">
             {ITEMS.map((item) =>
               counts[item.key] ? (
                 <span
                   key={item.key}
-                  className={cn("h-full origin-left animate-fade-in", item.bar)}
+                  className={cn("h-full origin-left animate-fade-in", item.color)}
                   style={{ width: `${(counts[item.key] / total) * 100}%` }}
                 />
               ) : null,
             )}
           </div>
         )}
-        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-4 md:divide-x md:divide-border">
           {ITEMS.map((item) => (
-            <div key={item.key} className="flex flex-col gap-1 rounded-xl border border-border/50 bg-surface/80 px-4 py-3 shadow-xs">
+            <div key={item.key} className="flex flex-col gap-1 md:px-4 md:first:pl-0">
               <dt className="flex items-center gap-2 text-caption text-fg-muted">
-                <span aria-hidden className={cn("size-2 rounded-full", item.dot)} />
+                <span aria-hidden className={cn("size-2 rounded-full", item.color)} />
                 {item.label}
               </dt>
-              <dd className="text-[22px] font-semibold leading-7 tabular-nums text-fg">
+              <dd
+                className={cn(
+                  "text-[22px] font-semibold leading-7 tabular-nums text-fg",
+                  item.alert && counts[item.key] > 0 && item.alert,
+                )}
+              >
                 <AnimatedNumber value={counts[item.key]} />
               </dd>
             </div>

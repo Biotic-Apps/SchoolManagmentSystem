@@ -9,7 +9,7 @@ interface SidebarNavLinkProps {
   onNavigate?: () => void;
 }
 
-/** One menu entry: purple pill with an edge marker when it is the current section. */
+/** One menu entry: the current section gets a light brand tint, brand text and a brand icon. */
 export function SidebarNavLink({ item: { route, label, icon: Icon }, active, onNavigate }: SidebarNavLinkProps) {
   return (
     <Link
@@ -17,24 +17,15 @@ export function SidebarNavLink({ item: { route, label, icon: Icon }, active, onN
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group/nav relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-label font-medium transition-all duration-(--dur-quick)",
-        active
-          ? "bg-selected font-semibold text-primary shadow-xs border border-primary/15"
-          : "text-fg-muted hover:bg-selected/50 hover:text-fg border border-transparent",
+        "group/nav relative flex min-h-9 items-center gap-3 rounded-card px-3 py-2 text-label font-medium transition-colors duration-(--dur-quick)",
+        active ? "bg-primary-100 text-on-selected" : "text-fg hover:bg-surface-sunken",
         focusRing,
       )}
     >
-      <span
-        aria-hidden
-        className={cn(
-          "absolute inset-y-2 -left-3 w-[3px] rounded-r-full bg-primary transition-[opacity,scale] duration-(--dur-standard) ease-standard motion-reduce:transition-none",
-          active ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0",
-        )}
-      />
       <Icon
         className={cn(
           "size-[18px] shrink-0 transition-colors duration-(--dur-quick)",
-          active ? "text-primary" : "text-fg-muted/70 group-hover/nav:text-primary/70",
+          active ? "text-primary" : "text-fg-muted group-hover/nav:text-fg",
         )}
       />
       <span className="leading-snug">{label}</span>

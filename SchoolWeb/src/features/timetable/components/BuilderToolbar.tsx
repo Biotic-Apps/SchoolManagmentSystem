@@ -16,7 +16,7 @@ export function BuilderToolbar({ view }: { view: BuilderState }) {
     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={TONE[view.state]}>{stateLabel(view.builder.timetable)}</Badge>
-        {view.canEdit && <SaveIndicator status={view.saveStatus} />}
+        {view.canEdit && view.saveStatus !== "idle" && <SaveIndicator status={view.saveStatus} />}
         {!view.canEdit && <span className="text-caption text-fg-muted">View only</span>}
       </div>
       {view.canEdit && (

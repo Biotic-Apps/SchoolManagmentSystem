@@ -35,7 +35,7 @@ export function SubmissionsPanel({ homework, open, onClose }: SubmissionsPanelPr
       <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
         <SheetContent>
           <div className="flex flex-col gap-1 border-b border-border px-6 py-4">
-            <SheetTitle className="text-heading text-fg">{homework.title}</SheetTitle>
+            <SheetTitle className="text-card-title font-semibold text-fg">{homework.title}</SheetTitle>
             <SheetDescription className="text-caption text-fg-muted">
               {homework.subject.name} &middot; Due {homework.dueDate} &middot;{" "}
               {query.data?.length ?? 0} submissions

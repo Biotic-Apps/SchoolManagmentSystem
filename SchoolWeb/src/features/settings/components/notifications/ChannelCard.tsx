@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { CheckboxField } from "@/components/shared/form/CheckboxField";
 import { TextField } from "@/components/shared/form/TextField";
+import { IconTile } from "@/components/shared/IconTile";
 import { Card, CardContent } from "@/components/ui/Card";
 
 interface ChannelCardProps {
@@ -16,7 +17,7 @@ interface ChannelCardProps {
 }
 
 /** One delivery channel: an on/off switch and its sender setting (disabled while the channel is off). */
-export function ChannelCard({ channel, icon: Icon, title, description, switchLabel, field }: ChannelCardProps) {
+export function ChannelCard({ channel, icon, title, description, switchLabel, field }: ChannelCardProps) {
   const { control } = useFormContext();
   const enabled = useWatch({ control, name: `${channel}.enabled` }) === true;
 
@@ -24,9 +25,7 @@ export function ChannelCard({ channel, icon: Icon, title, description, switchLab
     <Card>
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-input bg-selected text-on-selected">
-            <Icon className="size-5" />
-          </span>
+          <IconTile icon={icon} tone="neutral" />
           <div className="flex min-w-0 flex-col gap-0.5">
             <h3 className="text-body font-semibold text-fg">{title}</h3>
             <p className="text-caption text-fg-muted">{description}</p>

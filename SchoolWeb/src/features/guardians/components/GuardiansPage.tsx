@@ -22,7 +22,7 @@ export function GuardiansPage() {
       <PageHeader
         title="Parents & Guardians"
         description="Guardian records, parent app accounts and child link requests."
-        actions={<BranchPickerSelect picker={picker} />}
+        actions={picker.showPicker ? <BranchPickerSelect picker={picker} /> : undefined}
       />
       {picker.isLoading && <Skeleton className="h-64 w-full" />}
       {!picker.isLoading && !!picker.error && (

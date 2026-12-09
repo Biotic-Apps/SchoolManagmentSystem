@@ -42,8 +42,8 @@ export function TileSelectGroup({ id, label, groups, value, onChange, disabled }
                   className={cn(
                     "flex h-9 min-w-0 items-center gap-2 rounded-input border px-2.5 text-left text-label transition-colors disabled:opacity-60",
                     selected
-                      ? "border-primary bg-surface text-fg"
-                      : "border-border bg-background text-fg-muted hover:border-border-strong",
+                      ? "border-primary bg-primary-50 text-fg"
+                      : "border-border-strong bg-surface text-fg-muted hover:border-border-hover hover:bg-surface-muted",
                     focusRing,
                   )}
                 >

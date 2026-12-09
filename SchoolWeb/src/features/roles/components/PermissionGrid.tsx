@@ -12,15 +12,17 @@ interface PermissionGridProps {
 
 export function PermissionGrid({ rows, selection, readOnly }: PermissionGridProps) {
   return (
-    <div className="max-h-[50vh] overflow-auto rounded-card border border-border">
-      <table className="w-full border-collapse text-label">
-        <thead className="sticky top-0 z-10 bg-surface">
-          <tr className="border-b border-border">
-            <th className="px-3 py-2 text-left font-medium text-fg-muted">Module</th>
+    <div className="max-h-[50vh] min-w-0 max-w-full overflow-auto rounded-card border border-border bg-surface">
+      <table className="w-full border-separate border-spacing-0 text-label">
+        <thead className="sticky top-0 z-20">
+          <tr>
+            <th scope="col" className="sticky left-0 z-10 min-w-40 border-b border-r border-border bg-surface-muted px-3 py-2 text-left text-micro font-medium text-fg-muted sm:min-w-52">
+              Module
+            </th>
             {MATRIX_ACTIONS.map((action) => (
-              <th key={action} className="px-2 py-2 text-center font-medium text-fg-muted">
+              <th key={action} scope="col" className="min-w-16 border-b border-border bg-surface-muted px-2 py-2 text-center font-medium text-fg-muted">
                 <div className="flex flex-col items-center gap-1.5">
-                  <span className="text-caption">{ACTION_LABELS[action]}</span>
+                  <span className="text-micro">{ACTION_LABELS[action]}</span>
                   <Checkbox
                     aria-label={`Toggle ${ACTION_LABELS[action]} for all modules`}
                     checked={selection.columnState(action)}
@@ -34,9 +36,9 @@ export function PermissionGrid({ rows, selection, readOnly }: PermissionGridProp
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.module} className="border-b border-border last:border-b-0 hover:bg-selected/40">
-              <td className="px-3 py-2">
-                <label className="flex items-center gap-2 text-fg">
+            <tr key={row.module} className="group [&:last-child>*]:border-b-0">
+              <th scope="row" className="sticky left-0 z-[1] border-b border-r border-border bg-surface px-3 py-2 text-left font-normal group-hover:bg-surface-muted">
+                <label className="flex min-h-7 items-center gap-2 text-fg">
                   <Checkbox
                     aria-label={`Toggle all ${row.label} permissions`}
                     checked={selection.rowState(row)}
@@ -45,11 +47,11 @@ export function PermissionGrid({ rows, selection, readOnly }: PermissionGridProp
                   />
                   {row.label}
                 </label>
-              </td>
+              </th>
               {MATRIX_ACTIONS.map((action) => {
                 const permission = row.cells[action];
                 return (
-                  <td key={action} className="px-2 py-2 text-center">
+                  <td key={action} className="border-b border-border px-2 py-2 text-center group-hover:bg-surface-muted">
                     {permission && (
                       <Checkbox
                         className="mx-auto"

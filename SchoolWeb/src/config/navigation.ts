@@ -122,7 +122,7 @@ export const ROLE_MENUS: Record<RoleKey, readonly NavId[]> = {
     "complaints", "certificates", "approvals", "reports", "settings", "profile",
   ],
   PRINCIPAL: [
-    "dashboard", "branches", "classes", "students", "admissions", "guardians", "staff", "timetable",
+    "dashboard", "branches", "users", "classes", "students", "admissions", "guardians", "staff", "timetable",
     "attendance", "diary", "homework", "activities", "notices", "exams", "question_bank", "fees", "payroll",
     "expenses", "inventory", "accounts", "health", "pickup", "messages", "meetings", "complaints",
     "certificates", "approvals", "reports", "my_salary", "settings", "profile",

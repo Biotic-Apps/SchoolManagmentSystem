@@ -18,20 +18,20 @@ interface WeekGridCellProps {
   children: ReactNode;
 }
 
-const BOX = "flex min-h-16 w-full flex-col items-start gap-0.5 rounded-input px-2 py-1.5 text-left";
+const BOX = "flex min-h-16 w-full min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-input px-2 py-1.5 text-left";
 
 /** One day × period cell: a lesson (clickable in the editor), that day's break, or "—" when the day has no such period. */
 export function WeekGridCell({ day, row, position, info, mark, onClick, children }: WeekGridCellProps) {
   if (info.kind === "none") {
     return (
-      <div className={cn(BOX, "items-center justify-center text-fg-muted")} title={`No ${row.title} on ${day.title}`}>
+      <div className={cn(BOX, "items-center justify-center text-fg-subtle")} title={`No ${row.title} on ${day.title}`}>
         —
       </div>
     );
   }
   if (info.kind === "break") {
     return (
-      <div className={cn(BOX, "bg-background text-caption text-fg-muted")}>
+      <div className={cn(BOX, "bg-surface-sunken text-caption text-fg-muted")}>
         {info.label}
         {info.time && <span>{info.time}</span>}
       </div>
@@ -60,7 +60,7 @@ export function WeekGridCell({ day, row, position, info, mark, onClick, children
       onClick={() => onClick(day.day, row)}
       aria-label={`${day.title} ${row.title}${info.time ? `, ${info.time}` : `, ${row.time}`}${mark ? `. ${mark.message}` : ""}`}
       title={mark?.message}
-      className={cn(BOX, "border border-dashed border-border hover:bg-selected/60", markClass, focusRing)}
+      className={cn(BOX, "border border-dashed border-border-strong hover:border-border-hover hover:bg-surface-muted", markClass, focusRing)}
     >
       {content}
     </button>

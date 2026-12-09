@@ -45,7 +45,7 @@ function MeridiemToggle({ value, onChange }: { value: Meridiem; onChange: (value
           onClick={() => onChange(option)}
           className={cn(
             "px-3 py-1 text-label font-medium transition-colors",
-            value === option ? "bg-primary text-on-primary" : "bg-surface text-fg-muted hover:bg-selected",
+            value === option ? "bg-primary text-on-primary" : "bg-surface text-fg-muted hover:bg-surface-sunken",
             focusRing,
           )}
         >

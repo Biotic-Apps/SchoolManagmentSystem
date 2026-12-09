@@ -96,7 +96,7 @@ class NavigationCatalogTest {
     @Test
     fun menu_sizes_match_navigation_doc() {
         assertEquals(32, NavigationCatalog.defaultOrder(RoleKey.SUPER_ADMIN).size)
-        assertEquals(31, NavigationCatalog.defaultOrder(RoleKey.PRINCIPAL).size)
+        assertEquals(32, NavigationCatalog.defaultOrder(RoleKey.PRINCIPAL).size)
         assertEquals(22, NavigationCatalog.defaultOrder(RoleKey.COORDINATOR).size)
         assertEquals(20, NavigationCatalog.defaultOrder(RoleKey.HEAD_TEACHER).size)
         assertEquals(16, NavigationCatalog.defaultOrder(RoleKey.TEACHER).size)

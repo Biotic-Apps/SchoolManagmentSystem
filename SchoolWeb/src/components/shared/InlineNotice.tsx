@@ -3,9 +3,9 @@ import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const TONES = {
-  info: { className: "bg-info-soft text-info", icon: Info },
-  warning: { className: "bg-warning-soft text-warning", icon: TriangleAlert },
-  error: { className: "bg-error-soft text-error", icon: CircleAlert },
+  info: { className: "border border-info-border bg-info-soft text-info", icon: Info },
+  warning: { className: "border border-warning-border bg-warning-soft text-warning", icon: TriangleAlert },
+  error: { className: "border border-error-border bg-error-soft text-error", icon: CircleAlert },
 };
 
 interface InlineNoticeProps {

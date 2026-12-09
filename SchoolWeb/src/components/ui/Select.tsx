@@ -17,7 +17,7 @@ export const SelectTrigger = forwardRef<
   return (
     <SelectPrimitive.Trigger
       ref={ref}
-      className={cn(fieldBase, "group/select flex h-11 items-center justify-between gap-2 text-left data-[placeholder]:text-fg-muted", className)}
+      className={cn(fieldBase, "group/select flex h-11 sm:h-10 items-center justify-between gap-2 text-left data-[placeholder]:text-fg-muted", className)}
       {...props}
     >
       <span className="truncate">{children}</span>
@@ -39,7 +39,7 @@ export const SelectContent = forwardRef<
         position={position}
         sideOffset={4}
         className={cn(
-          "z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] origin-(--radix-select-content-transform-origin) overflow-hidden p-1.5",
+          "z-50 max-h-72 min-w-[var(--radix-select-trigger-width)] origin-(--radix-select-content-transform-origin) overflow-hidden p-1",
           overlaySurface,
           popMotion,
           className,
@@ -63,8 +63,8 @@ export const SelectItem = forwardRef<
     <SelectPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-pointer select-none items-center rounded-lg py-2 pl-3 pr-8 transition-colors duration-100 text-label text-fg outline-none",
-        "data-[highlighted]:bg-selected data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex min-h-9 cursor-pointer select-none items-center rounded-input py-1.5 pl-2.5 pr-8 transition-colors duration-100 text-label text-fg outline-none",
+        "data-[highlighted]:bg-surface-sunken data-[state=checked]:font-medium data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className,
       )}
       {...props}

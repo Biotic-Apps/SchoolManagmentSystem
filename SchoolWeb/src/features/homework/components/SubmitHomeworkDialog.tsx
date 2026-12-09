@@ -53,7 +53,7 @@ export function SubmitHomeworkDialog({ homework, studentId, open, onClose }: Sub
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent>
         <div className="flex flex-col gap-1 border-b border-border px-6 py-4">
-          <SheetTitle className="text-heading text-fg">{homework.title}</SheetTitle>
+          <SheetTitle className="text-card-title font-semibold text-fg">{homework.title}</SheetTitle>
           <SheetDescription className="text-caption text-fg-muted">
             {homework.subject.name} &middot; Due {homework.dueDate}
             {homework.maxMarks != null ? ` &middot; Max marks: ${homework.maxMarks}` : ""}
@@ -102,7 +102,7 @@ export function SubmitHomeworkDialog({ homework, studentId, open, onClose }: Sub
           )}
 
           {sub && sub.status === "RETURNED" && (
-            <div className="mb-4 rounded-card border border-warning/30 bg-warning/5 p-4">
+            <div className="mb-4 rounded-card border border-warning-border bg-warning-soft p-4">
               <p className="font-semibold text-fg">Returned for revision</p>
               {sub.feedback && <p className="mt-1 text-label text-fg-muted">{sub.feedback}</p>}
             </div>

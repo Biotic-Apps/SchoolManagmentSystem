@@ -11,7 +11,7 @@ export function CountBadge({ count, className }: CountBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-caption font-semibold tabular-nums text-on-primary",
+        "inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-micro font-semibold tabular-nums text-on-primary",
         className,
       )}
     >

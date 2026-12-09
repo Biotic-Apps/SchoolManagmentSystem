@@ -1,10 +1,18 @@
+import { useWatch } from "react-hook-form";
 import { useSession } from "@/features/auth/session-context";
 import type { SessionUser } from "@/features/auth/types";
 import { toast } from "@/lib/toast";
 import { useServerForm } from "@/lib/use-server-form";
 import { updateMe } from "./api";
 import { conflictToField } from "./conflict-field";
-import { profileFormDefaults, profileSchema, toProfileInput, type ProfileFormValues } from "./schemas";
+import {
+  profileFormDefaults,
+  profileSchema,
+  sameEmail,
+  samePhone,
+  toProfileInput,
+  type ProfileFormValues,
+} from "./schemas";
 
 export function useProfileForm() {
   const { session, updateUser } = useSession();
@@ -14,7 +22,7 @@ export function useProfileForm() {
     defaultValues: profileFormDefaults(session?.user),
     onSubmit: async (values) => {
       try {
-        return await updateMe(toProfileInput(values));
+        return await updateMe(toProfileInput(values, session?.user));
       } catch (error) {
         throw conflictToField(error);
       }
@@ -26,8 +34,10 @@ export function useProfileForm() {
     },
   });
 
-  const { dirtyFields } = result.form.formState;
-  // Changing the sign-in email/phone needs the current password.
-  const contactChanged = !!(dirtyFields.email || dirtyFields.phone);
+  const [email, phone] = useWatch({ control: result.form.control, name: ["email", "phone"] });
+  // Changing the sign-in email/phone needs the current password; a different
+  // capitalisation or phone format (0300… vs +92300…) is not a change.
+  const user = session?.user;
+  const contactChanged = !sameEmail(email, user?.email) || !samePhone(phone, user?.phone);
   return { ...result, dirty: result.form.formState.isDirty, contactChanged };
 }

@@ -38,7 +38,7 @@ export function WeekdayPicker({ value, onChange, id, disabled }: WeekdayPickerPr
             onClick={() => toggle(day.value)}
             className={cn(
               "h-9 min-w-12 rounded-input border px-3 text-label font-medium transition-colors disabled:opacity-60",
-              selected ? "border-primary bg-primary text-on-primary" : "border-border bg-surface text-fg hover:bg-selected/60",
+              selected ? "border-primary bg-primary-50 text-on-selected" : "border-border-strong bg-surface text-fg hover:border-border-hover hover:bg-surface-muted",
               focusRing,
             )}
           >

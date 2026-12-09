@@ -51,7 +51,7 @@ export function ScheduleClassGroup(props: ScheduleClassGroupProps) {
           )
         }
       />
-      <div className="min-w-0 max-w-full overflow-hidden rounded-card border border-border bg-surface shadow-card">
+      <div className="min-w-0 max-w-full overflow-hidden rounded-card border border-border bg-surface">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
@@ -68,7 +68,7 @@ export function ScheduleClassGroup(props: ScheduleClassGroupProps) {
           <TableBody>
             {rows.length === 0 && (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={HEADERS.length + 1} className="text-fg-muted">
+                <TableCell colSpan={HEADERS.length + 1} className="text-center text-fg-muted">
                   No papers for this class yet.
                 </TableCell>
               </TableRow>

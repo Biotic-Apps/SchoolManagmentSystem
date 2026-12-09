@@ -5,6 +5,7 @@ import { CreditCard, ExternalLink } from "lucide-react";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { MoneyText } from "@/components/shared/MoneyText";
 import { Button } from "@/components/ui/Button";
+import { cardSelected, focusRing } from "@/components/ui/styles";
 import {
   Dialog,
   DialogContent,
@@ -14,9 +15,18 @@ import {
   DialogTitle,
 } from "@/components/ui/Dialog";
 import { errorMessage } from "@/lib/error-messages";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import { useInitiateOnlinePayment } from "../../online-payments-api";
 import type { Invoice } from "../../types";
+
+/** Choice row: neutral card, brand tint and border once picked. */
+const choiceClass = (picked: boolean) =>
+  cn(
+    "flex w-full items-center gap-3 rounded-card border text-left transition-colors duration-(--dur-quick)",
+    focusRing,
+    picked ? cardSelected : "border-border bg-surface hover:border-border-hover hover:bg-surface-muted",
+  );
 
 const GATEWAY_INFO: Record<string, { name: string; description: string }> = {
   JAZZCASH: { name: "JazzCash", description: "Pay using JazzCash mobile wallet" },
@@ -73,7 +83,7 @@ export function PayOnlineDialog({ invoice: initial, invoices, gateway, open, onO
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Pay Online</DialogTitle>
+          <DialogTitle>Pay online</DialogTitle>
           <DialogDescription>
             {invoice && (
               <span>
@@ -86,23 +96,22 @@ export function PayOnlineDialog({ invoice: initial, invoices, gateway, open, onO
 
         {choices.length > 1 && (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-fg-muted">Invoice to pay (oldest due first):</p>
+            <p className="text-label font-medium text-fg">
+              Invoice to pay <span className="font-normal text-fg-muted">(oldest due first)</span>
+            </p>
             {choices.map((row) => (
               <button
                 key={row.id}
                 type="button"
                 aria-pressed={invoice?.id === row.id}
                 onClick={() => setPickedId(row.id)}
-                className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-2 text-left text-sm transition-colors ${
-                  invoice?.id === row.id
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/40 hover:bg-selected"
-                }`}
+                className={cn(choiceClass(invoice?.id === row.id), "justify-between px-4 py-2.5 text-label")}
               >
-                <span>
-                  {row.invoiceNo} · due {formatDate(row.dueDate)}
+                <span className="min-w-0">
+                  <span className="font-medium text-fg">{row.invoiceNo}</span>
+                  <span className="text-fg-muted"> · due {formatDate(row.dueDate)}</span>
                 </span>
-                <MoneyText amountMinor={row.balanceMinor} currency={row.currency} />
+                <MoneyText amountMinor={row.balanceMinor} currency={row.currency} className="font-medium text-fg" />
               </button>
             ))}
           </div>
@@ -115,23 +124,19 @@ export function PayOnlineDialog({ invoice: initial, invoices, gateway, open, onO
           </InlineNotice>
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-fg-muted">Payment method:</p>
+            <p className="text-label font-medium text-fg">Payment method</p>
             {options.map((option) => (
               <button
                 key={option.id}
                 type="button"
                 aria-pressed={chosen === option.id}
                 onClick={() => setSelected(option.id)}
-                className={`flex items-center gap-3 rounded-xl border p-4 text-left transition-colors ${
-                  chosen === option.id
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/40 hover:bg-selected"
-                }`}
+                className={cn(choiceClass(chosen === option.id), "p-4")}
               >
                 <CreditCard className="size-5 shrink-0 text-fg-muted" />
                 <div>
-                  <p className="font-medium">{option.name}</p>
-                  <p className="text-sm text-fg-muted">{option.description}</p>
+                  <p className="text-label font-medium text-fg">{option.name}</p>
+                  <p className="text-caption text-fg-muted">{option.description}</p>
                 </div>
               </button>
             ))}

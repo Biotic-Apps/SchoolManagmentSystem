@@ -20,7 +20,7 @@ export function TodayCard({ title, href, linkLabel = "Open", icon, children }: T
     <Card className="flex h-full flex-col">
       <CardHeader className="flex-row items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {icon && <IconTile icon={icon} size="sm" />}
+          {icon && <IconTile icon={icon} tone="neutral" size="sm" />}
           <CardTitle className="truncate">{title}</CardTitle>
         </div>
         {href && (

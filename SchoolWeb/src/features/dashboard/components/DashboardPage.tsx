@@ -1,9 +1,10 @@
 "use client";
 
-import { LayoutDashboard, Search } from "lucide-react";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { NoticesFeedCard } from "@/features/notices/components/NoticesFeedCard";
 import { SetupChecklistCard } from "@/features/school-setup/components/SetupChecklistCard";
 import { useDashboard } from "../use-dashboard";
+import { useTodayGreeting } from "../use-today-greeting";
 import { AttendanceTodayCard } from "./AttendanceTodayCard";
 import { ParentHomePanel } from "./parent/ParentHomePanel";
 import { DashboardScopeBar } from "./DashboardScopeBar";
@@ -11,43 +12,35 @@ import { PendingPanel } from "./PendingPanel";
 import { SummaryStats } from "./SummaryStats";
 import { TeacherTodayPanel } from "./TeacherTodayPanel";
 
+/** "Branch name" when the dashboard covers one branch, "All branches" when it spans several. */
+function scopeLabel(dashboard: ReturnType<typeof useDashboard>): string | null {
+  const { scope } = dashboard;
+  const branches = scope.branches;
+  if (scope.scope.branchId) return branches.find((branch) => branch.id === scope.scope.branchId)?.name ?? null;
+  if (branches.length === 1) return branches[0].name;
+  if (branches.length > 1) return "All branches";
+  return null;
+}
+
 export function DashboardPage() {
   const dashboard = useDashboard();
+  const { date, greeting } = useTodayGreeting();
   const isParent = dashboard.view === "parent";
   const firstName = dashboard.greetingName.split(" ")[0] || dashboard.greetingName;
+  const description = [date, isParent ? null : scopeLabel(dashboard)].filter(Boolean).join(" · ");
 
   return (
     <>
-      {/* Welcome banner */}
-      <div className="flex flex-col gap-4 rounded-2xl bg-gradient-to-br from-primary/[0.08] via-selected/60 to-accent-pink/[0.08] p-6 border border-primary/10 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[24px] font-bold tracking-[-0.02em] text-fg sm:text-page-title">
-            Hey {firstName} <LayoutDashboard aria-hidden className="inline-block size-6 text-primary" />
-          </h1>
-          <p className="text-label text-fg-muted">
-            {dashboard.title} &mdash; here is what is happening today.
-          </p>
-        </div>
-        {/* Search on desktop */}
-        <div className="relative hidden sm:block sm:w-72">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-muted/60"
-          />
-          <input
-            type="search"
-            placeholder="Search anything..."
-            aria-label="Search dashboard"
-            className="h-10 w-full rounded-full border border-border/60 bg-surface pl-10 pr-4 text-label text-fg placeholder:text-fg-muted/50 outline-none shadow-xs transition-all duration-200 focus:border-primary/40 focus:bg-surface focus:shadow-sm focus:ring-2 focus:ring-primary/10 [&::-webkit-search-cancel-button]:hidden"
-          />
-        </div>
-      </div>
+      <PageHeader
+        title={firstName ? `${greeting}, ${firstName}` : dashboard.title}
+        description={description || undefined}
+        actions={isParent || !dashboard.scope.showPicker ? undefined : <DashboardScopeBar scope={dashboard.scope} />}
+      />
 
       {isParent ? (
         <ParentHomePanel />
       ) : (
         <>
-          <DashboardScopeBar scope={dashboard.scope} />
           <SetupChecklistCard branchId={dashboard.scope.scope.branchId} />
           {dashboard.showPending && <PendingPanel branchId={dashboard.scope.scope.branchId} />}
           {dashboard.view === "teacher" && <TeacherTodayPanel />}

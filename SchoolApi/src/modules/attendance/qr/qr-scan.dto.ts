@@ -32,6 +32,9 @@ export class QrScanLogDto {
   publicId!: string;
   resolvedType?: 'STUDENT' | 'STAFF' | null;
   resolvedName?: string | null;
+  /** MARKED, ALREADY_MARKED, NOT_FOUND, OUTSIDE_HOURS or REFUSED. */
   result!: string;
+  /** The refusal reason when result is REFUSED. */
+  reason?: string | null;
   scannedAt!: string;
 }

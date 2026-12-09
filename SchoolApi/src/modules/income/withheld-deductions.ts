@@ -41,32 +41,67 @@ export function withheldOfLine(line: WithheldLine): bigint {
 }
 
 export interface SettledLine extends WithheldLine {
-  status: string;
   netMinor: bigint;
-  payments: { paidOn: Date }[];
+  /** Every payment of the line, voided ones included. */
+  payments: { amountMinor: bigint; paidOn: Date; voidedAt: Date | null }[];
   run: { approvedAt: Date | null };
 }
 
-/**
- * School date (`YYYY-MM-DD`) the line's salary was settled: the last payment
- * once fully paid, or the run's approval day for a zero-net line (nothing to
- * pay). Null while salary is still owed — deductions are withheld when the
- * salary is paid, matching "Salaries paid" (cash basis).
- */
-export function settledOn(line: SettledLine): string | null {
-  if (line.status !== 'PAID') return null;
-  if (line.payments.length > 0) {
-    return line.payments
-      .map((p) => formatDate(p.paidOn))
-      .reduce((a, b) => (a > b ? a : b));
-  }
-  if (line.netMinor === 0n && line.run.approvedAt) {
-    return schoolDate(line.run.approvedAt);
-  }
-  return null;
+/** A withheld-deduction booking: + when settled, − when a void unsettles. */
+export interface WithheldMovement {
+  day: string;
+  amountMinor: bigint;
 }
 
-/** Withheld deductions of lines settled between `from` and `to` (inclusive). */
+/**
+ * Withheld deductions of one line as P&L movements, void-aware like
+ * "Salaries paid": the deductions are booked on the school day the salary was
+ * settled (the payment that made it fully paid; the run's approval day for a
+ * zero-net line). A void that leaves the line owing again books the reversal
+ * on the void day (school time), and paying it again books it once more, so a
+ * past or closed month is never rewritten.
+ */
+export function withheldMovements(line: SettledLine): WithheldMovement[] {
+  const amount = withheldOfLine(line);
+  if (amount === 0n) return [];
+  if (line.netMinor <= 0n) {
+    return line.run.approvedAt
+      ? [{ day: schoolDate(line.run.approvedAt), amountMinor: amount }]
+      : [];
+  }
+  // Payments before voids on the same day (a void never precedes its payment).
+  const events: { day: string; order: number; deltaMinor: bigint }[] = [];
+  for (const p of line.payments) {
+    const paidDay = formatDate(p.paidOn);
+    events.push({ day: paidDay, order: 0, deltaMinor: p.amountMinor });
+    if (p.voidedAt) {
+      const voidDay = schoolDate(p.voidedAt);
+      events.push({
+        day: voidDay > paidDay ? voidDay : paidDay,
+        order: 1,
+        deltaMinor: -p.amountMinor,
+      });
+    }
+  }
+  events.sort((a, b) =>
+    a.day === b.day ? a.order - b.order : a.day < b.day ? -1 : 1,
+  );
+  const moves: WithheldMovement[] = [];
+  let paid = 0n;
+  for (const event of events) {
+    const wasSettled = paid >= line.netMinor;
+    paid += event.deltaMinor;
+    const settled = paid >= line.netMinor;
+    if (settled && !wasSettled) {
+      moves.push({ day: event.day, amountMinor: amount });
+    } else if (wasSettled && !settled) {
+      moves.push({ day: event.day, amountMinor: -amount });
+    }
+  }
+  return moves;
+}
+
+/** Withheld deductions booked between `from` and `to` (inclusive). */
 export function withheldBetween(
   lines: readonly SettledLine[],
   from: string,
@@ -74,8 +109,9 @@ export function withheldBetween(
 ): bigint {
   let total = 0n;
   for (const line of lines) {
-    const day = settledOn(line);
-    if (day !== null && day >= from && day <= to) total += withheldOfLine(line);
+    for (const move of withheldMovements(line)) {
+      if (move.day >= from && move.day <= to) total += move.amountMinor;
+    }
   }
   return total;
 }

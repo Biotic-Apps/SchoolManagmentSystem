@@ -1,8 +1,9 @@
 "use client";
 
-import type { KeyboardEvent, ReactNode } from "react";
+import { useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { cellKey, type GridDay, type GridRow } from "../grid";
+import { parseIsoDate, todayIso } from "../week-dates";
 import type { CellInfo } from "../grid-frame";
 import type { CellMark } from "../conflict-marks";
 import { WeekGridCell } from "./WeekGridCell";
@@ -34,56 +35,111 @@ function moveFocus(event: KeyboardEvent<HTMLTableElement>) {
   }
 }
 
-/** Days as columns, periods as rows ("Period 1 · 8:00 – 8:40 AM"); break rows are shaded and span the week. */
+const subscribeNever = () => () => {};
+const localToday = () => todayIso();
+const noToday = () => null;
+
+/** Today's ISO date on the client; null while server rendering (the server's clock/zone may differ). */
+function useToday(): string | null {
+  return useSyncExternalStore(subscribeNever, localToday, noToday);
+}
+
+function isTodayColumn(day: GridDay, today: string | null): boolean {
+  if (!today) return false;
+  if (day.date) return day.date === today;
+  return ((parseIsoDate(today).getDay() + 6) % 7) + 1 === day.day;
+}
+
+const STICKY_COL = "sticky left-0 z-[1] w-28 border-r border-border sm:w-40";
+
+/**
+ * Days as columns, periods as rows ("Period 1 · 8:00 – 8:40 AM"); break rows are shaded and span the week.
+ * Neutral grid lines, today's column tinted. On narrow screens the grid scrolls inside its own box with the
+ * period column pinned.
+ */
 export function WeekGrid({ caption, days, rows, renderCell, onCellClick, info, marks }: WeekGridProps) {
+  const today = useToday();
+  const todayCol = days.findIndex((day) => isTodayColumn(day, today));
+
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
-      <table className="w-full min-w-[720px] table-fixed border-collapse text-label" onKeyDown={onCellClick ? moveFocus : undefined}>
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-border">
-            <th scope="col" className="w-40 px-3 py-2 text-left text-caption font-medium text-fg-muted">
-              Period
-            </th>
-            {days.map((day) => (
-              <th key={day.day} scope="col" className="px-3 py-2 text-left font-medium text-fg">
-                {day.title}
-                {day.caption && <span className="block text-caption font-normal text-fg-muted">{day.caption}</span>}
+    <div className="min-w-0 max-w-full overflow-hidden rounded-card border border-border bg-surface">
+      <div className="overflow-x-auto">
+        <table
+          className="w-full table-fixed border-collapse text-label"
+          // Each day keeps a readable width (7.5rem); on narrow screens the grid scrolls inside this box instead.
+          style={{ minWidth: `calc(7rem + ${days.length} * 7.5rem)` }}
+          onKeyDown={onCellClick ? moveFocus : undefined}
+        >
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr className="border-b border-border bg-surface-muted">
+              <th scope="col" className={cn(STICKY_COL, "bg-surface-muted px-3 py-2 text-left text-micro font-medium text-fg-muted")}>
+                Period
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr key={row.periodIndex} className={cn("border-b border-border last:border-b-0", row.isBreak && "bg-background")}>
-              <th scope="row" className="px-3 py-2 text-left align-top font-medium text-fg">
-                {row.title}
-                <span className="block whitespace-nowrap text-caption font-normal text-fg-muted">{row.time}</span>
-              </th>
-              {row.isBreak ? (
-                <td colSpan={days.length} className="px-3 py-2 text-center text-caption text-fg-muted">
-                  {row.title}
-                </td>
-              ) : (
-                days.map((day, colIndex) => (
-                  <td key={day.day} className="p-1 align-top">
-                    <WeekGridCell
-                      day={day}
-                      row={row}
-                      position={[rowIndex, colIndex]}
-                      info={info?.(day.day, row.periodIndex) ?? { kind: "lesson" }}
-                      mark={marks?.get(cellKey(day.day, row.periodIndex))}
-                      onClick={onCellClick}
-                    >
-                      {renderCell(day.day, row)}
-                    </WeekGridCell>
-                  </td>
-                ))
-              )}
+              {days.map((day, colIndex) => {
+                const isToday = colIndex === todayCol;
+                return (
+                  <th
+                    key={day.day}
+                    scope="col"
+                    aria-current={isToday ? "date" : undefined}
+                    className={cn(
+                      "border-l border-border px-3 py-2 text-left font-medium",
+                      isToday ? "bg-primary-50 text-on-selected" : "text-fg",
+                    )}
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {day.title}
+                      {isToday && <span className="text-micro font-medium text-primary">Today</span>}
+                    </span>
+                    {day.caption && (
+                      <span className={cn("block text-caption font-normal tabular-nums", isToday ? "text-on-selected" : "text-fg-muted")}>
+                        {day.caption}
+                      </span>
+                    )}
+                  </th>
+                );
+              })}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={row.periodIndex} className={cn("border-b border-border last:border-b-0", row.isBreak && "bg-surface-sunken")}>
+                <th
+                  scope="row"
+                  className={cn(STICKY_COL, row.isBreak ? "bg-surface-sunken" : "bg-surface", "px-3 py-2 text-left align-top font-medium text-fg")}
+                >
+                  <span className="block truncate">{row.title}</span>
+                  <span className="block text-caption font-normal tabular-nums text-fg-muted sm:whitespace-nowrap">{row.time}</span>
+                </th>
+                {row.isBreak ? (
+                  <td colSpan={days.length} className="border-l border-border px-3 py-2 text-center text-caption text-fg-muted">
+                    {row.title}
+                  </td>
+                ) : (
+                  days.map((day, colIndex) => (
+                    <td
+                      key={day.day}
+                      className={cn("border-l border-border p-1 align-top", colIndex === todayCol && "bg-primary-50/60")}
+                    >
+                      <WeekGridCell
+                        day={day}
+                        row={row}
+                        position={[rowIndex, colIndex]}
+                        info={info?.(day.day, row.periodIndex) ?? { kind: "lesson" }}
+                        mark={marks?.get(cellKey(day.day, row.periodIndex))}
+                        onClick={onCellClick}
+                      >
+                        {renderCell(day.day, row)}
+                      </WeekGridCell>
+                    </td>
+                  ))
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

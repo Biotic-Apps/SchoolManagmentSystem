@@ -2,9 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { GraduationCap, Search, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
+import { FormAlert } from "@/components/shared/FormAlert";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
+import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { BrandLogo } from "@/features/branding/components/BrandLogo";
 import { Input } from "@/components/ui/Input";
+import { Textarea } from "@/components/ui/Textarea";
 import {
   Select,
   SelectContent,
@@ -20,21 +27,6 @@ import {
   type ApplicationResult,
   type ApplicationStatus,
 } from "./api";
-
-// ── Status badge colours ────────────────────────────────────
-const STATUS_COLORS: Record<string, string> = {
-  SUBMITTED: "bg-blue-100 text-blue-800",
-  DOCUMENTS_PENDING: "bg-amber-100 text-amber-800",
-  TEST_SCHEDULED: "bg-purple-100 text-purple-800",
-  TEST_COMPLETED: "bg-indigo-100 text-indigo-800",
-  OFFERED: "bg-purple-100 text-purple-800",
-  WAITLISTED: "bg-orange-100 text-orange-800",
-  REJECTED: "bg-red-100 text-red-800",
-  CONFIRMED: "bg-purple-100 text-purple-800",
-  ENROLLED: "bg-purple-100 text-purple-800",
-  EXPIRED: "bg-gray-100 text-gray-600",
-  WITHDRAWN: "bg-gray-100 text-gray-600",
-};
 
 /** `DOCUMENTS_PENDING` → `Documents pending`. */
 function statusLabel(status: string): string {
@@ -101,7 +93,7 @@ function Field({
     <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
       <label htmlFor={id} className="text-label font-medium text-fg">
         {label}
-        {required && <span className="ml-0.5 text-error">*</span>}
+        {!required && <span className="font-normal text-fg-muted"> (optional)</span>}
       </label>
       {children}
       {error && (
@@ -253,8 +245,16 @@ export default function PublicAdmissionPage() {
   // ── Loading / error states ──────────────────────────────
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-primary" />
+      <div role="status" aria-label="Loading the admission form" className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-12 rounded-card" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-6 w-56" />
+            <Skeleton className="h-4 w-40" />
+          </div>
+        </div>
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-64 w-full rounded-card" />
       </div>
     );
   }
@@ -263,8 +263,10 @@ export default function PublicAdmissionPage() {
     return (
       <div className="flex min-h-dvh items-center justify-center px-4">
         <div className="flex max-w-md flex-col items-center gap-4 text-center">
-          <AlertCircle className="size-12 text-error" />
-          <h1 className="text-card-title font-semibold text-fg">School Not Found</h1>
+          <span className="grid size-16 place-items-center rounded-full bg-surface-sunken">
+            <AlertCircle className="size-8 text-fg-muted" aria-hidden />
+          </span>
+          <h1 className="text-card-title font-semibold text-fg">School not found</h1>
           <p className="text-body text-fg-muted">
             {configError || "Could not load school information. Please check the URL and try again."}
           </p>
@@ -277,37 +279,37 @@ export default function PublicAdmissionPage() {
   if (result) {
     return (
       <div className="flex min-h-dvh items-center justify-center px-4 py-10">
-        <div className="flex w-full max-w-md flex-col items-center gap-6 rounded-xl border border-border bg-white p-8 text-center shadow-sm">
-          <CheckCircle2 className="size-16 text-primary" />
+        <Card className="flex w-full max-w-md flex-col items-center gap-6 p-6 text-center sm:p-8">
+          <span className="grid size-14 place-items-center rounded-full bg-success-soft">
+            <CheckCircle2 className="size-7 text-success" aria-hidden />
+          </span>
           <div className="flex flex-col gap-2">
-            <h1 className="text-card-title font-semibold text-fg">Application Submitted!</h1>
+            <h1 className="text-[20px] font-semibold leading-7 text-fg">Application submitted</h1>
             <p className="text-body text-fg-muted">
               Your admission application has been received successfully.
             </p>
           </div>
-          <div className="w-full rounded-lg bg-surface p-4">
+          <div className="w-full rounded-card border border-border bg-surface-muted p-4">
             <div className="flex flex-col gap-3 text-left">
-              <div className="flex justify-between gap-3">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-label text-fg-muted">Reference</span>
                 <span className="font-mono font-semibold text-fg">{result.publicRef}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-label text-fg-muted">Application No</span>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-label text-fg-muted">Application no.</span>
                 <span className="text-fg">{result.applicationNo}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-label text-fg-muted">Student Name</span>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-label text-fg-muted">Student name</span>
                 <span className="text-fg">{result.childName}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-label text-fg-muted">Class</span>
                 <span className="text-fg">{result.className}</span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-label text-fg-muted">Status</span>
-                <span className={`rounded-full px-2.5 py-0.5 text-caption font-medium ${STATUS_COLORS[result.status] ?? "bg-gray-100 text-gray-600"}`}>
-                  {statusLabel(result.status)}
-                </span>
+                <StatusBadge status={result.status} label={statusLabel(result.status)} />
               </div>
             </div>
           </div>
@@ -324,9 +326,9 @@ export default function PublicAdmissionPage() {
               setStatusPhone(guardianPhone);
             }}
           >
-            Check Status
+            Check status
           </Button>
-        </div>
+        </Card>
       </div>
     );
   }
@@ -335,54 +337,39 @@ export default function PublicAdmissionPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="mb-8 flex flex-col items-center gap-3 text-center">
-        <div className="grid size-14 place-items-center rounded-2xl bg-primary/10">
-          <GraduationCap className="size-7 text-primary" />
+      <header className="mb-6 flex items-center gap-4">
+        <BrandLogo logoUrl={config.school.logoUrl} size="lg" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-fg sm:text-page-title">
+            {config.school.name}
+          </h1>
+          <p className="text-label text-fg-muted">
+            Online admission application
+            {config.school.address && <span className="hidden sm:inline"> · {config.school.address}</span>}
+          </p>
         </div>
-        <div>
-          <h1 className="text-[26px] font-semibold leading-8 text-fg">{config.school.name}</h1>
-          <p className="mt-1 text-body text-fg-muted">Online Admission Application</p>
-        </div>
-        {config.school.address && (
-          <p className="text-caption text-fg-muted">{config.school.address}</p>
-        )}
-      </div>
+      </header>
 
-      {/* Tab toggle */}
-      <div className="mb-6 flex rounded-lg border border-border bg-white p-1">
-        <button
-          type="button"
-          onClick={() => setTab("apply")}
-          className={`flex-1 rounded-md px-4 py-2.5 text-label font-medium transition-colors ${
-            tab === "apply"
-              ? "bg-primary text-on-primary shadow-sm"
-              : "text-fg-muted hover:text-fg"
-          }`}
-        >
-          Apply Now
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("status")}
-          className={`flex-1 rounded-md px-4 py-2.5 text-label font-medium transition-colors ${
-            tab === "status"
-              ? "bg-primary text-on-primary shadow-sm"
-              : "text-fg-muted hover:text-fg"
-          }`}
-        >
-          Check Status
-        </button>
-      </div>
+      <SegmentedControl
+        label="What would you like to do?"
+        options={[
+          { id: "apply", name: "Apply now" },
+          { id: "status", name: "Check status" },
+        ]}
+        value={tab}
+        onChange={(value) => setTab(value as "apply" | "status")}
+        className="mb-6 flex w-full"
+      />
 
       {/* ── Status checker tab ───────────────────────────── */}
       {tab === "status" && (
-        <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-          <div className="mb-4 flex items-center gap-3">
-            <Search className="size-5 text-primary" />
-            <h2 className="text-card-title font-semibold text-fg">Check Application Status</h2>
+        <Card className="p-4 sm:p-6">
+          <div className="mb-4 flex flex-col gap-1">
+            <h2 className="text-card-title font-semibold text-fg">Check application status</h2>
+            <p className="text-caption text-fg-muted">Use the reference shown after you applied and the guardian phone.</p>
           </div>
           <form onSubmit={handleStatusCheck} className="flex flex-col gap-4">
-            <Field id="adm-application-number" label="Application Reference" required>
+            <Field id="adm-application-number" label="Application reference" required>
               <Input
                 id="adm-application-number"
                 placeholder="e.g. K7Q4-M9XP-2H3D (older applications: APP-2026-0001)"
@@ -391,7 +378,7 @@ export default function PublicAdmissionPage() {
                 required
               />
             </Field>
-            <Field id="adm-guardian-phone" label="Guardian Phone" required>
+            <Field id="adm-guardian-phone" label="Guardian phone" required>
               <Input
                 id="adm-guardian-phone"
                 type="tel"
@@ -403,46 +390,44 @@ export default function PublicAdmissionPage() {
                 required
               />
             </Field>
-            <Button type="submit" loading={statusLoading}>
-              Check Status
+            <Button type="submit" loading={statusLoading} className="sm:self-start">
+              Check status
             </Button>
           </form>
 
           {statusError && (
-            <div className="mt-4 rounded-lg bg-error-soft p-4 text-body text-error">
-              {statusError}
+            <div className="mt-4">
+              <FormAlert message={statusError} />
             </div>
           )}
 
           {statusResult && (
-            <div className="mt-4 rounded-lg border border-border bg-surface p-4">
+            <div className="mt-4 rounded-card border border-border bg-surface-muted p-4">
               <div className="flex flex-col gap-3">
                 {statusResult.publicRef && (
-                  <div className="flex justify-between gap-3">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-label text-fg-muted">Reference</span>
                     <span className="font-mono font-semibold text-fg">{statusResult.publicRef}</span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span className="text-label text-fg-muted">Application No</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-label text-fg-muted">Application no.</span>
                   <span className="text-fg">{statusResult.applicationNo}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-label text-fg-muted">Student Name</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-label text-fg-muted">Student name</span>
                   <span className="text-fg">{statusResult.childName}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-label text-fg-muted">Class</span>
                   <span className="text-fg">{statusResult.className}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <span className="text-label text-fg-muted">Status</span>
-                  <span className={`rounded-full px-2.5 py-0.5 text-caption font-medium ${STATUS_COLORS[statusResult.status] ?? "bg-gray-100 text-gray-600"}`}>
-                    {statusLabel(statusResult.status)}
-                  </span>
+                  <StatusBadge status={statusResult.status} label={statusLabel(statusResult.status)} />
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-label text-fg-muted">Applied On</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-label text-fg-muted">Applied on</span>
                   <span className="text-fg">
                     {new Date(statusResult.createdAt).toLocaleDateString("en-PK", {
                       year: "numeric",
@@ -454,7 +439,7 @@ export default function PublicAdmissionPage() {
               </div>
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* ── Application form tab ─────────────────────────── */}
@@ -465,8 +450,8 @@ export default function PublicAdmissionPage() {
             <input ref={honeypot} id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
           </div>
           {/* Branch, session, class */}
-          <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-card-title font-semibold text-fg">Admission Details</h2>
+          <Card className="p-4 sm:p-6">
+            <h2 className="mb-4 text-card-title font-semibold text-fg">Admission details</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <Field id="adm-branch" label="Branch" required>
                 <Select value={branchId} onValueChange={handleBranchChange} required>
@@ -483,7 +468,7 @@ export default function PublicAdmissionPage() {
                 </Select>
               </Field>
 
-              <Field id="adm-academic-session" label="Academic Session" required>
+              <Field id="adm-academic-session" label="Academic session" required>
                 <Select
                   value={sessionId}
                   onValueChange={setSessionId}
@@ -518,13 +503,13 @@ export default function PublicAdmissionPage() {
                 </Select>
               </Field>
             </div>
-          </div>
+          </Card>
 
           {/* Student info */}
-          <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-card-title font-semibold text-fg">Student Information</h2>
+          <Card className="p-4 sm:p-6">
+            <h2 className="mb-4 text-card-title font-semibold text-fg">Student</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="adm-first-name" label="First Name" required>
+              <Field id="adm-first-name" label="First name" required>
                 <Input
                   id="adm-first-name"
                   value={firstName}
@@ -534,7 +519,7 @@ export default function PublicAdmissionPage() {
                   maxLength={60}
                 />
               </Field>
-              <Field id="adm-last-name" label="Last Name" required>
+              <Field id="adm-last-name" label="Last name" required>
                 <Input
                   id="adm-last-name"
                   value={lastName}
@@ -544,7 +529,7 @@ export default function PublicAdmissionPage() {
                   maxLength={60}
                 />
               </Field>
-              <Field id="adm-date-of-birth" label="Date of Birth" required>
+              <Field id="adm-date-of-birth" label="Date of birth" required>
                 <Input
                   id="adm-date-of-birth"
                   type="date"
@@ -568,7 +553,7 @@ export default function PublicAdmissionPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field id="adm-previous-school" label="Previous School" className="sm:col-span-2">
+              <Field id="adm-previous-school" label="Previous school" className="sm:col-span-2">
                 <Input
                   id="adm-previous-school"
                   value={previousSchool}
@@ -578,13 +563,13 @@ export default function PublicAdmissionPage() {
                 />
               </Field>
             </div>
-          </div>
+          </Card>
 
           {/* Guardian info */}
-          <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-card-title font-semibold text-fg">Guardian Information</h2>
+          <Card className="p-4 sm:p-6">
+            <h2 className="mb-4 text-card-title font-semibold text-fg">Parent or guardian</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="adm-guardian-name" label="Guardian Name" required>
+              <Field id="adm-guardian-name" label="Guardian name" required>
                 <Input
                   id="adm-guardian-name"
                   value={guardianName}
@@ -609,7 +594,7 @@ export default function PublicAdmissionPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field id="adm-phone-number" label="Phone Number" required error={fieldErrors.phone}>
+              <Field id="adm-phone-number" label="Phone number" required error={fieldErrors.phone}>
                 <Input
                   id="adm-phone-number"
                   type="tel"
@@ -651,41 +636,40 @@ export default function PublicAdmissionPage() {
                 />
               </Field>
             </div>
-          </div>
+          </Card>
 
           {/* Notes */}
-          <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-card-title font-semibold text-fg">Additional Notes</h2>
-            <textarea
+          <Card className="p-4 sm:p-6">
+            <h2 className="mb-4 text-card-title font-semibold text-fg">Anything else <span className="font-normal text-fg-muted">(optional)</span></h2>
+            <Textarea
               aria-label="Additional notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Any additional information you would like to share..."
               maxLength={2000}
               rows={3}
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-body text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-primary focus:ring-1 focus:ring-primary"
             />
-          </div>
+          </Card>
 
           {/* Submit */}
           {submitError && (
-            <div className="rounded-lg bg-error-soft p-4 text-body text-error">{submitError}</div>
+            <FormAlert message={submitError} />
           )}
 
           <Button type="submit" size="lg" loading={submitting} className="w-full">
-            Submit Application
+            Submit application
           </Button>
 
           {config.school.phone && (
             <p className="text-center text-caption text-fg-muted">
               Need help? Contact us at{" "}
-              <a href={`tel:${config.school.phone}`} className="text-primary underline">
+              <a href={`tel:${config.school.phone}`} className="font-medium text-primary underline-offset-4 hover:underline">
                 {config.school.phone}
               </a>
               {config.school.email && (
                 <>
                   {" "}or{" "}
-                  <a href={`mailto:${config.school.email}`} className="text-primary underline">
+                  <a href={`mailto:${config.school.email}`} className="font-medium text-primary underline-offset-4 hover:underline">
                     {config.school.email}
                   </a>
                 </>
@@ -697,7 +681,7 @@ export default function PublicAdmissionPage() {
 
       {/* Footer */}
       <footer className="mt-8 border-t border-border pt-4 text-center text-caption text-fg-muted">
-        Powered by eSchool Management System
+        Powered by eSchool
       </footer>
     </div>
   );

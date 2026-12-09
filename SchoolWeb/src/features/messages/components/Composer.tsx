@@ -25,7 +25,6 @@ export function Composer({ threadId }: { threadId: string }) {
             placeholder="Write a reply..."
             aria-label="Reply"
             onKeyDown={composer.onKeyDown}
-            className="rounded-xl"
             {...form.register("body")}
           />
           <Button
@@ -33,15 +32,16 @@ export function Composer({ threadId }: { threadId: string }) {
             aria-label="Send message"
             loading={composer.submitting}
             disabled={!composer.canSend}
-            className="h-10 w-10 shrink-0 rounded-full bg-primary p-0 text-on-primary"
+            size="icon"
+            title="Send"
           >
-            <SendHorizontal className="h-4 w-4" />
+            <SendHorizontal />
           </Button>
         </div>
         <div className="flex items-center justify-between">
           <AttachmentsField key={composer.resetKey} name="attachmentFileIds" label="Attach files" max={3} />
         </div>
-        <p className="text-xs text-fg-muted/70">
+        <p className="text-micro text-fg-subtle">
           Messages sent outside office hours are delivered without a notification until the school day starts.
         </p>
       </form>

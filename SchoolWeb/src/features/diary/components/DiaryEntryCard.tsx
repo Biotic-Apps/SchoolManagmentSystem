@@ -21,7 +21,7 @@ export function DiaryEntryCard({ entry, showMeta, actions }: DiaryEntryCardProps
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
-            <BookOpen className="size-4 shrink-0 text-primary" />
+            <BookOpen className="size-4 shrink-0 text-fg-muted" />
             <h3 className="text-card-title font-semibold text-fg">{entry.subject.name}</h3>
             {showMeta && <StatusBadge status={entry.status} />}
             {showMeta && entry.revision > 1 && <Badge tone="neutral">Revision {entry.revision}</Badge>}

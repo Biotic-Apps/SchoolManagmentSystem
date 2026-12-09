@@ -41,21 +41,28 @@ export class PendingService {
     const day = query.date ? parseDate(query.date) : today();
     const inBranches = { branchId: { in: branchIds } };
     const dayEnd = new Date(day.getTime() + 86_400_000);
-    const open: string[] = [];
-    for (const id of branchIds)
-      if (await this.workingDays.isWorkingDay(id, day)) open.push(id);
-    const [unmarked, missing] = await Promise.all([
-      Promise.all(
-        open.map((id) => this.attendance.unmarked(scope, id, query.date)),
-      ),
-      Promise.all(open.map((id) => this.diaries.missing(id, day))),
-    ]);
     const complaints: Prisma.ComplaintWhereInput = {
       ...inBranches,
       status: OPEN_COMPLAINT,
       againstUserId: { not: user.id },
     };
+    // Everything below runs at once (live QA: the dashboard was the slowest
+    // page; the per-branch working-day checks used to run one after another
+    // and the counts waited for the per-branch lists).
+    const perBranch = async () => {
+      const working = await Promise.all(
+        branchIds.map((id) => this.workingDays.isWorkingDay(id, day)),
+      );
+      const open = branchIds.filter((_, i) => working[i]);
+      return Promise.all([
+        Promise.all(
+          open.map((id) => this.attendance.unmarked(scope, id, query.date)),
+        ),
+        Promise.all(open.map((id) => this.diaries.missing(id, day))),
+      ]);
+    };
     const [
+      [unmarked, missing],
       pendingApprovals,
       pendingLeave,
       openComplaints,
@@ -64,6 +71,7 @@ export class PendingService {
       earlyLeavesToday,
       staffAbsentToday,
     ] = await Promise.all([
+      perBranch(),
       this.approvals.countPending(scope, user.id, user.activeRole),
       this.prisma.leaveRequest.count({
         where: { ...inBranches, status: 'SUBMITTED' },

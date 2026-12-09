@@ -51,8 +51,8 @@ export function ChipToggleGroup({
             disabled={disabled}
             onClick={() => toggle(option)}
             className={cn(
-              "h-8 min-w-8 rounded-full border px-2.5 text-label font-medium transition-colors disabled:opacity-60",
-              on ? "border-primary bg-primary text-on-primary" : "border-border-strong bg-surface text-fg-muted hover:bg-selected",
+              "h-9 min-w-9 rounded-input border px-2.5 text-label sm:h-8 sm:min-w-8 font-medium transition-colors disabled:opacity-60",
+              on ? "border-primary bg-primary-50 text-on-selected" : "border-border-strong bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg",
               focusRing,
             )}
           >
@@ -68,7 +68,7 @@ export function ChipToggleGroup({
           aria-label={addLabel}
           title={addLabel}
           className={cn(
-            "grid size-8 place-items-center rounded-full border border-dashed border-border-strong text-fg-muted hover:bg-selected disabled:opacity-60",
+            "grid size-9 place-items-center rounded-input border border-dashed border-border-strong text-fg-muted hover:bg-surface-muted disabled:opacity-60 sm:size-8",
             focusRing,
           )}
         >

@@ -27,11 +27,11 @@ export function UserMenu({ name, email, onSignOut }: UserMenuProps) {
       <DropdownMenuTrigger
         aria-label="Account menu"
         className={cn(
-          "group flex items-center gap-2 rounded-full p-0.5 transition-colors duration-(--dur-quick) hover:bg-background md:pr-2.5 data-[state=open]:bg-background",
+          "group flex min-h-11 items-center gap-2 rounded-input p-1 transition-colors duration-(--dur-quick) hover:bg-surface-sunken sm:min-h-9 md:pr-2 data-[state=open]:bg-surface-sunken",
           focusRing,
         )}
       >
-        <span className="grid size-9 place-items-center rounded-full bg-primary text-label font-semibold text-on-primary shadow-xs">
+        <span className="grid size-8 place-items-center rounded-full bg-primary text-micro font-semibold text-on-primary">
           {initials(name)}
         </span>
         <span className="hidden max-w-36 truncate text-label font-medium text-fg md:block">{name}</span>
@@ -42,7 +42,7 @@ export function UserMenu({ name, email, onSignOut }: UserMenuProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-56">
         <DropdownMenuLabel className="flex items-center gap-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-selected text-label font-semibold text-on-selected">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-100 text-caption font-semibold text-on-selected">
             {initials(name)}
           </span>
           <span className="flex min-w-0 flex-col gap-0.5">

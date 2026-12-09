@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { FormProvider } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { FormAlert } from "@/components/shared/FormAlert";
 import { FormSection } from "@/components/shared/FormSection";
 import { CheckboxField } from "@/components/shared/form/CheckboxField";
@@ -123,8 +124,9 @@ export function TemplateForm({ template, onClose }: TemplateFormProps) {
           <div className="flex flex-col gap-2">
             {signatures.map((sig, i) => (
               <div key={i} className="flex items-center gap-2">
-                <input
-                  className="h-9 flex-1 rounded-input border border-border bg-surface px-3 text-body text-fg outline-none transition-colors placeholder:text-fg-muted/60 focus:border-primary focus:ring-1 focus:ring-primary"
+                <Input
+                  className="flex-1"
+                  aria-label={`Signature ${i + 1}`}
                   value={sig}
                   onChange={(e) => updateSignature(i, e.target.value)}
                   placeholder="Signature label"

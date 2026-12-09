@@ -60,6 +60,8 @@
   --animate-dialog-out: dialog-out var(--dur-quick) var(--motion-ease-accelerate) forwards;
   --animate-sheet-in-right: sheet-in-right var(--dur-standard) var(--motion-ease-decelerate);
   --animate-sheet-out-right: sheet-out-right var(--dur-quick) var(--motion-ease-accelerate) forwards;
+  --animate-sheet-in-bottom: sheet-in-bottom var(--dur-standard) var(--motion-ease-decelerate);
+  --animate-sheet-out-bottom: sheet-out-bottom var(--dur-quick) var(--motion-ease-accelerate) forwards;
   --animate-sheet-in-left: sheet-in-left var(--dur-standard) var(--motion-ease-decelerate);
   --animate-sheet-out-left: sheet-out-left var(--dur-quick) var(--motion-ease-accelerate) forwards;
   --animate-pop-in: pop-in var(--dur-quick) var(--motion-ease-decelerate);
@@ -93,6 +95,13 @@
 }
 @keyframes sheet-out-right {
   to { opacity: 0; transform: translate3d(calc(100% * var(--motion-shift)), 0, 0); }
+}
+@keyframes sheet-in-bottom {
+  from { opacity: 0; transform: translate3d(0, calc(100% * var(--motion-shift)), 0); }
+  40% { opacity: 1; }
+}
+@keyframes sheet-out-bottom {
+  to { opacity: 0; transform: translate3d(0, calc(100% * var(--motion-shift)), 0); }
 }
 @keyframes sheet-in-left {
   from { opacity: 0; transform: translate3d(calc(-100% * var(--motion-shift)), 0, 0); }

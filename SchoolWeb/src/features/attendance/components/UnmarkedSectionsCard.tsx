@@ -37,7 +37,7 @@ export function UnmarkedSectionsCard({ query, onOpen }: UnmarkedSectionsCardProp
             key={section.sectionId}
             type="button"
             onClick={() => onOpen(section.sectionId)}
-            className="flex items-center gap-3 rounded-input border border-border px-3 py-2.5 text-left transition-colors hover:bg-selected/60"
+            className="flex items-center gap-3 rounded-input border border-border px-3 py-2.5 text-left transition-colors hover:border-border-hover hover:bg-surface-muted"
           >
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-label font-medium text-fg">{sectionLabel(section)}</span>

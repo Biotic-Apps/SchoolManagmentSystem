@@ -3,6 +3,8 @@ enum QrScanResult {
   ALREADY_MARKED
   NOT_FOUND
   OUTSIDE_HOURS
+  /// The scan resolved but marking was refused (no access, register locked, holiday...).
+  REFUSED
 
   @@map("qr_scan_result")
 }
@@ -22,6 +24,8 @@ model QrScanLog {
   resolvedType QrResolvedType? @map("resolved_type")
   resolvedId   String?        @map("resolved_id") @db.Uuid
   result       QrScanResult
+  /// Why a REFUSED scan was refused (the error shown to the scanner).
+  reason       String?        @db.VarChar(200)
   scannedAt    DateTime       @default(now()) @map("scanned_at") @db.Timestamptz(3)
 
   school    School @relation(fields: [schoolId], references: [id], onDelete: Restrict)

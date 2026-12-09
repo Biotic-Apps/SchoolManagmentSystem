@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
+import { focusRing } from "@/components/ui/styles";
+import { cn } from "@/lib/cn";
 import { MIN_CONTRAST } from "@/features/branding/contrast";
 import type { PrimaryColorState } from "../../use-primary-color";
 import { PrimaryColorPresets } from "./PrimaryColorPresets";
@@ -35,7 +37,7 @@ export function PrimaryColorField({ color }: { color: PrimaryColorState }) {
           aria-label="Pick primary colour"
           value={color.pickerValue}
           onChange={(event) => color.setColor(event.target.value)}
-          className="h-11 w-14 shrink-0 cursor-pointer rounded-input border border-border bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-60"
+          className={cn("h-11 w-14 shrink-0 cursor-pointer rounded-input border border-border-strong bg-surface p-1 transition-colors hover:border-border-hover disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-card [&::-webkit-color-swatch]:border-none [&::-moz-color-swatch]:rounded-card [&::-moz-color-swatch]:border-none", focusRing)}
         />
         <Input
           id={ID}

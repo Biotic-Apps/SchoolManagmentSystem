@@ -23,7 +23,7 @@ export function RecentDiaryCard({ entries, href }: { entries: DiaryEntry[]; href
               </div>
               <p className="line-clamp-2 whitespace-pre-line text-label text-fg-muted">{entry.topics}</p>
               {entry.homework && (
-                <div className="flex flex-col gap-1 rounded-input bg-selected px-3 py-2">
+                <div className="flex flex-col gap-1 rounded-input border border-border bg-surface-muted px-3 py-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="info">Homework</Badge>
                     {entry.dueDate && <span className="text-caption text-fg-muted">Due {formatDate(entry.dueDate)}</span>}

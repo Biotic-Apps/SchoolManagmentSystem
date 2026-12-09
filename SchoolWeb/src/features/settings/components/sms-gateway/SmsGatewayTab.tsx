@@ -76,7 +76,7 @@ export function SmsGatewayTab({ schoolId }: SmsGatewayTabProps) {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-card border border-border bg-surface p-4">
               <p className="text-caption text-fg-muted">Pending messages</p>
-              <p className="text-display text-fg">{data.pending}</p>
+              <p className="text-page-title font-semibold tabular-nums text-fg">{data.pending}</p>
             </div>
             <div className="rounded-card border border-border bg-surface p-4">
               <p className="text-caption text-fg-muted">Gateway status</p>

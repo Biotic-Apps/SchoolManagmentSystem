@@ -49,8 +49,8 @@ export function PaperPreviewDrawer({ paper, onClose }: PaperPreviewDrawerProps) 
       <div className="mt-4">
         <SectionHeading title="Sections" />
         {paper.sections.map((section, i) => (
-          <div key={i} className="mb-3 rounded-lg border border-border p-3">
-            <p className="text-sm font-medium">{section.title}</p>
+          <div key={i} className="mb-3 rounded-card border border-border p-3">
+            <p className="text-body font-medium">{section.title}</p>
             <p className="text-caption text-fg-muted">
               {plural(section.questionIds.length, "question")} &middot; {plural(section.marks, "mark")}
               {section.marksPerQuestion ? ` (${plural(section.marksPerQuestion, "mark")} each)` : ""}

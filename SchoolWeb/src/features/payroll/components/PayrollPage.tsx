@@ -19,7 +19,7 @@ export function PayrollPage() {
       <PageHeader
         title="Salary & Payroll"
         description="Salaries for every staff member: teachers, coordinators, helpers, office staff and the principal. Attendance, overtime and adjustments are applied each month."
-        actions={<BranchPickerSelect picker={picker} />}
+        actions={picker.showPicker ? <BranchPickerSelect picker={picker} /> : undefined}
       />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="max-w-full overflow-x-auto">

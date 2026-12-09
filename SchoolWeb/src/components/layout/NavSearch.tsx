@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -11,9 +11,17 @@ interface NavSearchProps {
   onSubmit: () => void;
 }
 
+const noSubscribe = () => () => {};
+
 /** Menu filter at the top of the sidebar; Ctrl/⌘+K focuses it. */
 export function NavSearch({ value, onChange, onSubmit }: NavSearchProps) {
   const input = useRef<HTMLInputElement>(null);
+  // "Ctrl" on the server and first paint; Apple keyboards show ⌘ after hydration.
+  const modifier = useSyncExternalStore(
+    noSubscribe,
+    () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl"),
+    () => "Ctrl",
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -30,7 +38,7 @@ export function NavSearch({ value, onChange, onSubmit }: NavSearchProps) {
     <div className="relative mb-2">
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-muted"
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle"
       />
       <input
         ref={input}
@@ -44,8 +52,8 @@ export function NavSearch({ value, onChange, onSubmit }: NavSearchProps) {
         placeholder="Search menu…"
         aria-label="Search menu"
         className={cn(
-          "h-9 w-full rounded-full border border-border/60 bg-background/60 pl-9 pr-14 text-label text-fg placeholder:text-fg-muted/60",
-          "outline-none transition-all duration-200 focus:border-primary/40 focus:bg-surface focus:shadow-sm [&::-webkit-search-cancel-button]:hidden",
+          "peer h-9 w-full rounded-input border border-border bg-surface-muted pl-9 pr-14 text-base text-fg placeholder:text-fg-subtle sm:text-label",
+          "outline-none transition-[border-color,box-shadow,background-color] duration-(--dur-quick) hover:border-border-strong focus:border-primary focus:bg-surface focus:shadow-[0_0_0_3px_var(--focus-ring)] [&::-webkit-search-cancel-button]:hidden",
         )}
       />
       {value ? (
@@ -58,8 +66,16 @@ export function NavSearch({ value, onChange, onSubmit }: NavSearchProps) {
           <X className="size-3.5" />
         </button>
       ) : (
-        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 text-[10px] text-fg-muted">
-          Ctrl K
+        <kbd
+          aria-hidden
+          className={cn(
+            "pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-[4px]",
+            "border border-border bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium leading-4 text-fg-muted",
+            "transition-opacity duration-150 peer-focus:opacity-0",
+          )}
+        >
+          <span>{modifier}</span>
+          <span>K</span>
         </kbd>
       )}
     </div>

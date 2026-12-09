@@ -21,7 +21,7 @@ export function StatusStepper({ steps, current, failedLabel, className }: Status
   const lastIndex = steps.length - 1;
 
   return (
-    <ol className={cn("flex flex-wrap gap-y-3", className)} aria-label="Progress">
+    <ol className={cn("flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-0 sm:gap-y-3", className)} aria-label="Progress">
       {steps.map((step, index) => {
         const failed = index === currentIndex && !!failedLabel;
         const done = !failed && (index < currentIndex || (index === lastIndex && currentIndex === lastIndex));
@@ -30,7 +30,7 @@ export function StatusStepper({ steps, current, failedLabel, className }: Status
           <li
             key={step.id}
             aria-current={index === currentIndex ? "step" : undefined}
-            className="flex min-w-24 flex-1 flex-col gap-1.5"
+            className="flex items-center gap-3 sm:min-w-24 sm:flex-1 sm:flex-col sm:items-stretch sm:gap-1.5"
           >
             <div className="flex items-center">
               <span
@@ -45,7 +45,7 @@ export function StatusStepper({ steps, current, failedLabel, className }: Status
                 {done ? <Check className="size-3.5" /> : failed ? <X className="size-3.5" /> : index + 1}
               </span>
               {index < lastIndex && (
-                <span aria-hidden className={cn("mx-2 h-px flex-1", index < currentIndex ? "bg-success" : "bg-border")} />
+                <span aria-hidden className={cn("mx-2 hidden h-px flex-1 sm:block", index < currentIndex ? "bg-success" : "bg-border")} />
               )}
             </div>
             <span className={cn("pr-2 text-caption font-medium", index === currentIndex ? "text-fg" : "text-fg-muted")}>

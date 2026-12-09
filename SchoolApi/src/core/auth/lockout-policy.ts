@@ -8,7 +8,8 @@ export const LOCKOUT_MINUTES = 15;
  * hard lock is per source; the account-wide lock needs this many failures
  * across sources (a distributed guessing attempt), and even then a correct
  * password plus a 2FA code still signs in. Authenticated re-checks without an
- * IP (change password, 2FA settings) keep the old 5-failure account lock.
+ * IP (change password, 2FA settings) lock the account after 5 failures on
+ * their own counter (LockoutService), not on failedLoginCount.
  */
 export const MAX_ACCOUNT_FAILED_LOGINS = 20;
 /** How long per-source failures are remembered without a lock. */

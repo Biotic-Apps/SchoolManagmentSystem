@@ -19,7 +19,7 @@ export function AccountsRoute() {
       <PageHeader
         title="Accounts"
         description="Track other income, manage categories and view profit & loss."
-        actions={<BranchPickerSelect picker={route.picker} />}
+        actions={route.picker.showPicker ? <BranchPickerSelect picker={route.picker} /> : undefined}
       />
       {route.noBranch ? (
         <Card>

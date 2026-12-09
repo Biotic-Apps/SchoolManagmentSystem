@@ -18,7 +18,7 @@ export function PayRulesExample({ view }: { view: PayrollSettingsView }) {
   const hourly = Math.round((BASIC / Math.max(1, days * hours)) * Number(v.overtimeMultiplier));
   const lateDays = Number(v.lateDeductionDays);
   return (
-    <section className="flex flex-col gap-2 rounded-lg bg-background p-4 text-label text-fg-muted">
+    <section className="flex flex-col gap-2 rounded-card bg-background p-4 text-label text-fg-muted">
       <h4 className="font-semibold text-fg">Example</h4>
       <p>
         A teacher on {formatMoney(BASIC)} basic + {formatMoney(ALLOWANCES)} allowances

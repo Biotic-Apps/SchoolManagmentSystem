@@ -96,7 +96,7 @@ export function SearchPicker({
               onClick={() => pick(item)}
               className={cn(
                 "flex w-full flex-col rounded-input border border-border px-3 py-2 text-left transition-colors",
-                "hover:border-primary hover:bg-selected/50",
+                "hover:border-border-hover hover:bg-surface-muted",
               )}
             >
               <span className="text-label font-medium text-fg">{item.title}</span>

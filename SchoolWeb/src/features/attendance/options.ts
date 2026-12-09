@@ -14,7 +14,7 @@ export const STATUS_CHOICES: StatusChoice[] = [
   { id: "ABSENT", short: "A", label: "Absent", tone: "error" },
   { id: "LATE", short: "L", label: "Late", tone: "warning" },
   { id: "LEAVE", short: "Lv", label: "Leave", tone: "info" },
-  { id: "HALF_DAY", short: "½", label: "Half day", tone: "primary" },
+  { id: "HALF_DAY", short: "½", label: "Half day", tone: "warning" },
 ];
 
 export const ATTENDANCE_STATUS_OPTIONS: Option[] = STATUS_CHOICES.map(({ id, label }) => ({ id, name: label }));
@@ -92,7 +92,7 @@ export const COUNT_ITEMS: { key: keyof Omit<AttendanceCounts, "percent">; label:
   { key: "absent", label: "Absent", tone: "error" },
   { key: "late", label: "Late", tone: "warning" },
   { key: "leave", label: "Leave", tone: "info" },
-  { key: "halfDay", label: "Half day", tone: "primary" },
+  { key: "halfDay", label: "Half day", tone: "warning" },
   { key: "unmarked", label: "Unmarked", tone: "neutral" },
 ];
 

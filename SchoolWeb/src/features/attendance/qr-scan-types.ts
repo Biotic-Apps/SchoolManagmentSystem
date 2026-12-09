@@ -1,5 +1,8 @@
 export type QrScanResultCode = "MARKED" | "ALREADY_MARKED" | "NOT_FOUND" | "OUTSIDE_HOURS";
 
+/** Log-only result: the card resolved but marking was refused (no access, register locked...). */
+export type QrScanLogResultCode = QrScanResultCode | "REFUSED";
+
 export interface QrScanResult {
   result: QrScanResultCode;
   resolvedType: "STUDENT" | "STAFF" | null;
@@ -23,5 +26,7 @@ export interface QrScanLog {
   resolvedType: "STUDENT" | "STAFF" | null;
   resolvedName: string | null;
   result: string;
+  /** Why a REFUSED scan was refused. */
+  reason?: string | null;
   scannedAt: string;
 }

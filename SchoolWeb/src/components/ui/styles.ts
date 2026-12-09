@@ -1,32 +1,40 @@
+/** Keyboard focus for buttons, tabs and other non-text controls: a 2px brand outline 2px off the edge. */
 export const focusRing =
-  "outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
-
-// Text fields show focus with their own border + a subtle glow ring.
-export const fieldBase =
-  "w-full rounded-input border border-border-strong bg-surface px-3 text-body text-fg placeholder:text-fg-muted/70 outline-none " +
-  "transition-[border-color,box-shadow,background-color,color] duration-(--dur-quick) ease-standard " +
-  "hover:border-primary/40 focus:border-primary focus:shadow-[inset_0_0_0_1px_var(--primary),0_0_0_3px_rgb(123_104_238/0.10)] " +
-  "disabled:cursor-not-allowed disabled:bg-background disabled:opacity-70 " +
-  "aria-invalid:border-error aria-invalid:focus:border-error aria-invalid:focus:shadow-[inset_0_0_0_1px_var(--error),0_0_0_3px_rgb(220_38_38/0.10)]";
-
-/** The one card surface: white, hairline border, subtle purple-tinted shadow. */
-export const cardSurface = "rounded-card border border-border/80 bg-card-bg shadow-card transition-[shadow,border-color] duration-(--dur-standard) ease-standard hover:shadow-card-hover hover:border-border";
+  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /**
- * Clickable card ONLY (a link/button or a card wrapping one): border tints purple and the card lifts a pixel
- * on hover; presses back down. Never put this on a static card.
+ * Text fields: 40px high (set by each field), 6px radius, neutral border, brand border + 3px soft ring on focus.
+ * Text is 16px on phones (iOS zooms into anything smaller) and 14px from `sm` up.
+ */
+export const fieldBase =
+  "w-full rounded-input border border-border-strong bg-surface px-3 text-base text-fg sm:text-body placeholder:text-fg-subtle outline-none " +
+  "transition-[border-color,box-shadow,background-color,color] duration-(--dur-quick) ease-standard " +
+  "hover:border-border-hover focus:border-primary focus:shadow-[0_0_0_3px_var(--focus-ring)] " +
+  "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:text-fg-muted disabled:hover:border-border-strong " +
+  // Chrome paints autofilled fields pale blue/yellow; hold that background off so the field keeps its own look.
+  "autofill:[transition:background-color_100000s_0s,color_100000s_0s] " +
+  "aria-invalid:border-error aria-invalid:focus:border-error aria-invalid:focus:shadow-[0_0_0_3px_rgb(220_38_38/0.20)]";
+
+/** The one card surface: white, 1px neutral border, 8px radius, no lift. */
+export const cardSurface = "rounded-card border border-border bg-surface";
+
+/**
+ * Clickable card ONLY (a link/button or a card wrapping one): the border darkens and the card gets a light
+ * shadow on hover. Never put this on a static card.
  */
 export const cardInteractive =
-  "transition-[border-color,box-shadow,translate,background-color] duration-(--dur-standard) ease-standard cursor-pointer " +
-  "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-raised active:translate-y-0 active:shadow-card " +
-  "motion-reduce:hover:translate-y-0";
+  "transition-[border-color,box-shadow,background-color] duration-(--dur-quick) ease-standard cursor-pointer " +
+  "hover:border-border-hover hover:shadow-md active:shadow-none";
 
-/** Selected card / tile: soft lavender with a purple border and subtle inner glow. */
-export const cardSelected = "border-primary/60 bg-selected text-on-selected shadow-[0_0_0_1px_rgb(123_104_238/0.08),0_2px_8px_-2px_rgb(123_104_238/0.12)]";
+/** Selected card / tile: light brand tint, brand border, darker brand text. */
+export const cardSelected = "border-primary bg-primary-50 text-on-selected";
 
-/** Floating layer (menus, popovers, selects): white, hairline border, overlay shadow. */
-export const overlaySurface = "rounded-input border border-border/70 bg-surface shadow-overlay";
+/** Floating layer (menus, popovers, selects): white, 1px border, 8px radius, menu shadow. */
+export const overlaySurface = "rounded-card border border-border bg-surface shadow-md";
 
 /** Radix open/close animation for menus, popovers and tooltips: fade + 4px move from the trigger's side (data-side). */
 export const popMotion =
   "data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out";
+
+/** Horizontal scroller with no visible scrollbar (chip rows, tab rows). */
+export const hiddenScrollbar = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";

@@ -9,7 +9,7 @@ export function CertificateActions({ detail }: { detail: CertificateDetail }) {
   return (
     <>
       {detail.ownRequest && (
-        <p className="w-full text-sm text-fg-muted">You requested this certificate, so another approver must approve or reject it.</p>
+        <p className="w-full text-body text-fg-muted">You requested this certificate, so another approver must approve or reject it.</p>
       )}
       {rights.approve && (
         <>

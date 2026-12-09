@@ -16,7 +16,7 @@ export function ReportCard({ report, onSelect }: { report: Report; onSelect: () 
         focusRing,
       )}
     >
-      <IconTile icon={FileSpreadsheet} />
+      <IconTile icon={FileSpreadsheet} tone="neutral" />
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-body font-semibold text-fg">{report.name}</span>
         {report.description && <span className="text-label text-fg-muted">{report.description}</span>}

@@ -39,7 +39,7 @@ export function AudienceBuilder({ options }: { options: AudienceOptions }) {
         </div>
       )}
       <p className="flex items-center gap-2 text-label text-fg-muted">
-        <Users className="size-4 shrink-0 text-primary" />
+        <Users className="size-4 shrink-0 text-fg-muted" />
         <span>
           Sent to: <span className="font-medium text-fg">{summary}</span>
         </span>

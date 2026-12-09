@@ -4,6 +4,14 @@ import type { ReactNode } from "react";
 import { AnimatedNumber } from "@/components/shared/AnimatedNumber";
 import { IconTile, type IconTileTone } from "@/components/shared/IconTile";
 import { Card } from "@/components/ui/Card";
+import { cn } from "@/lib/cn";
+
+/** Only status tones colour the figure; brand, info and neutral keep it in the text colour. */
+const VALUE_TONE: Partial<Record<IconTileTone, string>> = {
+  success: "text-success",
+  warning: "text-warning",
+  error: "text-error",
+};
 
 interface KpiTileProps {
   label: string;
@@ -17,26 +25,31 @@ interface KpiTileProps {
   footer?: ReactNode;
 }
 
-/** Parent KPI: icon, label, a large figure, a detail line and an optional action. */
-export function KpiTile({ label, value, hint, icon, tone = "primary", href, footer }: KpiTileProps) {
+/** Parent KPI in the stat-card layout: label with a quiet icon, a large figure, a detail line and an optional action. */
+export function KpiTile({ label, value, hint, icon, tone = "neutral", href, footer }: KpiTileProps) {
   const body = (
     <>
-      <div className="flex items-center gap-3">
-        <IconTile icon={icon} tone={tone} size="sm" className="sm:size-10" />
-        <span className="min-w-0 text-label font-medium text-fg-muted">{label}</span>
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0 pt-0.5 text-caption font-medium text-fg-muted">{label}</span>
+        <IconTile icon={icon} tone="neutral" size="sm" className="hidden min-[400px]:grid" />
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-[22px] font-semibold leading-8 tracking-[-0.02em] text-fg tabular-nums sm:text-[28px] sm:leading-9">
+        <span
+          className={cn(
+            "text-[22px] font-semibold leading-8 tracking-[-0.01em] tabular-nums sm:text-[28px] sm:leading-9",
+            VALUE_TONE[tone] ?? "text-fg",
+          )}
+        >
           <AnimatedNumber value={value} />
         </span>
-        {hint && <span className="text-caption text-fg-muted">{hint}</span>}
+        {hint && <span className="text-micro text-fg-muted sm:text-caption">{hint}</span>}
       </div>
     </>
   );
   return (
-    <Card interactive={!!href && !footer} className="relative flex h-full flex-col gap-3 p-4 sm:gap-4 sm:p-5">
+    <Card interactive={!!href && !footer} className="relative flex h-full flex-col gap-2 p-4 sm:gap-3 sm:p-5">
       {href && !footer ? (
-        <Link href={href} className="flex flex-col gap-3 outline-none sm:gap-4 after:absolute after:inset-0 after:rounded-card">
+        <Link href={href} className="flex flex-1 flex-col justify-between gap-2 outline-none sm:gap-3 after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary">
           {body}
         </Link>
       ) : (

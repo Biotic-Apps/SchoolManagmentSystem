@@ -6,7 +6,9 @@ export const metadata: Metadata = { title: "Sessions & Calendar" };
 
 export default function Page() {
   return (
-    <ModuleGuard moduleId="sessions">
+    // Opens for every sessions.view holder: roles without a "Sessions & Calendar" menu entry
+    // (the principal's is the Branch & Calendar tab) may still follow a link here.
+    <ModuleGuard moduleId="sessions" detail>
       <SessionsPage />
     </ModuleGuard>
   );

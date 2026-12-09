@@ -15,6 +15,8 @@ export interface GridDay {
   day: number;
   title: string;
   caption?: string;
+  /** ISO date of the column when the grid shows a dated week. */
+  date?: string;
 }
 
 export interface CellValue {
@@ -59,7 +61,10 @@ export function periodOptionLabel(period: Period): string {
 export function dayColumns(days: number[], weekOf?: string): GridDay[] {
   return [...days]
     .sort((a, b) => a - b)
-    .map((day) => ({ day, title: dayShort(day), caption: weekOf ? shortDate(dateOfDay(weekOf, day)) : undefined }));
+    .map((day) => {
+      const date = weekOf ? dateOfDay(weekOf, day) : undefined;
+      return { day, title: dayShort(day), caption: date ? shortDate(date) : undefined, date };
+    });
 }
 
 export function slotsToCells(slots: Slot[]): CellMap {

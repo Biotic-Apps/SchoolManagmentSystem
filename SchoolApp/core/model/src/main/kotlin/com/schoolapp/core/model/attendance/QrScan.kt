@@ -3,7 +3,7 @@ package com.schoolapp.core.model.attendance
 /** Check-in or check-out by ID-card QR (`POST /attendance/qr-scan`). */
 enum class QrScanDirection { IN, OUT }
 
-enum class QrScanOutcome { MARKED, ALREADY_MARKED, NOT_FOUND, OUTSIDE_HOURS }
+enum class QrScanOutcome { MARKED, ALREADY_MARKED, NOT_FOUND, OUTSIDE_HOURS, REFUSED }
 
 enum class QrPersonType { STUDENT, STAFF }
 

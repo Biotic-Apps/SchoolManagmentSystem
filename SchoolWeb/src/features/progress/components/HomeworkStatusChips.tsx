@@ -6,9 +6,9 @@ import { HOMEWORK_STATUS_CHOICES } from "../options";
 import type { HomeworkStatus } from "../types";
 
 const SELECTED: Record<HomeworkStatus, string> = {
-  DONE: "border-success bg-success text-on-primary",
-  PARTIAL: "border-warning bg-warning text-on-primary",
-  NOT_DONE: "border-error bg-error text-on-primary",
+  DONE: "border-success-border bg-success-soft text-success",
+  PARTIAL: "border-warning-border bg-warning-soft text-warning",
+  NOT_DONE: "border-error-border bg-error-soft text-error",
 };
 
 interface HomeworkStatusChipsProps {
@@ -34,9 +34,9 @@ export function HomeworkStatusChips({ value, onChange, disabled, label }: Homewo
             disabled={disabled}
             onClick={() => onChange(choice.id)}
             className={cn(
-              "h-9 rounded-input border px-3 text-label font-medium transition-colors disabled:cursor-not-allowed",
+              "h-11 rounded-input border px-3 text-label font-medium transition-colors disabled:cursor-not-allowed sm:h-9",
               focusRing,
-              selected ? SELECTED[choice.id] : "border-border bg-surface text-fg-muted hover:bg-selected/60",
+              selected ? SELECTED[choice.id] : "border-border-strong bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg",
               disabled && !selected && "opacity-50",
             )}
           >

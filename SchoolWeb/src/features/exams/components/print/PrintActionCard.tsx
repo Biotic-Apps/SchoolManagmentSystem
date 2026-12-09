@@ -3,6 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { Printer } from "lucide-react";
 import type { ReactNode } from "react";
+import { IconTile } from "@/components/shared/IconTile";
 import { PdfJobStatus } from "@/components/shared/PdfJobStatus";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -25,13 +26,10 @@ interface PrintActionCardProps {
 
 /** One bulk print: pick the scope, generate in the background, download. */
 export function PrintActionCard(props: PrintActionCardProps) {
-  const Icon = props.icon;
   return (
     <Card className="flex flex-col">
       <CardHeader className="flex-row items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-input bg-primary/10 text-primary">
-          <Icon className="size-5" aria-hidden />
-        </span>
+        <IconTile icon={props.icon} tone="neutral" />
         <div className="flex flex-col gap-1">
           <CardTitle>{props.title}</CardTitle>
           <CardDescription>{props.description}</CardDescription>

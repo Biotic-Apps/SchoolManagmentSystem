@@ -19,7 +19,7 @@ export function SpecialPermissionList({ permissions, selection, readOnly }: Spec
         {permissions.map((permission) => (
           <label
             key={permission.key}
-            className="flex items-start gap-3 rounded-input border border-border px-3 py-2.5 hover:bg-selected/40"
+            className="flex cursor-pointer items-start gap-3 rounded-card border border-border bg-surface px-3 py-2.5 transition-colors hover:border-border-hover hover:bg-surface-muted has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary-50"
           >
             <Checkbox
               className="mt-0.5"
@@ -27,9 +27,9 @@ export function SpecialPermissionList({ permissions, selection, readOnly }: Spec
               onCheckedChange={(checked) => selection.toggle(permission.key, checked === true)}
               disabled={readOnly}
             />
-            <span className="flex flex-col gap-0.5">
+            <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-label text-fg">{permission.description}</span>
-              <span className="font-mono text-caption text-fg-muted">{permission.key}</span>
+              <span className="break-all font-mono text-micro text-fg-muted">{permission.key}</span>
             </span>
           </label>
         ))}

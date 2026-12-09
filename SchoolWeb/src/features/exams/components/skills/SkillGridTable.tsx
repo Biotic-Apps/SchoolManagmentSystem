@@ -26,11 +26,11 @@ export function SkillGridTable({ grid, editor, editable }: SkillGridTableProps) 
   }
 
   return (
-    <div className="overflow-x-auto rounded-card border border-border bg-surface shadow-card">
+    <div className="min-w-0 max-w-full overflow-hidden rounded-card border border-border bg-surface">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead rowSpan={2} className="sticky left-0 z-10 min-w-48 bg-surface">
+            <TableHead rowSpan={2} className="sticky left-0 z-10 min-w-40 border-r border-border bg-surface-muted sm:min-w-48">
               Student
             </TableHead>
             {domains.map((domain) => (
@@ -56,7 +56,7 @@ export function SkillGridTable({ grid, editor, editable }: SkillGridTableProps) 
         <TableBody>
           {grid.students.map((student) => (
             <TableRow key={student.studentId}>
-              <TableCell className="sticky left-0 z-10 bg-surface">
+              <TableCell className="sticky left-0 z-10 border-r border-border bg-surface">
                 <span className="font-medium text-fg">{student.name}</span>
                 <span className="block text-caption text-fg-muted">Roll no {student.rollNo ?? EMPTY_VALUE}</span>
               </TableCell>

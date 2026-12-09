@@ -10,6 +10,7 @@ import type { AuthUser } from '../../../core/common/types/auth-user';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { today } from '../../../core/common/week';
 import { formatDate } from '../../../core/common/dates';
+import { AppError } from '../../../core/common/errors/app-error';
 import { forbidden, invalid } from '../../../core/common/errors/errors';
 import { schoolTime } from '../../../core/common/school-time';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
@@ -91,11 +92,19 @@ export class QrScanService {
         // check (class teacher / managed proxy), session, working day and the
         // register state (submitted / locked) all apply exactly as on the register.
         if (enrollment) {
-          await this.registers.save(user, scope, {
-            sectionId: enrollment.sectionId,
-            date: formatDate(dateToday),
-            entries: [{ studentId: student.id, status: 'PRESENT' }],
-          });
+          const target = {
+            schoolId: student.schoolId,
+            publicId: dto.publicId,
+            resolvedType: 'STUDENT' as const,
+            resolvedId: student.id,
+          };
+          await this.loggingRefusal(user.id, target, () =>
+            this.registers.save(user, scope, {
+              sectionId: enrollment.sectionId,
+              date: formatDate(dateToday),
+              entries: [{ studentId: student.id, status: 'PRESENT' }],
+            }),
+          );
           result = 'MARKED';
         } else {
           result = 'NOT_FOUND';
@@ -145,68 +154,15 @@ export class QrScanService {
     });
 
     if (staff) {
-      // Security (audit H3): the same rules as the staff register (PUT /staff-attendance):
-      // attendance.approve on a managed branch, never one's own row, working day,
-      // not before joining, and not in a month whose payroll is finalised.
-      if (!user.permissions.has('attendance.approve'))
-        throw forbidden('You cannot mark staff attendance');
-      scope.assertManageBranch({
-        id: staff.branchId,
+      const target = {
         schoolId: staff.schoolId,
-      });
-      const own = await this.people.staffOfUser(user.id);
-      if (own?.id === staff.id)
-        throw forbidden('You cannot mark your own attendance');
-      if (dateToday < staff.joinDate)
-        throw invalid(`${staff.name} has not joined yet`);
-      await this.workingDays.assertWorkingDay(staff.branchId, dateToday);
-      const payrollRun = await this.prisma.payrollRun.findUnique({
-        where: {
-          branchId_month: {
-            branchId: staff.branchId,
-            month: formatDate(dateToday).slice(0, 7),
-          },
-        },
-        select: { status: true },
-      });
-      assertPayrollOpen(dateToday, payrollRun);
-
-      // Check if already marked today
-      const existingStaffAtt = await this.prisma.staffAttendance.findFirst({
-        where: {
-          staffId: staff.id,
-          date: dateToday,
-        },
-      });
-
-      let result: QrScanResult;
-      if (existingStaffAtt) {
-        if (dto.type === 'OUT' && !existingStaffAtt.checkOut) {
-          // Mark check-out time
-          const checkOutTime = schoolTime(now);
-          await this.prisma.staffAttendance.update({
-            where: { id: existingStaffAtt.id },
-            data: { checkOut: checkOutTime },
-          });
-          result = 'MARKED';
-        } else {
-          result = 'ALREADY_MARKED';
-        }
-      } else {
-        const checkInTime = schoolTime(now);
-        await this.prisma.staffAttendance.create({
-          data: {
-            schoolId: staff.schoolId,
-            branchId: staff.branchId,
-            staffId: staff.id,
-            date: dateToday,
-            status: 'PRESENT',
-            checkIn: checkInTime,
-            markedById: user.id,
-          },
-        });
-        result = 'MARKED';
-      }
+        publicId: dto.publicId,
+        resolvedType: 'STAFF' as const,
+        resolvedId: staff.id,
+      };
+      const result = await this.loggingRefusal(user.id, target, () =>
+        this.markStaff(user, scope, staff, dto.type, now, dateToday),
+      );
 
       await this.logScan(
         staff.schoolId,
@@ -336,8 +292,126 @@ export class QrScanService {
         ? (nameMap.get(log.resolvedId) ?? null)
         : null,
       result: log.result,
+      reason: log.reason,
       scannedAt: log.scannedAt.toISOString(),
     }));
+  }
+
+  /** Staff check-in/out with the staff register's rules; returns the scan result. */
+  private async markStaff(
+    user: AuthUser,
+    scope: Scope,
+    staff: {
+      id: string;
+      schoolId: string;
+      branchId: string;
+      name: string;
+      joinDate: Date;
+    },
+    type: 'IN' | 'OUT',
+    now: Date,
+    dateToday: Date,
+  ): Promise<'MARKED' | 'ALREADY_MARKED'> {
+    // Security (audit H3): the same rules as the staff register (PUT /staff-attendance):
+    // attendance.approve on a managed branch, never one's own row, working day,
+    // not before joining, and not in a month whose payroll is finalised.
+    if (!user.permissions.has('attendance.approve'))
+      throw forbidden('You cannot mark staff attendance');
+    scope.assertManageBranch({
+      id: staff.branchId,
+      schoolId: staff.schoolId,
+    });
+    const own = await this.people.staffOfUser(user.id);
+    if (own?.id === staff.id)
+      throw forbidden('You cannot mark your own attendance');
+    if (dateToday < staff.joinDate)
+      throw invalid(`${staff.name} has not joined yet`);
+    await this.workingDays.assertWorkingDay(staff.branchId, dateToday);
+    const payrollRun = await this.prisma.payrollRun.findUnique({
+      where: {
+        branchId_month: {
+          branchId: staff.branchId,
+          month: formatDate(dateToday).slice(0, 7),
+        },
+      },
+      select: { status: true },
+    });
+    assertPayrollOpen(dateToday, payrollRun);
+
+    // Check if already marked today
+    const existingStaffAtt = await this.prisma.staffAttendance.findFirst({
+      where: {
+        staffId: staff.id,
+        date: dateToday,
+      },
+    });
+
+    let result: 'MARKED' | 'ALREADY_MARKED';
+    if (existingStaffAtt) {
+      if (type === 'OUT' && !existingStaffAtt.checkOut) {
+        // Mark check-out time
+        const checkOutTime = schoolTime(now);
+        await this.prisma.staffAttendance.update({
+          where: { id: existingStaffAtt.id },
+          data: { checkOut: checkOutTime },
+        });
+        result = 'MARKED';
+      } else {
+        result = 'ALREADY_MARKED';
+      }
+    } else {
+      const checkInTime = schoolTime(now);
+      await this.prisma.staffAttendance.create({
+        data: {
+          schoolId: staff.schoolId,
+          branchId: staff.branchId,
+          staffId: staff.id,
+          date: dateToday,
+          status: 'PRESENT',
+          checkIn: checkInTime,
+          markedById: user.id,
+        },
+      });
+      result = 'MARKED';
+    }
+    return result;
+  }
+
+  /**
+   * Runs a marking step; a refusal (no access, register locked, holiday,
+   * payroll closed...) is still written to the scan log as REFUSED with its
+   * reason before the error goes back to the scanner.
+   */
+  private async loggingRefusal<T>(
+    scannedById: string,
+    target: {
+      schoolId: string;
+      publicId: string;
+      resolvedType: QrResolvedType;
+      resolvedId: string;
+    },
+    work: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      if (
+        error instanceof AppError &&
+        error.status >= 400 &&
+        error.status < 500
+      ) {
+        await this.logScan(
+          target.schoolId,
+          scannedById,
+          target.publicId,
+          target.resolvedType,
+          target.resolvedId,
+          'REFUSED',
+          error.message,
+        ).catch(() => undefined);
+      }
+      throw error;
+    }
   }
 
   private async logScan(
@@ -347,6 +421,7 @@ export class QrScanService {
     resolvedType: QrResolvedType | null,
     resolvedId: string | null,
     result: QrScanResult,
+    reason: string | null = null,
   ) {
     await this.prisma.qrScanLog.create({
       data: {
@@ -356,6 +431,7 @@ export class QrScanService {
         resolvedType,
         resolvedId,
         result,
+        reason: reason?.slice(0, 200) ?? null,
       },
     });
   }

@@ -26,7 +26,7 @@ export function AttendanceStrip({ attendance, overtime }: { attendance: Attendan
       <h3 className="text-label font-semibold text-fg">Attendance this month</h3>
       <dl className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {cells.map((cell) => (
-          <div key={cell.label} className="flex flex-col gap-0.5 rounded-lg border border-border px-3 py-2">
+          <div key={cell.label} className="flex flex-col gap-0.5 rounded-card border border-border px-3 py-2">
             <dt className="text-caption text-fg-muted">{cell.label}</dt>
             <dd className={cn("text-body font-semibold text-fg", cell.tone && TONE[cell.tone])}>{cell.value}</dd>
           </div>

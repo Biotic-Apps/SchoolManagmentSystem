@@ -87,10 +87,10 @@ export function SiblingDiscountsSection({ schoolId, canAdd, canEdit }: Props) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">Sibling Discounts</CardTitle>
+        <CardTitle>Sibling discounts</CardTitle>
         {!showForm && canAdd && (
           <Button size="sm" variant="secondary" onClick={() => setShowForm(true)}>
-            <Plus className="mr-1 h-4 w-4" />
+            <Plus />
             Add rule
           </Button>
         )}
@@ -155,10 +155,11 @@ export function SiblingDiscountsSection({ schoolId, canAdd, canEdit }: Props) {
                   type="number"
                   className="w-24"
                   disabled={!!editId}
+                  aria-invalid={!!form.formState.errors.childIndex}
                   {...form.register("childIndex", { valueAsNumber: true })}
                 />
                 {form.formState.errors.childIndex && (
-                  <p className="text-xs text-destructive">{form.formState.errors.childIndex.message}</p>
+                  <p className="text-caption text-error">{form.formState.errors.childIndex.message}</p>
                 )}
               </div>
               <div className="space-y-1">
@@ -168,10 +169,11 @@ export function SiblingDiscountsSection({ schoolId, canAdd, canEdit }: Props) {
                   type="number"
                   step={1}
                   className="w-24"
+                  aria-invalid={!!form.formState.errors.percentOff}
                   {...form.register("percentOff", { valueAsNumber: true })}
                 />
                 {form.formState.errors.percentOff && (
-                  <p className="text-xs text-destructive">{form.formState.errors.percentOff.message}</p>
+                  <p className="text-caption text-error">{form.formState.errors.percentOff.message}</p>
                 )}
               </div>
               <Button type="submit" size="sm" disabled={createMut.isPending || updateMut.isPending}>

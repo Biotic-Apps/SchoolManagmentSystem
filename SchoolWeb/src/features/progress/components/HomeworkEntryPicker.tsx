@@ -26,7 +26,7 @@ export function HomeworkEntryPicker({ entries, selectedId, onSelect }: HomeworkE
             className={cn(
               "flex flex-col gap-1 rounded-card border p-4 text-left transition-colors",
               focusRing,
-              selected ? "border-primary bg-selected" : "border-border bg-surface hover:bg-selected/60",
+              selected ? "border-primary bg-primary-50" : "border-border bg-surface hover:bg-surface-muted",
             )}
           >
             <span className={cn("text-label font-semibold", selected ? "text-primary" : "text-fg")}>

@@ -36,8 +36,8 @@ export function PickerChoiceField({ name, choices }: PickerChoiceFieldProps) {
                   disabled={!choice.selectable}
                   onClick={() => field.onChange(choice.value)}
                   className={cn(
-                    "flex items-center gap-3 rounded-input border px-3 py-2.5 text-left transition-colors",
-                    checked ? "border-primary bg-selected" : "border-border bg-surface hover:bg-selected/60",
+                    "flex min-h-14 items-center gap-3 rounded-card border px-3 py-2.5 text-left transition-colors",
+                    checked ? "border-primary bg-primary-50" : "border-border bg-surface hover:border-border-hover hover:bg-surface-muted",
                     "disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-surface",
                     focusRing,
                   )}

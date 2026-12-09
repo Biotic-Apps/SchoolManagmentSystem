@@ -1,4 +1,4 @@
-import { focusRing } from "@/components/ui/styles";
+import { cardSelected, focusRing } from "@/components/ui/styles";
 import { cn } from "@/lib/cn";
 import { IMPORT_KINDS } from "../../import-kinds";
 import type { ImportKind } from "../../import-types";
@@ -23,9 +23,9 @@ export function ImportKindSelect({ value, onChange, disabled }: ImportKindSelect
             disabled={disabled}
             onClick={() => onChange(kind.id)}
             className={cn(
-              "flex flex-col gap-1 rounded-input border p-3 text-left transition-colors disabled:opacity-60",
+              "flex min-h-16 flex-col gap-1 rounded-card border p-3 text-left transition-colors disabled:opacity-60",
               focusRing,
-              selected ? "border-primary bg-selected" : "border-border bg-surface hover:bg-selected/60",
+              selected ? cardSelected : "border-border bg-surface hover:border-border-hover hover:bg-surface-muted",
             )}
           >
             <span className="text-label font-semibold text-fg">{kind.label}</span>

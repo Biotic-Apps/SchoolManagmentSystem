@@ -31,7 +31,7 @@ export function BellPeriodRow({ prefix, number, index, count, onMove, onRemove }
   };
 
   return (
-    <div className={cn("grid grid-cols-2 gap-3 p-3 sm:p-4 md:grid-cols-[7rem_1fr_1fr_minmax(9rem,1fr)_auto] md:items-start", isBreak && "bg-background")}>
+    <div className={cn("grid grid-cols-2 gap-3 p-3 sm:p-4 md:grid-cols-[7rem_1fr_1fr_minmax(9rem,1fr)_auto] md:items-start", isBreak && "bg-surface-sunken")}>
       <span className="col-span-2 text-label font-semibold text-fg md:col-span-1 md:pt-8">{title}</span>
       <TimeField name={`${prefix}.startTime`} label="Starts" required />
       <TimeField name={`${prefix}.endTime`} label="Ends" required />

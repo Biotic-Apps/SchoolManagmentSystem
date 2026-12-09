@@ -33,17 +33,17 @@ export function ChildActivityCard({ activity, pending, onGrant, onDecline }: Chi
       </div>
       <ul className="flex flex-col gap-1.5 text-label text-fg">
         <li className="flex items-start gap-2">
-          <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
+          <CalendarClock className="mt-0.5 size-4 shrink-0 text-fg-muted" />
           {formatActivityWhen(activity.startAt, activity.endAt)}
         </li>
         {activity.venue && (
           <li className="flex items-start gap-2">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" />
+            <MapPin className="mt-0.5 size-4 shrink-0 text-fg-muted" />
             {activity.venue}
           </li>
         )}
         <li className="flex items-start gap-2">
-          <Wallet className="mt-0.5 size-4 shrink-0 text-primary" />
+          <Wallet className="mt-0.5 size-4 shrink-0 text-fg-muted" />
           {formatFee(activity.feeMinor)}
         </li>
       </ul>

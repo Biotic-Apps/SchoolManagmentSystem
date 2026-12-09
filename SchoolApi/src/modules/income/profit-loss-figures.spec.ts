@@ -49,6 +49,23 @@ describe('buildProfitLoss (cash basis)', () => {
       'Salaries paid',
     ]);
   });
+
+  it('shows a withholding reversal (salary voided this month)', () => {
+    const reversed = buildProfitLoss({
+      feeReceivedMinor: 0n,
+      feeRefundedMinor: 0n,
+      otherIncome: [],
+      expensesPaid: [],
+      salariesPaidMinor: -1_963_000n,
+      withheldMinor: -37_000n,
+    });
+    expect(reversed.lines).toContainEqual({
+      section: 'EXPENSE',
+      item: 'Salary deductions withheld (tax, EOBI, other)',
+      amountMinor: -37_000n,
+    });
+    expect(reversed.totalExpensesMinor).toBe(-2_000_000n);
+  });
 });
 
 describe('expensePaymentMovements (audit F-04/F-12)', () => {

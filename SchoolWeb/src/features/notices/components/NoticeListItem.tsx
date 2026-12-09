@@ -18,7 +18,7 @@ export function NoticeListItem({ notice, unread, onOpen, compact }: NoticeListIt
       type="button"
       onClick={() => onOpen(notice)}
       className={cn(
-        "flex w-full items-start gap-3 rounded-input px-3 py-3 text-left transition-colors hover:bg-selected/60",
+        "flex w-full items-start gap-3 rounded-input px-3 py-3 text-left transition-colors hover:bg-surface-muted",
         focusRing,
       )}
     >

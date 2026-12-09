@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { CircleCheck, CircleX } from "lucide-react";
+import Link from "next/link";
+import { CircleAlert, CircleCheck, CircleX, ShieldCheck } from "lucide-react";
 import { formatDate } from "@/lib/format";
 
 // Public page behind the QR / "verify at" link printed on certificates (proxy.ts lists /verify as public).
@@ -58,48 +59,61 @@ export default async function CertificateVerifyPage({ params }: PageProps<"/veri
   const valid = outcome.kind === "result" && outcome.data.valid;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-surface px-4 py-10">
-      <section className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-sm">
-        <p className="text-sm text-fg-muted">Certificate verification</p>
-        <p className="mt-1 break-all font-mono text-sm">{serial}</p>
+    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10">
+      <section className="w-full max-w-md rounded-dialog border border-border bg-surface p-6 shadow-xs sm:p-8">
+        <p className="flex items-center gap-2 text-caption font-medium text-fg-muted">
+          <ShieldCheck aria-hidden className="size-4" />
+          Certificate verification
+        </p>
+        <p className="mt-1 break-all font-mono text-label text-fg">{serial}</p>
 
         {outcome.kind === "error" ? (
-          <div className="mt-6">
-            <h1 className="text-xl font-semibold">Could not check this certificate</h1>
-            <p className="mt-2 text-sm text-fg-muted">
+          <div className="mt-6 flex flex-col gap-2">
+            <h1 className="flex items-center gap-2 text-card-title font-semibold text-fg">
+              <CircleAlert aria-hidden className="size-5 text-warning" />
+              Could not check this certificate
+            </h1>
+            <p className="text-label text-fg-muted">
               The verification service did not answer. Please try again in a few minutes.
             </p>
           </div>
         ) : valid ? (
-          <div className="mt-6">
-            <h1 className="flex items-center gap-2 text-xl font-semibold text-green-700">
-              <CircleCheck aria-hidden className="size-6" />
-              Valid certificate
-            </h1>
-            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <div className="mt-6 flex flex-col gap-4">
+            <div className="flex items-center gap-3 rounded-card border border-success-border bg-success-soft px-4 py-3">
+              <CircleCheck aria-hidden className="size-5 shrink-0 text-success" />
+              <h1 className="text-card-title font-semibold text-success">Valid certificate</h1>
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-label">
               <dt className="text-fg-muted">Type</dt>
-              <dd>{TYPE_LABELS[outcome.data.type ?? ""] ?? outcome.data.type}</dd>
+              <dd className="text-fg">{TYPE_LABELS[outcome.data.type ?? ""] ?? outcome.data.type}</dd>
               <dt className="text-fg-muted">Student</dt>
-              <dd>{outcome.data.studentName}</dd>
+              <dd className="font-medium text-fg">{outcome.data.studentName}</dd>
               <dt className="text-fg-muted">Issued on</dt>
-              <dd>{formatDate(outcome.data.issuedOn)}</dd>
+              <dd className="tabular-nums text-fg">{formatDate(outcome.data.issuedOn)}</dd>
             </dl>
-            <p className="mt-4 text-xs text-fg-muted">
+            <p className="text-caption text-fg-muted">
               This confirms an original certificate issued by the school with this serial number.
             </p>
           </div>
         ) : (
-          <div className="mt-6">
-            <h1 className="flex items-center gap-2 text-xl font-semibold text-red-700">
-              <CircleX aria-hidden className="size-6" />
-              Not a valid certificate
-            </h1>
-            <p className="mt-2 text-sm text-fg-muted">
-              No issued certificate has this serial number. Check the number printed on the certificate, or
-              contact the school office.
+          <div className="mt-6 flex flex-col gap-3">
+            <div className="flex items-center gap-3 rounded-card border border-error-border bg-error-soft px-4 py-3">
+              <CircleX aria-hidden className="size-5 shrink-0 text-error" />
+              <h1 className="text-card-title font-semibold text-error">Not a valid certificate</h1>
+            </div>
+            <p className="text-label text-fg-muted">
+              No issued certificate has this serial number. Check the number printed on the certificate, or contact the
+              school office.
             </p>
           </div>
         )}
+
+        <Link
+          href="/verify/certificate"
+          className="mt-6 inline-flex text-label font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Check another certificate
+        </Link>
       </section>
     </main>
   );

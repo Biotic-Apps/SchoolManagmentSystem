@@ -70,7 +70,7 @@ export function ClockFace({ mode, value, onPick }: ClockFaceProps) {
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
               "absolute grid size-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-label tabular-nums transition-colors",
-              selected ? "bg-primary font-semibold text-on-primary" : "text-fg hover:bg-selected",
+              selected ? "bg-primary font-semibold text-on-primary" : "text-fg hover:bg-surface-sunken",
               focusRing,
             )}
             style={{ left: x, top: y }}

@@ -27,7 +27,10 @@ const locked = (until: string, message = 'Account temporarily locked') =>
  * lock that IP out of the account for 15 min, while the account-wide lock
  * needs MAX_ACCOUNT_FAILED_LOGINS failures (audit S14: a stranger must not be
  * able to keep the super admin locked out from one address). Failures without
- * an IP (authenticated re-checks) keep the 5-failure account-wide lock.
+ * an IP (authenticated re-checks: change password, profile email/phone, 2FA
+ * settings) have their OWN 5-failure counter in the cache, separate from
+ * failedLoginCount, so strangers' sign-in failures cannot push the owner over
+ * the re-check threshold with a single typo. Reaching it locks the account.
  */
 @Injectable()
 export class LockoutService {
@@ -66,9 +69,9 @@ export class LockoutService {
     message = 'Invalid credentials',
     ip?: string,
   ): Promise<never> {
+    if (ip === undefined) return this.registerRecheckFailure(userId, message);
     const failures = await this.users.incrementFailures(userId);
-    const threshold =
-      ip === undefined ? MAX_FAILED_LOGINS : MAX_ACCOUNT_FAILED_LOGINS;
+    const threshold = MAX_ACCOUNT_FAILED_LOGINS;
     if (failures >= threshold) {
       const until = lockoutUntil(new Date());
       if (await this.users.lock(userId, threshold, until)) {
@@ -83,8 +86,36 @@ export class LockoutService {
       }
       throw locked(until.toISOString(), 'Too many failed attempts');
     }
-    if (ip !== undefined) await this.registerSourceFailure(userId, ip);
+    await this.registerSourceFailure(userId, ip);
     throw new AppError(ErrorCode.INVALID_CREDENTIALS, message);
+  }
+
+  /**
+   * Wrong current password / code from a signed-in user. Counted apart from
+   * failedLoginCount (which strangers can raise from the sign-in form) so only
+   * the token holder's own mistakes reach the 5-failure account lock.
+   */
+  private async registerRecheckFailure(
+    userId: string,
+    message: string,
+  ): Promise<never> {
+    const key = `auth:lockout:${userId}:recheck:failures`;
+    const { count } = await this.cache.increment(key, SOURCE_FAILURE_MEMORY_MS);
+    if (count < MAX_FAILED_LOGINS) {
+      throw new AppError(ErrorCode.INVALID_CREDENTIALS, message);
+    }
+    await this.cache.del(key);
+    const until = lockoutUntil(new Date());
+    // Threshold 0: the lock is decided by the re-check counter above.
+    await this.users.lock(userId, 0, until);
+    await this.audit.recordNow({
+      action: 'auth.account_locked',
+      entityType: 'User',
+      entityId: userId,
+      actorId: userId,
+      after: { lockedUntil: until.toISOString(), scope: 'recheck' },
+    });
+    throw locked(until.toISOString(), 'Too many failed attempts');
   }
 
   /** Account-wide pause of 2FA sign-in after repeated wrong codes. */

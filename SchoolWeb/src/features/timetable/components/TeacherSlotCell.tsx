@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/Badge";
 import { roomName } from "../grid";
+import { SUBJECT_CHIP, subjectAccent } from "../subject-accent";
 import type { TeacherSlot } from "../types";
 
 interface TeacherSlotCellProps {
@@ -13,8 +14,8 @@ export function TeacherSlotCell({ slots, showSection }: TeacherSlotCellProps) {
   return (
     <>
       {slots.map((slot) => (
-        <div key={`${slot.section.id}-${slot.subject.id}`} className="flex flex-col gap-0.5">
-          <span className="font-medium text-fg">{slot.subject.name}</span>
+        <div key={`${slot.section.id}-${slot.subject.id}`} className={SUBJECT_CHIP} style={subjectAccent(slot.subject.id)}>
+          <span className="truncate font-medium text-fg">{slot.subject.name}</span>
           {showSection && (
             <span className="text-caption text-fg-muted">
               {slot.section.className} {slot.section.name}

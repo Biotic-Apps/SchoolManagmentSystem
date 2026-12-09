@@ -34,7 +34,7 @@ export function Toaster() {
             key={item.id}
             role={item.tone === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex w-full items-start gap-3 rounded-card border border-border bg-surface p-3 text-label text-fg shadow-overlay",
+              "pointer-events-auto flex w-full items-start gap-3 rounded-card border border-border bg-surface p-3 text-label text-fg shadow-lg",
               item.leaving ? "pointer-events-none animate-fade-out" : ENTER,
             )}
           >

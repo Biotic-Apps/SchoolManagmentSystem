@@ -23,13 +23,13 @@ export function OnlinePaymentHistory({ payments, currency = "PKR" }: OnlinePayme
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="text-sm font-medium text-fg-muted">Online Payment Attempts</h4>
+      <h4 className="text-label font-medium text-fg">Online payment attempts</h4>
       <div className="flex flex-col gap-2">
         {payments.map((p) => {
           const config = STATUS_ICONS[p.status] ?? STATUS_ICONS.INITIATED;
           const Icon = config.icon;
           return (
-            <div key={p.id} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 text-sm">
+            <div key={p.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-3 text-label">
               <Icon className={`size-4 shrink-0 ${config.color}`} />
               <div className="flex flex-1 items-center justify-between gap-2">
                 <div>
@@ -38,7 +38,7 @@ export function OnlinePaymentHistory({ payments, currency = "PKR" }: OnlinePayme
                 </div>
                 <div className="text-right">
                   <MoneyText amountMinor={p.amountMinor} currency={currency} />
-                  <p className="text-xs text-fg-muted">{formatDateTime(p.createdAt)}</p>
+                  <p className="text-micro text-fg-muted">{formatDateTime(p.createdAt)}</p>
                 </div>
               </div>
             </div>

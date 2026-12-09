@@ -21,7 +21,7 @@ export const SheetContent = forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col overflow-hidden border-l border-border/50 bg-surface shadow-overlay outline-none sm:rounded-l-2xl",
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col overflow-hidden border-l border-border bg-surface shadow-lg outline-none sm:max-w-[560px]",
           "data-[state=open]:animate-sheet-in-right data-[state=closed]:animate-sheet-out-right",
           className,
         )}
@@ -29,7 +29,7 @@ export const SheetContent = forwardRef<
       >
         {children}
         <DialogPrimitive.Close
-          className={cn("absolute right-4 top-5 rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-selected hover:text-fg", focusRing)}
+          className={cn("absolute right-3 top-4 grid size-9 place-items-center rounded-input text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg sm:size-8", focusRing)}
         >
           <X className="size-4" />
           <span className="sr-only">Close</span>

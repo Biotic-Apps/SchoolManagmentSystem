@@ -37,7 +37,7 @@ export function FeesStaffPage() {
       <PageHeader
         title="Fees & Dues"
         description="Fee structure, invoices, payments and dues for the branch."
-        actions={<BranchPickerSelect picker={page.picker} />}
+        actions={page.picker.showPicker ? <BranchPickerSelect picker={page.picker} /> : undefined}
       />
       {page.tabs.length === 0 ? (
         <EmptyState title="No access to fees" description="Ask an administrator for fee access." />

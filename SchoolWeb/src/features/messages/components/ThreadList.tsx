@@ -6,6 +6,8 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { focusRing } from "@/components/ui/styles";
+import { cn } from "@/lib/cn";
 import type { InboxState } from "../use-inbox";
 import { ScopeToggle } from "./ScopeToggle";
 import { ThreadRow } from "./ThreadRow";
@@ -27,14 +29,14 @@ export function ThreadList({ inbox }: { inbox: InboxState }) {
               onChange={(event) => inbox.setSearch(event.target.value)}
               placeholder="Search messages"
               aria-label="Search messages"
-              className="rounded-full pl-9"
+              className="pl-9"
             />
           </div>
           {!inbox.readOnly && (
             <Button
               size="icon"
-              className="size-11 rounded-full bg-primary text-on-primary shadow-sm hover:bg-primary/90"
               aria-label="New message"
+              title="New message"
               onClick={() => inbox.setComposing(true)}
             >
               <Plus />
@@ -45,11 +47,14 @@ export function ThreadList({ inbox }: { inbox: InboxState }) {
           <button
             type="button"
             onClick={() => inbox.setUnreadOnly(!inbox.unreadOnly)}
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            aria-pressed={inbox.unreadOnly}
+            className={cn(
+              "inline-flex h-9 items-center rounded-input border px-3 text-caption font-medium transition-colors sm:h-8",
               inbox.unreadOnly
-                ? "border-primary bg-primary text-on-primary"
-                : "border-border bg-transparent text-fg-muted hover:border-fg-muted"
-            }`}
+                ? "border-primary bg-primary-50 text-on-selected"
+                : "border-border-strong bg-surface text-fg-muted hover:bg-surface-muted hover:text-fg",
+              focusRing,
+            )}
           >
             Unread only
           </button>
@@ -62,7 +67,7 @@ export function ThreadList({ inbox }: { inbox: InboxState }) {
         {/* Thread count indicator */}
         {!query.isLoading && !query.error && threads.length > 0 && (
           <div className="border-b border-border px-4 py-2">
-            <span className="text-xs text-fg-muted">
+            <span className="text-micro text-fg-muted">
               {threads.length} {threads.length === 1 ? "conversation" : "conversations"}
             </span>
           </div>
@@ -105,10 +110,9 @@ export function ThreadList({ inbox }: { inbox: InboxState }) {
             action={
               !inbox.readOnly && !filtered ? (
                 <Button
-                  className="mt-2 rounded-full bg-primary text-on-primary hover:bg-primary/90"
                   onClick={() => inbox.setComposing(true)}
                 >
-                  <Plus className="size-4" />
+                  <Plus />
                   New message
                 </Button>
               ) : undefined

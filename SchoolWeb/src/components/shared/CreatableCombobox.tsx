@@ -102,7 +102,7 @@ export function CreatableCombobox({ label, options, onPick, onCreate, disabled, 
               onMouseEnter={() => setActive(index)}
               className={cn(
                 "flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-label text-fg",
-                index === active && "bg-selected",
+                index === active && "bg-surface-sunken",
                 item.kind === "create" && "font-medium text-primary",
               )}
             >

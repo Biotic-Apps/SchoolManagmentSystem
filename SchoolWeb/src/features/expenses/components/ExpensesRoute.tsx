@@ -19,7 +19,7 @@ export function ExpensesRoute() {
       <PageHeader
         title="Expenses & Vendors"
         description="Record bills, send them for approval and track what has been paid."
-        actions={<BranchPickerSelect picker={route.picker} />}
+        actions={route.picker.showPicker ? <BranchPickerSelect picker={route.picker} /> : undefined}
       />
       {route.noBranch ? (
         <Card>

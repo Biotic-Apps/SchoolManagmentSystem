@@ -26,7 +26,7 @@ export function TodayTimetableStrip({ periods, href }: { periods: ParentPeriod[]
                 key={`${period.periodIndex}-${period.startTime}`}
                 className={cn(
                   "flex w-40 shrink-0 snap-start flex-col gap-1 rounded-input border p-3",
-                  live ? "border-primary bg-selected" : "border-border",
+                  live ? "border-primary bg-primary-50" : "border-border",
                 )}
               >
                 <span className="text-caption text-fg-muted tabular-nums">

@@ -35,7 +35,29 @@ interface DataTableProps<T> {
   stickyHeader?: boolean;
   /** Briefly tints this row (e.g. just saved). Rows flashed through lib/row-highlight are tinted too. */
   highlightRowId?: string | null;
+  /**
+   * Below 768px each row renders as a card (first column as the title, the rest as label/value lines) instead of
+   * a table that scrolls sideways. On by default; pass false for tables that must keep their grid on phones.
+   */
+  mobileCards?: boolean;
 }
+
+/** A column hidden on phones by its own classes (e.g. "hidden md:table-cell") stays hidden in the card layout. */
+const hiddenOnPhones = (className?: string) => !!className && /(^|\s)hidden(\s|$)/.test(className);
+
+/** Card layout for one cell on phones: the first cell is the card title, the others are "Label ... value" lines. */
+function mobileCellClass(column: DataTableColumn<unknown>, index: number) {
+  if (hiddenOnPhones(column.className)) return undefined;
+  if (index === 0) return "max-md:flex max-md:h-auto max-md:p-0 max-md:text-left max-md:font-medium";
+  return cn(
+    "max-md:flex max-md:h-auto max-md:w-auto max-md:min-h-6 max-md:items-center max-md:empty:hidden max-md:gap-3 max-md:p-0 max-md:text-right",
+    column.header
+      ? "max-md:justify-between max-md:before:shrink-0 max-md:before:text-left max-md:before:text-caption max-md:before:font-normal max-md:before:text-fg-muted max-md:before:content-[attr(data-label)]"
+      : "max-md:justify-end",
+  );
+}
+
+const mobileRow = "max-md:flex max-md:flex-col max-md:gap-1.5 max-md:px-4 max-md:py-3";
 
 export function DataTable<T>({
   columns,
@@ -53,6 +75,7 @@ export function DataTable<T>({
   pagination,
   stickyHeader,
   highlightRowId,
+  mobileCards = true,
 }: DataTableProps<T>) {
   const flashedId = useFlashedRow();
   // Skeletons only while there is nothing to show; a refetch keeps the current rows on screen.
@@ -75,6 +98,7 @@ export function DataTable<T>({
     <div className={cn(cardSurface, "overflow-hidden")}>
       <Table
         aria-busy={initialLoad || dimmed || undefined}
+        className={cn(mobileCards && "max-md:block max-md:[&>tbody]:block max-md:[&>thead]:hidden")}
         wrapperClassName={cn(stickyHeader && "max-h-[calc(100dvh-16rem)] min-h-40 overflow-y-auto")}
       >
         <TableHeader className={cn(stickyHeader && "sticky top-0 z-10 shadow-[inset_0_-1px_0_var(--border)]")}>
@@ -94,9 +118,12 @@ export function DataTable<T>({
         >
           {initialLoad &&
             Array.from({ length: skeletonRows }, (_, index) => (
-              <TableRow key={`skeleton-${index}`}>
-                {columns.map((column) => (
-                  <TableCell key={column.id}>
+              <TableRow key={`skeleton-${index}`} className={cn(mobileCards && mobileRow)}>
+                {columns.map((column, columnIndex) => (
+                  <TableCell
+                    key={column.id}
+                    className={cn(column.className, mobileCards && mobileCellClass(column as DataTableColumn<unknown>, columnIndex))}
+                  >
                     <Skeleton className="h-4 w-3/4 max-w-48" />
                   </TableCell>
                 ))}
@@ -115,13 +142,18 @@ export function DataTable<T>({
                   tabIndex={onRowClick ? 0 : undefined}
                   onAnimationEnd={id === flashedId ? (event) => flashEnded(event, id) : undefined}
                   className={cn(
+                    mobileCards && mobileRow,
                     onRowClick &&
-                      "cursor-pointer hover:bg-selected/60 active:bg-selected focus-visible:bg-selected/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                      "cursor-pointer hover:bg-surface-muted active:bg-surface-sunken focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
                     flashing && "animate-row-flash",
                   )}
                 >
-                  {columns.map((column) => (
-                    <TableCell key={column.id} className={cn(column.className)}>
+                  {columns.map((column, columnIndex) => (
+                    <TableCell
+                      key={column.id}
+                      data-label={column.header || undefined}
+                      className={cn(column.className, mobileCards && mobileCellClass(column as DataTableColumn<unknown>, columnIndex))}
+                    >
                       {column.cell(row)}
                     </TableCell>
                   ))}

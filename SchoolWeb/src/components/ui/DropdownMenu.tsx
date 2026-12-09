@@ -12,8 +12,8 @@ export const DropdownMenuGroup = MenuPrimitive.Group;
 export const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
 
 const itemBase =
-  "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 transition-colors duration-100 text-label text-fg outline-none " +
-  "data-[highlighted]:bg-selected data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-fg-muted";
+  "relative flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-input px-2.5 py-1.5 transition-colors duration-100 text-label text-fg outline-none " +
+  "data-[highlighted]:bg-surface-sunken data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:text-fg-muted";
 
 export const DropdownMenuContent = forwardRef<
   ComponentRef<typeof MenuPrimitive.Content>,
@@ -26,7 +26,7 @@ export const DropdownMenuContent = forwardRef<
         sideOffset={sideOffset}
         align={align}
         className={cn(
-          "z-50 min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) p-1.5",
+          "z-50 min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) p-1",
           overlaySurface,
           popMotion,
           className,
@@ -62,12 +62,12 @@ export const DropdownMenuLabel = forwardRef<
   ComponentRef<typeof MenuPrimitive.Label>,
   ComponentPropsWithoutRef<typeof MenuPrimitive.Label>
 >(function DropdownMenuLabel({ className, ...props }, ref) {
-  return <MenuPrimitive.Label ref={ref} className={cn("px-3 py-2 text-caption text-fg-muted", className)} {...props} />;
+  return <MenuPrimitive.Label ref={ref} className={cn("px-2.5 py-1.5 text-micro font-medium text-fg-muted", className)} {...props} />;
 });
 
 export const DropdownMenuSeparator = forwardRef<
   ComponentRef<typeof MenuPrimitive.Separator>,
   ComponentPropsWithoutRef<typeof MenuPrimitive.Separator>
 >(function DropdownMenuSeparator({ className, ...props }, ref) {
-  return <MenuPrimitive.Separator ref={ref} className={cn("-mx-1.5 my-1.5 h-px bg-border", className)} {...props} />;
+  return <MenuPrimitive.Separator ref={ref} className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />;
 });

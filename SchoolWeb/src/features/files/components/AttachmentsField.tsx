@@ -28,7 +28,7 @@ export function AttachmentsField({ name, label = "Attachments", initial, max = 5
         <ul className="flex flex-col gap-1.5">
           {field.items.map((item) => (
             <li key={item.id} className="flex items-center gap-2 rounded-input border border-border px-3 py-2">
-              <FileText className="size-4 shrink-0 text-primary" />
+              <FileText className="size-4 shrink-0 text-fg-muted" />
               <span className="min-w-0 flex-1 truncate text-label text-fg">{item.name}</span>
               <Button variant="ghost" size="sm" aria-label={`Remove ${item.name}`} onClick={() => field.remove(item.id)}>
                 <X />

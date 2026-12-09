@@ -18,8 +18,8 @@ export function ApprovalSteps({ request }: { request: ApprovalRequest }) {
             const by = decidedByName(step.decidedBy);
             const limit = stepLimitLabel(step);
             return (
-              <li key={step.order} className="flex gap-3 rounded-input border border-border p-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-selected text-caption font-semibold text-on-selected">
+              <li key={step.order} className="flex gap-3 rounded-card border border-border bg-surface p-3">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface-sunken text-caption font-semibold tabular-nums text-fg-muted">
                   {step.order}
                 </span>
                 <div className="flex flex-1 flex-col gap-1">

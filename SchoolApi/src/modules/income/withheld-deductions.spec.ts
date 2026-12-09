@@ -1,10 +1,20 @@
 import { parseDate } from '../../core/common/dates';
 import {
-  settledOn,
   withheldBetween,
+  withheldMovements,
   withheldOfLine,
   type SettledLine,
 } from './withheld-deductions';
+
+const pay = (
+  amountMinor: bigint,
+  paidOn: string,
+  voidedAt: string | null = null,
+) => ({
+  amountMinor,
+  paidOn: parseDate(paidOn),
+  voidedAt: voidedAt ? new Date(voidedAt) : null,
+});
 
 const line = (over: Partial<SettledLine> = {}): SettledLine => ({
   basicMinor: 2_000_000n,
@@ -13,9 +23,8 @@ const line = (over: Partial<SettledLine> = {}): SettledLine => ({
   leaveDeductionMinor: 0n,
   deductionsMinor: 37_000n,
   detail: {},
-  status: 'PAID',
   netMinor: 1_963_000n,
-  payments: [{ paidOn: parseDate('2026-12-28') }],
+  payments: [pay(1_963_000n, '2026-12-28')],
   run: { approvedAt: new Date('2026-12-27T06:00:00Z') },
   ...over,
 });
@@ -110,35 +119,82 @@ describe('withheldOfLine', () => {
   });
 });
 
-describe('settledOn', () => {
-  it('is the last payment date once fully paid', () => {
+describe('withheldMovements', () => {
+  it('books on the day the payment that settles the line was made', () => {
     expect(
-      settledOn(
+      withheldMovements(
         line({
           payments: [
-            { paidOn: parseDate('2026-12-31') },
-            { paidOn: parseDate('2027-01-02') },
+            pay(963_000n, '2026-12-31'),
+            pay(1_000_000n, '2027-01-02'),
           ],
         }),
       ),
-    ).toBe('2027-01-02');
+    ).toEqual([{ day: '2027-01-02', amountMinor: 37_000n }]);
   });
 
-  it('is unset while salary is still owed', () => {
-    expect(settledOn(line({ status: 'PARTIALLY_PAID' }))).toBeNull();
+  it('books nothing while salary is still owed', () => {
+    expect(
+      withheldMovements(line({ payments: [pay(1_000_000n, '2026-12-28')] })),
+    ).toEqual([]);
   });
 
   it('is the approval day (school time zone) for a zero-net line', () => {
     // 20:00 UTC on 31 Dec is already 1 Jan in Karachi.
     expect(
-      settledOn(
+      withheldMovements(
         line({
           netMinor: 0n,
           payments: [],
           run: { approvedAt: new Date('2026-12-31T20:00:00Z') },
         }),
       ),
-    ).toBe('2027-01-01');
+    ).toEqual([{ day: '2027-01-01', amountMinor: 37_000n }]);
+  });
+
+  it('books a void as a reversal in the void month (school time)', () => {
+    // Voided 19:30 UTC 31 Jan = 1 Feb in Karachi.
+    expect(
+      withheldMovements(
+        line({
+          payments: [pay(1_963_000n, '2026-12-28', '2027-01-31T19:30:00Z')],
+        }),
+      ),
+    ).toEqual([
+      { day: '2026-12-28', amountMinor: 37_000n },
+      { day: '2027-02-01', amountMinor: -37_000n },
+    ]);
+  });
+
+  it('books again when the voided salary is paid again', () => {
+    expect(
+      withheldMovements(
+        line({
+          payments: [
+            pay(1_963_000n, '2026-12-28', '2027-01-10T06:00:00Z'),
+            pay(1_963_000n, '2027-01-12'),
+          ],
+        }),
+      ),
+    ).toEqual([
+      { day: '2026-12-28', amountMinor: 37_000n },
+      { day: '2027-01-10', amountMinor: -37_000n },
+      { day: '2027-01-12', amountMinor: 37_000n },
+    ]);
+  });
+
+  it('ignores a void that still leaves the line fully paid', () => {
+    // Duplicate payment voided: the line stays settled.
+    expect(
+      withheldMovements(
+        line({
+          payments: [
+            pay(1_963_000n, '2026-12-28'),
+            pay(1_963_000n, '2026-12-28', '2027-01-05T06:00:00Z'),
+          ],
+        }),
+      ),
+    ).toEqual([{ day: '2026-12-28', amountMinor: 37_000n }]);
   });
 });
 
@@ -153,5 +209,16 @@ describe('withheldBetween', () => {
     expect(withheldBetween([helperJan], '2027-01-01', '2027-01-31')).toBe(
       2_000_000n,
     );
+  });
+
+  it('keeps a closed month unchanged when its payment is voided later', () => {
+    const voided = line({
+      payments: [pay(1_963_000n, '2026-12-28', '2027-01-15T06:00:00Z')],
+    });
+    expect(withheldBetween([voided], '2026-12-01', '2026-12-31')).toBe(37_000n);
+    expect(withheldBetween([voided], '2027-01-01', '2027-01-31')).toBe(
+      -37_000n,
+    );
+    expect(withheldBetween([voided], '2026-12-01', '2027-01-31')).toBe(0n);
   });
 });

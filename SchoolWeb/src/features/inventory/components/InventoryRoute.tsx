@@ -23,7 +23,7 @@ export function InventoryRoute() {
       <PageHeader
         title="Inventory & Purchasing"
         description="Stock levels, movements, tagged assets, purchase requests and student sales."
-        actions={<BranchPickerSelect picker={route.picker} />}
+        actions={route.picker.showPicker ? <BranchPickerSelect picker={route.picker} /> : undefined}
       />
       {route.noBranch && (
         <Card>

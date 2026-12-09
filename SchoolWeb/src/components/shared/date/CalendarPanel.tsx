@@ -83,8 +83,8 @@ export function CalendarPanel({ value, onPick, onClear }: CalendarPanelProps) {
                 selected
                   ? "bg-primary font-semibold text-on-primary"
                   : cell.inMonth
-                    ? "text-fg hover:bg-selected"
-                    : "text-fg-muted/60 hover:bg-selected/60",
+                    ? "text-fg hover:bg-surface-sunken"
+                    : "text-fg-muted/60 hover:bg-surface-sunken",
                 cell.date === today && !selected && "ring-1 ring-inset ring-primary/50",
                 focusRing,
               )}

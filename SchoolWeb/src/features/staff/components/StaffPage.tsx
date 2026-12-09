@@ -23,7 +23,6 @@ export function StaffPage() {
         description="Staff of the branch, their roles, assignments and documents."
         actions={
           <>
-            <BranchPickerSelect picker={picker} />
             {page.canPrintCards && (
               <Button variant="secondary" onClick={() => page.printCards.show(true)}>
                 <IdCard />
@@ -43,6 +42,7 @@ export function StaffPage() {
         search={{ value: list.search, onChange: list.setSearch, placeholder: "Search name or employee no." }}
         onReset={list.reset}
       >
+        <BranchPickerSelect picker={picker} className="md:w-56" />
         <FilterSelect
           label="Designation"
           options={page.designationOptions}

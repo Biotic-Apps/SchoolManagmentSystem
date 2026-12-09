@@ -1,34 +1,35 @@
 import type { CSSProperties } from "react";
-import { TrendingUp } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const BARS = [62, 78, 70, 88, 82, 96];
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-/** Decorative floating white card on the sign-in panel: a small "attendance today" chart. */
+/** Decorative preview card on the sign-in panel: a week of attendance, today's bar in the (school's) primary colour. */
 export function AuthStatCard({ className }: { className?: string }) {
   return (
-    <div
-      aria-hidden
-      className={cn("w-56 rounded-card border border-border/80 bg-surface p-4 text-fg shadow-raised", className)}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-caption text-fg-muted">Attendance today</span>
-        <span className="flex items-center gap-1 rounded-full bg-selected px-2 py-0.5 text-[11px] font-semibold text-on-selected">
-          <TrendingUp className="size-3" />
-          +2%
+    <div aria-hidden className={cn("w-full max-w-xs rounded-card border border-border bg-surface p-4 text-fg shadow-xs", className)}>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-caption font-medium text-fg-muted">Attendance this week</span>
+        <span className="inline-flex h-[22px] items-center rounded-input bg-success-soft px-2 text-micro font-medium text-success ring-1 ring-inset ring-success-border">
+          +2% vs last week
         </span>
       </div>
-      <p className="mt-1 text-[28px] font-bold leading-9">96%</p>
-      <div className="mt-3 flex h-12 items-end gap-1.5">
+      <p className="mt-1 text-[28px] font-semibold leading-9 tracking-[-0.01em] tabular-nums">96%</p>
+      <div className="mt-3 flex h-14 items-end gap-2">
         {BARS.map((height, index) => (
-          <span
-            key={index}
-            style={{ height: `${height}%`, "--bar-delay": `${400 + index * 90}ms` } as CSSProperties}
-            className={cn(
-              "auth-bar-grow flex-1 rounded-t-md",
-              index === BARS.length - 1 ? "bg-primary" : "bg-card-bg",
-            )}
-          />
+          <span key={DAYS[index]} className="flex h-full flex-1 flex-col justify-end gap-1">
+            <span
+              style={{ height: `${height}%`, "--bar-delay": `${300 + index * 70}ms` } as CSSProperties}
+              className={cn("auth-bar-grow w-full rounded-t-[3px]", index === BARS.length - 1 ? "bg-primary" : "bg-border")}
+            />
+          </span>
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-2">
+        {DAYS.map((day) => (
+          <span key={day} className="flex-1 text-center text-micro text-fg-subtle">
+            {day}
+          </span>
         ))}
       </div>
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, FileText } from "lucide-react";
+import { IconTile } from "@/components/shared/IconTile";
 import { Button } from "@/components/ui/Button";
 import { formatDateTime } from "@/lib/format";
 import { hrLetterTypeLabel } from "../options";
@@ -12,13 +13,11 @@ interface HrLetterCardProps {
 
 export function HrLetterCard({ letter }: HrLetterCardProps) {
   return (
-    <div className="flex items-start gap-4 rounded-lg border border-border p-4">
-      <div className="rounded-md bg-surface-raised p-2">
-        <FileText className="h-5 w-5 text-fg-muted" />
-      </div>
-      <div className="flex flex-1 flex-col gap-1">
+    <div className="flex items-start gap-3 rounded-card border border-border bg-surface p-4">
+      <IconTile icon={FileText} tone="neutral" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-body font-medium text-fg">{letter.subject}</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-label text-fg-muted">
+        <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-fg-muted">
           <span>{hrLetterTypeLabel(letter.type)}</span>
           <span>{formatDateTime(letter.issuedAt)}</span>
         </div>
@@ -26,7 +25,7 @@ export function HrLetterCard({ letter }: HrLetterCardProps) {
       {letter.fileUrl && (
         <Button size="sm" variant="secondary" asChild>
           <a href={letter.fileUrl} target="_blank" rel="noopener noreferrer">
-            <Download className="h-4 w-4" />
+            <Download />
             PDF
           </a>
         </Button>

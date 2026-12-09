@@ -2,16 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { SegmentedControl } from "@/components/shared/SegmentedControl";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useQueryClient } from "@tanstack/react-query";
-import { Camera, CheckCircle2, AlertCircle, XCircle, Clock } from "lucide-react";
+import { Ban, Camera, CheckCircle2, AlertCircle, XCircle, Clock } from "lucide-react";
 import { useQrScan, useQrScanLogs, qrScanKeys } from "../qr-scan-api";
-import type { QrScanResult, QrScanResultCode } from "../qr-scan-types";
+import type { QrScanLogResultCode, QrScanResult } from "../qr-scan-types";
 import { errorMessage } from "@/lib/error-messages";
 
 type ScanType = "IN" | "OUT";
+
+const SCAN_TYPES = [
+  { id: "IN", name: "Check in" },
+  { id: "OUT", name: "Check out" },
+];
 
 /** Minimal typings for the browser BarcodeDetector API (not in lib.dom). */
 interface DetectedBarcode {
@@ -25,11 +31,12 @@ type QrWindow = Window & {
   BarcodeDetector?: BarcodeDetectorCtor;
 };
 
-const RESULT_CONFIG: Record<QrScanResultCode, { label: string; color: string; Icon: typeof CheckCircle2 }> = {
-  MARKED: { label: "Marked", color: "text-primary", Icon: CheckCircle2 },
-  ALREADY_MARKED: { label: "Already marked", color: "text-amber-600", Icon: Clock },
-  NOT_FOUND: { label: "Not found", color: "text-red-600", Icon: XCircle },
-  OUTSIDE_HOURS: { label: "Outside hours", color: "text-red-600", Icon: AlertCircle },
+const RESULT_CONFIG: Record<QrScanLogResultCode, { label: string; color: string; Icon: typeof CheckCircle2 }> = {
+  MARKED: { label: "Marked", color: "text-success", Icon: CheckCircle2 },
+  ALREADY_MARKED: { label: "Already marked", color: "text-warning", Icon: Clock },
+  NOT_FOUND: { label: "Not found", color: "text-error", Icon: XCircle },
+  OUTSIDE_HOURS: { label: "Outside hours", color: "text-error", Icon: AlertCircle },
+  REFUSED: { label: "Refused", color: "text-error", Icon: Ban },
 };
 
 export function QrScannerPage() {
@@ -84,13 +91,14 @@ export function QrScannerPage() {
           type: scanType,
         });
         setLastResult(result);
-        void queryClient.invalidateQueries({ queryKey: qrScanKeys.logs });
       } catch (error) {
         // Show the server's reason (no access, register locked, holiday...), not "not found".
         setLastResult(null);
         setScanError(errorMessage(error));
       } finally {
         setProcessing(false);
+        // Refused scans are logged too, so refresh the list either way.
+        void queryClient.invalidateQueries({ queryKey: qrScanKeys.logs });
       }
     },
     [scanType, scanMutation, queryClient],
@@ -196,32 +204,22 @@ export function QrScannerPage() {
 
   return (
     <>
-      <PageHeader title="QR Scan Attendance" description="Scan student or staff ID card QR codes to mark attendance." />
+      <PageHeader title="QR scan attendance" description="Scan student or staff ID card QR codes to mark attendance." />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Scanner column */}
         <div className="space-y-4">
           {/* Scan type toggle */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant={scanType === "IN" ? "primary" : "secondary"}
-              size="sm"
-              onClick={() => setScanType("IN")}
-            >
-              Check In
-            </Button>
-            <Button
-              variant={scanType === "OUT" ? "primary" : "secondary"}
-              size="sm"
-              onClick={() => setScanType("OUT")}
-            >
-              Check Out
-            </Button>
-          </div>
+          <SegmentedControl
+            label="Scan type"
+            options={SCAN_TYPES}
+            value={scanType}
+            onChange={(value) => setScanType(value as ScanType)}
+          />
 
           {/* Camera area */}
           <Card className="overflow-hidden">
-            <div className="relative aspect-[4/3] bg-muted">
+            <div className="relative aspect-[4/3] bg-background">
               <video
                 ref={videoRef}
                 className="h-full w-full object-cover"
@@ -233,11 +231,11 @@ export function QrScannerPage() {
 
               {!cameraActive && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-                  <Camera className="size-12 text-muted-foreground" />
+                  <Camera className="size-12 text-fg-muted" />
                   <Button variant="primary" onClick={() => void startCamera()}>
-                    Start Camera
+                    Start camera
                   </Button>
-                  {cameraError && <p className="text-sm text-error-on-dark px-4 text-center">{cameraError}</p>}
+                  {cameraError && <p className="px-4 text-center text-label text-error">{cameraError}</p>}
                 </div>
               )}
 
@@ -245,11 +243,11 @@ export function QrScannerPage() {
                 <>
                   {/* Scan overlay */}
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                    <div className="size-48 rounded-xl border-2 border-white/70 shadow-lg" />
+                    <div className="size-48 rounded-dialog border-2 border-on-primary/80" />
                   </div>
                   {processing && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                      <div className="rounded-lg bg-surface px-4 py-2 text-sm font-medium shadow-lg">Processing...</div>
+                    <div className="absolute inset-0 flex items-center justify-center bg-overlay/40">
+                      <div className="rounded-input bg-surface px-4 py-2 text-label font-medium text-fg shadow-md">Processing…</div>
                     </div>
                   )}
                 </>
@@ -257,9 +255,9 @@ export function QrScannerPage() {
             </div>
 
             {cameraActive && (
-              <div className="flex justify-end border-t p-3">
+              <div className="flex justify-end border-t border-border p-3">
                 <Button variant="secondary" size="sm" onClick={stopCamera}>
-                  Stop Camera
+                  Stop camera
                 </Button>
               </div>
             )}
@@ -268,8 +266,8 @@ export function QrScannerPage() {
           {scanError && (
             <Card className="p-4" role="alert">
               <div className="flex items-start gap-3">
-                <AlertCircle className="size-5 shrink-0 text-red-600" />
-                <p className="text-sm text-red-600">{scanError}</p>
+                <AlertCircle className="size-5 shrink-0 text-error" />
+                <p className="text-label text-error">{scanError}</p>
               </div>
             </Card>
           )}
@@ -285,30 +283,30 @@ export function QrScannerPage() {
                     className="size-16 shrink-0 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted">
+                  <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-surface-muted">
                     <resultConfig.Icon className={`size-8 ${resultConfig.color}`} />
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <resultConfig.Icon className={`size-5 ${resultConfig.color}`} />
-                    <span className={`text-sm font-semibold ${resultConfig.color}`}>{resultConfig.label}</span>
+                    <span className={`text-label font-semibold ${resultConfig.color}`}>{resultConfig.label}</span>
                     {lastResult.resolvedType && (
                       <Badge tone="neutral" className="ml-1">
                         {lastResult.resolvedType}
                       </Badge>
                     )}
                   </div>
-                  {lastResult.name && <p className="mt-1 text-base font-medium text-fg">{lastResult.name}</p>}
-                  {lastResult.classLabel && <p className="text-sm text-muted-foreground">{lastResult.classLabel}</p>}
-                  {lastResult.designation && <p className="text-sm text-muted-foreground">{lastResult.designation}</p>}
+                  {lastResult.name && <p className="mt-1 text-card-title font-medium text-fg">{lastResult.name}</p>}
+                  {lastResult.classLabel && <p className="text-label text-fg-muted">{lastResult.classLabel}</p>}
+                  {lastResult.designation && <p className="text-label text-fg-muted">{lastResult.designation}</p>}
                   {lastResult.admissionNo && (
-                    <p className="text-sm text-muted-foreground">Admission: {lastResult.admissionNo}</p>
+                    <p className="text-label text-fg-muted">Admission: {lastResult.admissionNo}</p>
                   )}
                   {lastResult.employeeNo && (
-                    <p className="text-sm text-muted-foreground">Employee: {lastResult.employeeNo}</p>
+                    <p className="text-label text-fg-muted">Employee: {lastResult.employeeNo}</p>
                   )}
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 text-micro tabular-nums text-fg-muted">
                     {new Date(lastResult.timestamp).toLocaleTimeString()}
                   </p>
                 </div>
@@ -319,31 +317,37 @@ export function QrScannerPage() {
 
         {/* Scan log column */}
         <div>
-          <h3 className="mb-3 text-base font-semibold text-fg">Recent Scans</h3>
+          <h2 className="mb-3 text-card-title font-semibold text-fg">Recent scans</h2>
           <Card>
-            <div className="divide-y">
+            <div className="divide-y divide-border">
               {logs && logs.length > 0 ? (
                 logs.map((log) => {
-                  const cfg = RESULT_CONFIG[log.result as QrScanResultCode] ?? RESULT_CONFIG.NOT_FOUND;
+                  const cfg = RESULT_CONFIG[log.result as QrScanLogResultCode] ?? RESULT_CONFIG.NOT_FOUND;
+                  const refused = log.result === "REFUSED";
                   return (
-                    <div key={log.id} className="flex items-center gap-3 px-4 py-3">
+                    <div
+                      key={log.id}
+                      className={`flex items-center gap-3 px-4 py-3 ${refused ? "border-l-2 border-l-error bg-error-soft" : ""}`}
+                    >
                       <cfg.Icon className={`size-4 shrink-0 ${cfg.color}`} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-fg">
+                        <p className="truncate text-label font-medium text-fg">
                           {log.resolvedName ?? "Unknown"}
                         </p>
-                        <p className="text-xs text-muted-foreground">
-                          {log.resolvedType ?? "---"} &middot; {cfg.label}
+                        <p className="text-micro text-fg-muted">
+                          {log.resolvedType ?? "---"} &middot;{" "}
+                          <span className={refused ? `font-medium ${cfg.color}` : undefined}>{cfg.label}</span>
                         </p>
+                        {refused && log.reason && <p className="truncate text-micro text-error">{log.reason}</p>}
                       </div>
-                      <span className="shrink-0 text-xs text-muted-foreground">
+                      <span className="shrink-0 text-micro tabular-nums text-fg-muted">
                         {new Date(log.scannedAt).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </span>
                     </div>
                   );
                 })
               ) : (
-                <div className="px-4 py-8 text-center text-sm text-muted-foreground">
+                <div className="px-4 py-8 text-center text-label text-fg-muted">
                   No scans yet today. Start scanning QR codes to see results here.
                 </div>
               )}

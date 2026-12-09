@@ -68,6 +68,7 @@ const DEFAULT_MENUS: Record<RoleKey, string[]> = {
   [RoleKey.PRINCIPAL]: [
     'dashboard',
     'branches',
+    'users',
     'classes',
     'students',
     'admissions',

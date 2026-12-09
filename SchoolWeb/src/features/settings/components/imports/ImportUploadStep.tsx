@@ -22,7 +22,7 @@ export function ImportUploadStep({ flow, disabled }: { flow: ImportFlow; disable
         </Button>
         {flow.fileName && (
           <span className="flex min-w-0 items-center gap-2 text-label text-fg">
-            <FileSpreadsheet className="size-4 shrink-0 text-primary" />
+            <FileSpreadsheet className="size-4 shrink-0 text-fg-muted" />
             <span className="break-all">{flow.fileName}</span>
           </span>
         )}

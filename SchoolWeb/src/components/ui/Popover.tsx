@@ -22,7 +22,7 @@ export const PopoverContent = forwardRef<
         collisionPadding={collisionPadding}
         // pointer-events-auto: inside a modal dialog the body ignores pointer events.
         className={cn(
-          "pointer-events-auto z-50 origin-(--radix-popover-content-transform-origin) rounded-card border border-border bg-surface p-4 shadow-overlay outline-none",
+          "pointer-events-auto z-50 origin-(--radix-popover-content-transform-origin) rounded-card border border-border bg-surface p-4 shadow-md outline-none",
           popMotion,
           className,
         )}

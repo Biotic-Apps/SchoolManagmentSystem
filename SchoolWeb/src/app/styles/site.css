@@ -153,6 +153,36 @@ html[data-scroll-locked] {
   background-color: rgb(var(--site-background));
   color: rgb(var(--site-foreground));
   overflow-x: clip;
+
+  /* The portal's tokens in globals.css moved to a neutral, denser system (grey page, 8px cards, 14px body,
+     neutral borders and shadows). The marketing site reads a few of the same names, so they are pinned here to
+     the values the site was designed with, and the site looks exactly as before. */
+  --background: #ffffff;
+  --border: #ddd6fe;
+  --border-strong: #c4b5fd;
+  --selected: #ede9fe;
+  --on-selected: #4c3d99;
+  --text-secondary: #6b7280;
+  --success: #614dde;
+  --success-soft: #ede9fe;
+  --warning: #d97706;
+  --warning-soft: #fffbeb;
+  --error-soft: #fef2f2;
+  --r-input: 12px;
+  --r-card: 16px;
+  --r-tile: 12px;
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-tile: 12px;
+  --shadow-card: 0 2px 8px rgba(97, 77, 222, 0.08);
+  --elev-xs: 0 2px 8px rgba(97, 77, 222, 0.08); /* feeds shadow-card, the only shadow utility the site uses */
+  font-size: 16px;
+  line-height: 24px;
+}
+
+/* The portal's page ground is grey; behind the marketing site (overscroll, short pages) it stays white. */
+body:has(.site-shell) {
+  background-color: #ffffff;
 }
 
 /* Brand purple on the selection highlight and the focus ring. Both selectors
