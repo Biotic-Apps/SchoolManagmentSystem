@@ -23,6 +23,7 @@ import {
   CreateExpenseDto,
   DeleteExpenseDto,
   ExpensePaymentInputDto,
+  VoidExpensePaymentDto,
   ExpenseQueryDto,
   UpdateExpenseDto,
 } from './dto/expense-input.dto';
@@ -106,6 +107,21 @@ export class ExpensesController {
     @Body() body: ExpensePaymentInputDto,
   ): Promise<ExpenseDto> {
     return this.actions.pay(user, scope, id, body);
+  }
+
+  /** Voids a recorded payment (approver, not the payer; audit F-04). */
+  @Post(':id/payments/:paymentId/void')
+  @HttpCode(200)
+  @RequirePermission('expenses.approve')
+  @ApiData(ExpenseDto)
+  voidPayment(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Body() body: VoidExpensePaymentDto,
+  ): Promise<ExpenseDto> {
+    return this.actions.voidPayment(user, scope, id, paymentId, body.reason);
   }
 
   /**

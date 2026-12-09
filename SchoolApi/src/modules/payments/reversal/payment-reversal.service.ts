@@ -7,6 +7,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { principalOrAbove } from '../../finance-core/approval-routing';
 import { formatMinor } from '../../finance-core/money';
+import { FinanceSettingsService } from '../../finance-core/settings/finance-settings.service';
 import type { PaymentDto } from '../payments/dto/payment.dto';
 import { PaymentReader } from '../payments/payment-reader';
 import { FinanceAccess } from '../shared/finance-access';
@@ -20,6 +21,7 @@ export class PaymentReversalService {
     private readonly reader: PaymentReader,
     private readonly approvals: ApprovalService,
     private readonly audit: AuditService,
+    private readonly finance: FinanceSettingsService,
   ) {}
 
   async request(
@@ -38,6 +40,14 @@ export class PaymentReversalService {
     });
     if (refunds > 0)
       throw conflict('A payment with refunds cannot be reversed');
+    // Period lock (audit F-12): a reversal takes the payment out of its own
+    // month, so a payment inside closed books stays until the principal
+    // reopens the period.
+    await this.finance.assertOpen(
+      payment.branchId,
+      payment.receivedOn,
+      'a payment',
+    );
 
     await this.prisma.$transaction(async (tx) => {
       const moved = await tx.payment.updateMany({

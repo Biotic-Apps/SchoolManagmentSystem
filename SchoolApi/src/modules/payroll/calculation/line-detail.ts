@@ -21,6 +21,8 @@ export interface DetailAttendance {
   paidLeave: number;
   unpaidLeave: number;
   unmarked: number;
+  /** Working days before joining / after leaving (not paid). Older lines lack it. */
+  notEmployed?: number;
   perDayBase: PerDayBase;
   perDayMinor: number;
   absenceHalfDays: number;

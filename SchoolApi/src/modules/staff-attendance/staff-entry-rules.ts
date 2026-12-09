@@ -78,6 +78,9 @@ export function assertStaffEntries(
       throw invalid(
         `${person.name}: check-in / check-out times are only for staff who were at school`,
       );
+    // Audit B3: a check-out needs the check-in it closes.
+    if (norm(entry.checkOut) && !norm(entry.checkIn))
+      throw invalid(`${person.name}: check-out needs a check-in time`);
     if (entry.checkIn && entry.checkOut && entry.checkOut < entry.checkIn)
       throw invalid(`${person.name}: check-out cannot be before check-in`);
     toSave.push(entry);

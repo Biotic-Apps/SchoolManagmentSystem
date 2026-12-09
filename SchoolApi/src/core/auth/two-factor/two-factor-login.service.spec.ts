@@ -1,4 +1,5 @@
 import type { AuditService } from '../../audit/audit.service';
+import { MemoryCacheStore } from '../../cache/memory-cache.store';
 import { ErrorCode } from '../../common/errors/error-code.enum';
 import type { AccessCache } from '../../rbac/access/access-cache';
 import { LockoutService } from '../lockout.service';
@@ -45,6 +46,7 @@ function setup() {
     new LockoutService(
       users as unknown as UserAccountRepository,
       audit as unknown as AuditService,
+      new MemoryCacheStore(),
     ),
     {
       assignments: jest.fn().mockResolvedValue([{ id: 'a1' }]),
@@ -85,10 +87,29 @@ describe('TwoFactorLoginService.verify', () => {
     expect(issuer.start).not.toHaveBeenCalled();
   });
 
-  it('locks the account on the fifth failure', async () => {
+  it('locks this source on the fifth wrong code', async () => {
+    const { service, codes } = setup();
+    codes.consume.mockResolvedValue(null);
+    for (let i = 0; i < 4; i++) {
+      expect(await codeOf(service.verify('c1', '000000', {}))).toBe(
+        ErrorCode.INVALID_CREDENTIALS,
+      );
+    }
+    expect(await codeOf(service.verify('c1', '000000', {}))).toBe(
+      ErrorCode.ACCOUNT_LOCKED,
+    );
+    // Locked source: refused before the code is even checked.
+    codes.consume.mockClear();
+    expect(await codeOf(service.verify('c1', '123456', {}))).toBe(
+      ErrorCode.ACCOUNT_LOCKED,
+    );
+    expect(codes.consume).not.toHaveBeenCalled();
+  });
+
+  it('locks the whole account at the account-wide threshold', async () => {
     const { service, codes, users } = setup();
     codes.consume.mockResolvedValue(null);
-    users.incrementFailures.mockResolvedValue(5);
+    users.incrementFailures.mockResolvedValue(20);
 
     expect(await codeOf(service.verify('c1', '000000', {}))).toBe(
       ErrorCode.ACCOUNT_LOCKED,
@@ -105,20 +126,26 @@ describe('TwoFactorLoginService.verify', () => {
     expect(codes.consume).not.toHaveBeenCalled();
   });
 
-  it('refuses unknown challenges and locked accounts', async () => {
-    const { service, repository, users } = setup();
+  it('refuses unknown challenges', async () => {
+    const { service, repository } = setup();
     repository.findChallenge.mockResolvedValueOnce(null);
     expect(await codeOf(service.verify('cx', '123456', {}))).toBe(
       ErrorCode.INVALID_CREDENTIALS,
     );
+  });
+
+  it('lets the owner through an account-wide lock with a valid code (audit S14)', async () => {
+    const { service, codes, users, issuer } = setup();
+    codes.consume.mockResolvedValue('totp');
     users.findById.mockResolvedValueOnce({
       id: 'u1',
       status: 'ACTIVE',
       lockedUntil: new Date(Date.now() + 60_000),
     });
-    expect(await codeOf(service.verify('c1', '123456', {}))).toBe(
-      ErrorCode.ACCOUNT_LOCKED,
-    );
+    await expect(
+      service.verify('c1', '123456', { ip: '198.51.100.9' }),
+    ).resolves.toEqual({ accessToken: 'jwt' });
+    expect(issuer.start).toHaveBeenCalled();
   });
 
   it('audits recovery code use', async () => {

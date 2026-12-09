@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
-import { hasErrorCode } from "@/lib/api-error";
+import { ApiError, hasErrorCode } from "@/lib/api-error";
 import { errorMessage } from "@/lib/error-messages";
 import { toMinor, toMoneyText } from "@/lib/money";
 import { useServerForm } from "@/lib/use-server-form";
@@ -30,10 +30,21 @@ export function usePaymentForm({ studentId: fixedStudentId, invoiceId }: Payment
         form.setError(`allocations.${overBalance}.amount`, { message: "More than this invoice's balance" });
         return null;
       }
+      // An amount above the open balance becomes advance credit: the cashier confirms it,
+      // so a typo (an extra zero) can't silently become a big credit (audit F-05).
+      if (advanceOf(values) > 0 && !values.allowAdvance) {
+        form.setError("allowAdvance", { message: ADVANCE_MESSAGE });
+        return null;
+      }
       try {
         return await record.mutateAsync(toPaymentInput(values, clientRequestId, allocationsFor(values)));
       } catch (error) {
-        if (!hasErrorCode(error, "DAY_CLOSED")) throw error;
+        if (isAdvanceRefused(error)) {
+          form.setError("amount", { message: errorMessage(error) });
+          return null;
+        }
+        // DAY_CLOSED: cash day closed; RECORD_LOCKED: the branch's books are closed for that date.
+        if (!hasErrorCode(error, "DAY_CLOSED") && !hasErrorCode(error, "RECORD_LOCKED")) throw error;
         form.setError("receivedOn", { message: errorMessage(error) });
         return null;
       }
@@ -62,6 +73,12 @@ export function usePaymentForm({ studentId: fixedStudentId, invoiceId }: Payment
       const invoice = invoices.find((item) => item.id === row.invoiceId);
       return !!invoice && (toMinor(row.amount) ?? 0) > invoice.balanceMinor;
     });
+  }
+
+  function advanceOf(values: PaymentFormValues): number {
+    const amountMinorValue = toMinor(values.amount) ?? 0;
+    const allocated = values.manual ? manualTotal(values.allocations) : preview.allocatedMinor;
+    return Math.max(0, amountMinorValue - allocated);
   }
 
   function allocationsFor(values: PaymentFormValues) {
@@ -100,3 +117,13 @@ export function usePaymentForm({ studentId: fixedStudentId, invoiceId }: Payment
 }
 
 export type PaymentForm = ReturnType<typeof usePaymentForm>;
+
+const ADVANCE_MESSAGE = "Confirm the extra amount as advance credit, or correct the amount";
+
+function isAdvanceRefused(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.code === "VALIDATION_FAILED" &&
+    (error.details as { code?: string } | undefined)?.code === "ADVANCE_NOT_CONFIRMED"
+  );
+}

@@ -96,6 +96,8 @@ export interface PayrollPaymentInput {
   method: PaymentMethod;
   reference?: string;
   paidOn: string;
+  /** One per payment dialog: a retried submit never pays twice (audit F-04). */
+  clientRequestId: string;
 }
 
 export interface SalaryItem {

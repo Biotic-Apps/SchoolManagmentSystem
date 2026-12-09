@@ -22,13 +22,14 @@ export const paymentSchema = z.object({
 });
 export type PaymentValues = z.infer<typeof paymentSchema>;
 
-export function toPaymentInput(staffId: string, values: PaymentValues): PayrollPaymentInput {
+export function toPaymentInput(staffId: string, values: PaymentValues, clientRequestId: string): PayrollPaymentInput {
   return {
     staffId,
     amountMinor: toMinor(values.amount) ?? 0,
     method: values.method as PaymentMethod,
     reference: blankToUndefined(values.reference),
     paidOn: values.paidOn,
+    clientRequestId,
   };
 }
 

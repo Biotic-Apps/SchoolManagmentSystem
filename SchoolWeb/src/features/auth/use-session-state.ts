@@ -45,9 +45,10 @@ export function useSessionState() {
     [],
   );
 
-  const loadMe = useCallback(async () => {
+  const loadMe = useCallback(async (preloaded?: Promise<Session | null>) => {
     try {
-      const me = await fetchMe();
+      // An early /me (early-session.ts) that failed for any reason is simply asked again here.
+      const me = (await preloaded?.catch(() => null)) ?? (await fetchMe());
       setActiveRoleHeader(me.activeRole);
       setSnapshot({ status: me.user.mustChangePassword ? "password-change" : "authenticated", session: me, reason: null });
       // Keep the current pick, else the one saved before a reload, else the first child.
@@ -63,10 +64,10 @@ export function useSessionState() {
   }, [requirePasswordChange]);
 
   const signIn = useCallback(
-    async (tokens: WebTokens) => {
+    async (tokens: WebTokens, preloadedMe?: Promise<Session | null>) => {
       applyTokens(tokens);
       if (tokens.mustChangePassword) return requirePasswordChange();
-      await loadMe();
+      await loadMe(preloadedMe);
     },
     [loadMe, requirePasswordChange],
   );

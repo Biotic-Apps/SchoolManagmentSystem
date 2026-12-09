@@ -11,6 +11,21 @@ interface Options {
   retryingId?: string;
 }
 
+/**
+ * "Generate invoices" / "Fees" instead of "Fees.generateinvoices" / "Reports" (the queue a job runs on
+ * is not its module) — audit W9. Falls back to splitting the identifier for older API versions.
+ */
+export function jobTitle(job: Pick<JobRun, "name" | "label">): string {
+  if (job.label) return job.label;
+  const action = job.name.includes(".") ? job.name.slice(job.name.indexOf(".") + 1) : job.name;
+  return humanize(action.replace(/([a-z0-9])([A-Z])/g, "$1_$2"));
+}
+
+export function jobCategory(job: Pick<JobRun, "name" | "queue" | "category">): string {
+  if (job.category) return job.category;
+  return humanize(job.name.includes(".") ? job.name.slice(0, job.name.indexOf(".")) : job.queue);
+}
+
 export function failedJobColumns({ canEdit, onRetry, retryingId }: Options): DataTableColumn<JobRun>[] {
   const columns: DataTableColumn<JobRun>[] = [
     {
@@ -25,8 +40,8 @@ export function failedJobColumns({ canEdit, onRetry, retryingId }: Options): Dat
       className: "min-w-40 max-w-56 break-words",
       cell: (row) => (
         <div className="flex flex-col">
-          <span className="font-medium">{humanize(row.name)}</span>
-          <span className="text-caption text-fg-muted">{humanize(row.queue)}</span>
+          <span className="font-medium">{jobTitle(row)}</span>
+          <span className="text-caption text-fg-muted">{jobCategory(row)}</span>
         </div>
       ),
     },

@@ -19,6 +19,11 @@ export interface JobRunInput {
  */
 const UNSTORED_JOB_DATA = new Set(['notifications/notifications.direct']);
 
+/** Whether a job's input may be stored in job_runs (and so retried from Support). */
+export function storesJobData(queue: string, name: string): boolean {
+  return !UNSTORED_JOB_DATA.has(`${queue}/${name}`);
+}
+
 /**
  * Text stored on a failed run (shown in Settings > Support). Domain errors keep
  * their message; anything else (SQL, driver errors) is only logged, with its
@@ -48,9 +53,9 @@ export class JobRunner {
         name: input.name,
         driver: input.driver,
         attempt: input.attempt,
-        data: UNSTORED_JOB_DATA.has(`${input.queue}/${input.name}`)
-          ? undefined
-          : toJson(input.data ?? {}),
+        data: storesJobData(input.queue, input.name)
+          ? toJson(input.data ?? {})
+          : undefined,
       },
     });
     try {

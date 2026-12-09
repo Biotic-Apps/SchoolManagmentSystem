@@ -11,6 +11,7 @@ import { useCollectionDay } from "../../use-collection-day";
 import { CloseDayDialog } from "./CloseDayDialog";
 import { CollectionClosingCard } from "./CollectionClosingCard";
 import { CollectionTotals } from "./CollectionTotals";
+import { FinanceSettingsCard } from "./FinanceSettingsCard";
 
 export function CollectionsTab({ branchId }: { branchId: string | null }) {
   const view = useCollectionDay(branchId);
@@ -65,6 +66,7 @@ export function CollectionsTab({ branchId }: { branchId: string | null }) {
           emptyDescription="Payments received on this day appear here."
         />
       </div>
+      <FinanceSettingsCard branchId={branchId} />
       {branchId && (
         <CloseDayDialog
           branchId={branchId}

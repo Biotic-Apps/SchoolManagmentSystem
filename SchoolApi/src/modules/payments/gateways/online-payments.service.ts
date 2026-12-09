@@ -97,6 +97,7 @@ export class OnlinePaymentsService {
         amountMinor: dueMinor,
         currency: invoice.currency,
         redirectUrl: result.redirectUrl,
+        orderRef: result.orderRef ?? null,
       },
     });
 
@@ -115,20 +116,36 @@ export class OnlinePaymentsService {
     const gateway = this.registry.find(gatewayKey);
     if (!gateway) throw notFound('Payment gateway');
     const verified = await gateway.verifyCallback(request);
+    if (!verified?.orderRef) throw invalid('Callback could not be verified');
 
-    // Store webhook payload for the online payment record
-    if (verified) {
-      await this.updateOnlinePayment(verified.invoiceId, gatewayKey, {
-        status: 'SUCCESS',
-        gatewayRef: verified.reference,
-        webhookPayload: toJson(request.body),
-        returnedAt: new Date(),
+    // Bind the callback to the payment the parent actually started: invoice and amount
+    // come from our INITIATED row (found by the signed order reference), never from
+    // unsigned callback fields, so a forged or replayed callback cannot pay another invoice.
+    const online = await this.prisma.onlinePayment.findUnique({
+      where: { orderRef: verified.orderRef },
+    });
+    if (!online || online.gateway !== gateway.key)
+      throw invalid('Callback could not be verified');
+    if (online.paymentId) {
+      const done = await this.prisma.payment.findUniqueOrThrow({
+        where: { id: online.paymentId },
       });
+      return { received: true, paymentId: done.id, receiptNo: done.receiptNo };
     }
-
-    if (!verified) throw invalid('Callback could not be verified');
+    if (verified.amountMinor !== online.amountMinor) {
+      await this.prisma.onlinePayment.update({
+        where: { id: online.id },
+        data: {
+          status: 'FAILED',
+          webhookPayload: toJson(request.body),
+          returnedAt: new Date(),
+        },
+      });
+      throw invalid('Callback amount does not match the payment started');
+    }
+    const amountMinor = online.amountMinor;
     const invoice = await this.prisma.invoice.findUnique({
-      where: { id: verified.invoiceId },
+      where: { id: online.invoiceId },
     });
     if (!invoice) throw notFound('Invoice');
     const receivedById = await this.receiver(invoice.branchId);
@@ -143,12 +160,12 @@ export class OnlinePaymentsService {
         where: { id: invoice.id },
       });
       const toInvoice = OPEN_STATUSES.includes(current.status)
-        ? minBig(verified.amountMinor, balanceOf(current))
+        ? minBig(amountMinor, balanceOf(current))
         : 0n;
       const recorded = await this.recorder.record(tx, {
         studentId: invoice.studentId,
         branchId: invoice.branchId,
-        amountMinor: verified.amountMinor,
+        amountMinor,
         method: 'ONLINE',
         reference: verified.reference,
         receivedOn: parseDate(schoolDate()),
@@ -161,13 +178,15 @@ export class OnlinePaymentsService {
       });
 
       // Link the online payment record to the created payment
-      await tx.onlinePayment.updateMany({
-        where: {
-          invoiceId: invoice.id,
-          gateway: gatewayKey as 'JAZZCASH' | 'EASYPAISA',
-          status: 'INITIATED',
+      await tx.onlinePayment.update({
+        where: { id: online.id },
+        data: {
+          paymentId: recorded.id,
+          status: 'SUCCESS',
+          gatewayRef: verified.reference,
+          webhookPayload: toJson(request.body),
+          returnedAt: new Date(),
         },
-        data: { paymentId: recorded.id, status: 'SUCCESS' },
       });
 
       return { payment: recorded, created: true };
@@ -222,8 +241,10 @@ export class OnlinePaymentsService {
       if (!invoice || !scope.canAccessStudent(invoice.studentId))
         throw notFound('Online payment');
     } else {
-      // Staff must have access to the school
-      if (!scope.canReadSchool(record.schoolId))
+      // Staff must be able to read the payment's branch (audit S17)
+      if (
+        !scope.canReadBranch({ id: record.branchId, schoolId: record.schoolId })
+      )
         throw notFound('Online payment');
     }
 
@@ -249,7 +270,10 @@ export class OnlinePaymentsService {
     if (!invoice) throw notFound('Invoice');
     if (scope.guardian && !scope.canAccessStudent(invoice.studentId))
       throw notFound('Invoice');
-    if (!scope.guardian && !scope.canReadSchool(invoice.schoolId))
+    if (
+      !scope.guardian &&
+      !scope.canReadBranch({ id: invoice.branchId, schoolId: invoice.schoolId })
+    )
       throw notFound('Invoice');
 
     const records = await this.prisma.onlinePayment.findMany({
@@ -278,32 +302,5 @@ export class OnlinePaymentsService {
     if (!admin)
       throw conflict('No principal or super admin to book the payment');
     return admin;
-  }
-
-  private async updateOnlinePayment(
-    invoiceId: string,
-    gateway: string,
-    data: {
-      status: 'SUCCESS' | 'FAILED' | 'EXPIRED';
-      gatewayRef?: string;
-      webhookPayload?: unknown;
-      returnedAt?: Date;
-    },
-  ): Promise<void> {
-    await this.prisma.onlinePayment.updateMany({
-      where: {
-        invoiceId,
-        gateway: gateway as 'JAZZCASH' | 'EASYPAISA',
-        status: 'INITIATED',
-      },
-      data: {
-        status: data.status,
-        gatewayRef: data.gatewayRef ?? undefined,
-        webhookPayload: data.webhookPayload
-          ? toJson(data.webhookPayload)
-          : undefined,
-        returnedAt: data.returnedAt ?? undefined,
-      },
-    });
   }
 }

@@ -8,6 +8,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { IsDateOnly } from '../../../../core/common/validation/is-date-only';
 
@@ -42,6 +43,24 @@ export class CreatePayrollPaymentDto {
 
   @IsDateOnly()
   paidOn!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Idempotency key (one per payment form): a retried or double-clicked submit returns the run without paying twice (audit F-04)',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  @MaxLength(100)
+  clientRequestId?: string;
+}
+
+export class VoidPayrollPaymentDto {
+  @ApiProperty({ description: 'Why the payment is voided (kept on record)' })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
 }
 
 export class PayrollPaymentDto {

@@ -77,3 +77,29 @@ export function planReceipt(
   );
   return { received, status: complete ? 'RECEIVED' : 'PARTIALLY_RECEIVED' };
 }
+
+export interface BillPlan {
+  /** Received value not yet on a (non-cancelled) bill: the new bill's amount. */
+  amountMinor: bigint;
+  /** BILLED only once everything is received and billed; otherwise unchanged. */
+  status: PurchaseOrderStatus;
+}
+
+/**
+ * Next vendor bill of an order (audit F-09): bills only what was received
+ * and is not on another live bill, so a partly received order keeps
+ * receiving and a cancelled bill's amount can be billed again.
+ */
+export function planBill(
+  status: PurchaseOrderStatus,
+  lines: readonly OrderLineState[],
+  billedMinor: bigint,
+): BillPlan {
+  if (status === 'ORDERED') throw conflict('Nothing has been received yet');
+  const amountMinor = receivedTotal(lines) - billedMinor;
+  if (amountMinor <= 0n) {
+    throw conflict('Everything received so far is already billed');
+  }
+  const complete = lines.every((l) => l.receivedQty >= l.quantity);
+  return { amountMinor, status: complete ? 'BILLED' : status };
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { Check, ShieldCheck } from "lucide-react";
 import { ScreenMock } from "@/components/site/mock/ScreenMock";
 import { ROLE_PORTALS, ROLE_PORTALS_COPY } from "@/lib/site/content";

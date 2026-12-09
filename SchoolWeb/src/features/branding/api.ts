@@ -7,11 +7,15 @@ export const brandingKeys = {
   school: (schoolId: string | null) => ["branding", schoolId] as const,
 };
 
-/** Public branding; without a school id the API answers with the only active school, else the default eSchool branding. */
-export function useBranding(schoolId: string | null) {
+/**
+ * Public branding; without a school id the API answers with the only active school, else the default eSchool branding.
+ * `undefined` means the school is not known yet (useSessionSchoolId): wait instead of fetching twice (audit W8).
+ */
+export function useBranding(schoolId: string | null | undefined) {
   return useQuery({
-    queryKey: brandingKeys.school(schoolId),
+    queryKey: brandingKeys.school(schoolId ?? null),
     queryFn: async () => (await http.get<Branding>("/branding", { schoolId })).data,
+    enabled: schoolId !== undefined,
     staleTime: 5 * 60_000,
     retry: false,
   });

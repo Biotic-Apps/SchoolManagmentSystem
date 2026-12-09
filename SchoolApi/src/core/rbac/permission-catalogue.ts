@@ -54,6 +54,9 @@ export const SPECIAL_PERMISSIONS = [
   'fees.concession.approve',
   // Phase 5 §E: data import for managed branches (principal) without full settings.edit.
   'settings.import',
+  // The SMS relay phone: reads and acknowledges queued SMS (they hold sign-in and reset
+  // codes). No default role has it; only Super Admin can grant it (role ceiling).
+  'sms.relay',
 ] as const;
 
 export type PermissionModule = (typeof PERMISSION_MODULES)[number];

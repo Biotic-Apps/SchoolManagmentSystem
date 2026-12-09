@@ -73,6 +73,9 @@ export class AssignmentsService {
       targetUserId: userId,
       roleKey: assignment.role.key,
       roleSchoolId: assignment.role.schoolId,
+      // Ending an assignment never escalates: no permission ceiling.
+      isSystemRole: assignment.role.schoolId === null,
+      rolePermissions: null,
       scopeType: assignment.scopeType,
       schoolId: assignment.schoolId,
       branchId: assignment.branchId,
@@ -101,7 +104,12 @@ export class AssignmentsService {
   }
 
   private actor(user: AuthUser, scope: Scope) {
-    return { userId: user.id, isSuperAdmin: isSuperAdmin(user), scope };
+    return {
+      userId: user.id,
+      isSuperAdmin: isSuperAdmin(user),
+      scope,
+      permissions: user.permissions,
+    };
   }
 
   private async detail(userId: string): Promise<UserDetailDto> {

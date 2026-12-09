@@ -3,6 +3,7 @@ import {
   applyExpensePayment,
   assertCancellable,
   removalOf,
+  voidExpensePayment,
   type RemovableExpense,
 } from './expense-rules';
 
@@ -80,5 +81,22 @@ describe('assertCancellable', () => {
     ] as const) {
       expect(() => assertCancellable(expense({ status }))).toThrow(AppError);
     }
+  });
+});
+
+describe('voidExpensePayment (audit F-04)', () => {
+  it('reopens a paid bill as partly paid or approved', () => {
+    expect(voidExpensePayment('PAID', 10_000n, 4_000n)).toEqual({
+      paidMinor: 6_000n,
+      status: 'PARTIALLY_PAID',
+    });
+    expect(voidExpensePayment('PARTIALLY_PAID', 4_000n, 4_000n)).toEqual({
+      paidMinor: 0n,
+      status: 'APPROVED',
+    });
+  });
+
+  it('refuses bills that are not paid', () => {
+    expect(() => voidExpensePayment('CANCELLED', 0n, 1n)).toThrow();
   });
 });

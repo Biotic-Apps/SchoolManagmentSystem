@@ -21,7 +21,12 @@ class DefaultProfileRepository @Inject constructor(
 ) : ProfileRepository {
 
     override suspend fun updateProfile(update: ProfileUpdate): AppResult<Unit> {
-        val body = UpdateMeRequestDto(name = update.name, email = update.email, phone = update.phone)
+        val body = UpdateMeRequestDto(
+            name = update.name,
+            email = update.email,
+            phone = update.phone,
+            currentPassword = update.currentPassword,
+        )
         val result = apiCaller.call { meApi.updateMe(body) }
         if (result is AppResult.Failure) return result
         authRepository.refreshSession()

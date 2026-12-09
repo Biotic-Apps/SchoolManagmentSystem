@@ -118,7 +118,8 @@ model Expense {
   // Recurring copies point at the template expense and carry their month.
   recurringParentId String?       @map("recurring_parent_id") @db.Uuid
   recurringPeriod   String?       @map("recurring_period") @db.VarChar(7)
-  purchaseOrderId   String?       @unique @map("purchase_order_id") @db.Uuid
+  // Several bills per purchase order (one per delivery; audit F-09).
+  purchaseOrderId   String?       @map("purchase_order_id") @db.Uuid
   notes             String?
   status            ExpenseStatus @default(DRAFT)
   approvalId        String?       @map("approval_id") @db.Uuid
@@ -138,6 +139,7 @@ model Expense {
   @@index([branchId, billDate])
   @@index([categoryId])
   @@index([vendorId])
+  @@index([purchaseOrderId])
   @@map("expenses")
 }
 
@@ -149,6 +151,10 @@ model ExpensePayment {
   reference   String?
   paidOn      DateTime      @map("paid_on") @db.Date
   paidById    String        @map("paid_by_id") @db.Uuid
+  // Voided payments stay for the trail; P&L takes them out in the void month (audit F-04).
+  voidedAt    DateTime?     @map("voided_at") @db.Timestamptz(3)
+  voidedById  String?       @map("voided_by_id") @db.Uuid
+  voidReason  String?       @map("void_reason")
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   expense Expense @relation(fields: [expenseId], references: [id], onDelete: Restrict)

@@ -7,7 +7,10 @@ import type { ChannelMessage } from '../channels/channel-message';
 import { allowedChannels, type ExternalChannel } from '../channel-switches';
 import { isCritical } from '../notification-categories';
 import { NOTIFICATION_JOBS, type NotifyInput } from '../notification-jobs';
-import { NotificationsRepository } from '../notifications.repository';
+import {
+  NotificationsRepository,
+  type NotificationWithDeliveries,
+} from '../notifications.repository';
 import { RecipientSwitches } from './recipient-switches';
 
 type Recipient = Awaited<
@@ -61,7 +64,19 @@ export class SendNotificationProcessor
       recipients.map((r) => r.id),
       input.category,
     );
+    const key = (userId: string) =>
+      input.dedupeKey ? `${input.dedupeKey}:${userId}` : undefined;
+    const done = await this.repository.byDedupeKeys(
+      input.dedupeKey ? recipients.map((r) => key(r.id)!) : [],
+    );
     for (const recipient of recipients) {
+      // Retry of a job that failed part-way (audit #3): recipients reached by
+      // an earlier try keep their row; only deliveries it never attempted go out.
+      const earlier = done.get(key(recipient.id) ?? '');
+      if (earlier) {
+        await this.deliver(recipient, input, earlier);
+        continue;
+      }
       const school = switches.get(recipient.id)!;
       const requested = (input.channels ?? ['PUSH']).filter(
         (channel) =>
@@ -74,6 +89,7 @@ export class SendNotificationProcessor
         input,
         wanted,
         school.IN_APP,
+        key(recipient.id),
       );
       await this.deliver(recipient, input, row);
     }
@@ -82,7 +98,7 @@ export class SendNotificationProcessor
   private async deliver(
     recipient: Recipient,
     input: NotifyInput,
-    row: Awaited<ReturnType<NotificationsRepository['createWithDeliveries']>>,
+    row: NotificationWithDeliveries,
   ): Promise<void> {
     const message: ChannelMessage = {
       userId: recipient.id,
@@ -99,7 +115,7 @@ export class SendNotificationProcessor
       deviceTokens: recipient.devices.map((device) => device.fcmToken),
     };
     for (const delivery of row.deliveries.filter(
-      (d) => d.channel !== 'IN_APP',
+      (d) => d.channel !== 'IN_APP' && d.status === 'PENDING',
     )) {
       await this.channels
         .get(delivery.channel)

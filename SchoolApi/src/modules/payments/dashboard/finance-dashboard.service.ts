@@ -5,6 +5,11 @@ import { forbidden } from '../../../core/common/errors/errors';
 import { schoolDate } from '../../../core/common/school-time';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
+import {
+  billedInvoicesWhere,
+  collectedPaymentsWhere,
+  collectionFigures,
+} from '../../finance-core/collection-figures';
 import { OPEN_STATUSES } from '../../finance-core/invoice-state';
 import { periodEnd, periodStart } from '../../finance-core/period';
 import { refundsPaidWhere } from '../refunds/refunds-paid';
@@ -47,7 +52,6 @@ export class FinanceDashboardService {
     const today = schoolDate();
     const month = query.month ?? today.slice(0, 7);
     const range = { gte: periodStart(month), lte: periodEnd(month) };
-    const live = { not: 'REVERSED' } as const;
 
     const monthFrom = formatDate(periodStart(month));
     const monthTo = formatDate(periodEnd(month));
@@ -64,14 +68,10 @@ export class FinanceDashboardService {
       todaysRefunded,
     ] = await Promise.all([
       this.prisma.invoice.aggregate({
-        where: {
-          AND: [branch],
-          status: { notIn: ['DRAFT', 'CANCELLED'] },
-          OR: [{ period: month }, { period: null, issueDate: range }],
-        },
+        where: { AND: [branch, billedInvoicesWhere(month)] },
         _sum: { totalMinor: true },
       }),
-      this.sumPayments({ AND: [branch], status: live, receivedOn: range }),
+      this.sumPayments({ AND: [branch, collectedPaymentsWhere(range)] }),
       this.openBalance({ AND: [branch], status: { in: OPEN_STATUSES } }),
       this.openBalance({ AND: [branch], status: 'OVERDUE' }),
       this.prisma.expense.aggregate({
@@ -93,22 +93,24 @@ export class FinanceDashboardService {
         _sum: { netMinor: true },
       }),
       this.sumPayments({
-        AND: [branch],
-        status: live,
-        receivedOn: parseDate(today),
+        AND: [branch, collectedPaymentsWhere(parseDate(today))],
       }),
       this.sumRefunds(refundsPaidWhere(branch, monthFrom, monthTo)),
       this.sumRefunds(refundsPaidWhere(branch, today)),
     ]);
-    // Money paid back is not collected: refunds are netted off (cash basis).
-    const collected = received - refunded;
-    const todays = todaysReceived - todaysRefunded;
+    // Shared definitions (audit F-14): billed is accrual (issued invoices),
+    // collected is cash basis net of refunds paid back.
+    const figures = collectionFigures(received, refunded);
+    const collected = figures.netMinor;
+    const todays = collectionFigures(todaysReceived, todaysRefunded).netMinor;
     const billedMinor = billed._sum.totalMinor ?? 0n;
     return {
       branchId: query.branchId ?? null,
       month,
       billedMinor: Number(billedMinor),
       collectedMinor: Number(collected),
+      collectedGrossMinor: Number(figures.grossMinor),
+      refundedMinor: Number(figures.refundedMinor),
       outstandingMinor: Number(open),
       overdueMinor: Number(overdue),
       collectionRate: collectionRate(collected, billedMinor),

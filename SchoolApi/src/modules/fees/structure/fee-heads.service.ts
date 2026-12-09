@@ -4,6 +4,7 @@ import { AuditService } from '../../../core/audit/audit.service';
 import {
   conflict,
   forbidden,
+  forbiddenScope,
   invalid,
 } from '../../../core/common/errors/errors';
 import { isPrismaKnownError } from '../../../core/common/errors/prisma-error.mapper';
@@ -49,10 +50,20 @@ export class FeeHeadsService {
     return rows.map(toFeeHeadDto);
   }
 
-  /** Members of the school with `fees.add` (accountants are branch-scoped). */
+  /**
+   * Staff with `fees.add` who manage the school or one of its branches
+   * (accountants are branch-scoped); plain members with read scope cannot
+   * change the school-wide catalogue (audit S17).
+   */
   async create(scope: Scope, dto: CreateFeeHeadDto): Promise<FeeHeadDto> {
     scope.assertReadSchool(dto.schoolId);
     if (scope.guardian) throw forbidden('Parents cannot create fee heads');
+    if (!scope.canManageSchool(dto.schoolId)) {
+      const managed = await this.prisma.branch.count({
+        where: { schoolId: dto.schoolId, id: { in: [...scope.branchIds] } },
+      });
+      if (managed === 0) throw forbiddenScope();
+    }
     const code = dto.code.trim().toUpperCase();
     if (RESERVED.has(code)) throw conflict(`Fee head code ${code} is reserved`);
     try {

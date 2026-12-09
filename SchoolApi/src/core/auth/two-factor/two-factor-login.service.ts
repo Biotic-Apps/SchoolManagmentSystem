@@ -60,12 +60,17 @@ export class TwoFactorLoginService {
     const user = await this.users.findById(challenge.userId);
     const record = await this.repository.find(challenge.userId);
     if (!user || !record?.enabledAt) throw rejected();
-    this.lockout.assertNotLocked(user);
+    // A challenge proves the password; only this source's lock applies, so an
+    // account-wide lock from strangers cannot block the owner (audit S14).
+    const ip = client.ip ?? challenge.ip ?? 'unknown';
+    await this.lockout.assertSourceNotLocked(user.id, ip);
     // The attempt is spent before the code is checked (no parallel guessing).
     if (!(await this.repository.takeAttempt(challenge.id))) throw rejected();
 
     const factor = await this.codes.consume(user.id, record.secretEnc, code);
-    if (!factor) await this.lockout.registerFailure(user.id, 'Invalid code');
+    if (!factor) {
+      await this.lockout.registerFailure(user.id, 'Invalid code', ip);
+    }
     if (!(await this.repository.consumeChallenge(challenge.id))) {
       throw rejected();
     }
@@ -77,6 +82,7 @@ export class TwoFactorLoginService {
     }
 
     await this.users.recordLogin(user.id);
+    await this.lockout.clearSource(user.id, ip);
     this.audit.stage({
       action: 'auth.login',
       entityType: 'User',

@@ -19,6 +19,7 @@ import { CurrentScope } from '../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { AcademicSessionDto } from './dto/academic-session.dto';
 import { CreateSessionDto } from './dto/create-session.dto';
+import { ReopenSessionDto } from './dto/reopen-session.dto';
 import { SessionQueryDto } from './dto/session-query.dto';
 import { UpdateSessionDto } from './dto/update-session.dto';
 import { SessionsService } from './sessions.service';
@@ -84,5 +85,19 @@ export class SessionsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AcademicSessionDto> {
     return this.sessions.close(user, scope, id);
+  }
+
+  /** Super admin only (checked in the service): undo a mistaken close. */
+  @Post(':id/reopen')
+  @HttpCode(200)
+  @RequirePermission('sessions.edit')
+  @ApiData(AcademicSessionDto)
+  reopen(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ReopenSessionDto,
+  ): Promise<AcademicSessionDto> {
+    return this.sessions.reopen(user, scope, id, body);
   }
 }

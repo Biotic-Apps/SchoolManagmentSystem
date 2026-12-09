@@ -16,8 +16,9 @@ import { assertUniqueItems } from '../purchasing/po-math';
 import { MOVEMENT_INCLUDE, toMovementDto } from '../stock/movement.mapper';
 import { StockLedger } from '../stock/stock-ledger';
 import { priceSaleLines } from './sale-lines';
+import { SALE_STOCK_REF } from './sale-restock';
 
-export const SALE_REF = 'Sale';
+export const SALE_REF = SALE_STOCK_REF;
 
 /** Uniform/book sales: ISSUE movements + an issued SALE invoice, atomically. */
 @Injectable()

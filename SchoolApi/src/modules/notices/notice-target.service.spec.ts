@@ -44,3 +44,42 @@ describe('NoticeTargetService school-wide notices', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('NoticeTargetService whole-branch notices (audit S11)', () => {
+  const author = { id: 'u', assignments: [] } as unknown as AuthUser;
+  const branch = { id: 'b', schoolId: SCHOOL };
+  function withBranch() {
+    const prisma = {
+      staff: { findUnique: jest.fn().mockResolvedValue(null) },
+      branch: { findMany: jest.fn().mockResolvedValue([branch]) },
+    };
+    return new NoticeTargetService(prisma as unknown as PrismaService);
+  }
+
+  it('refuses a teacher who is only a branch member through a section', async () => {
+    const teacher = Scope.createLimited({
+      schoolIds: [],
+      branchIds: [],
+      sectionIds: ['sec'],
+      memberSchoolIds: [SCHOOL],
+      memberBranchIds: ['b'],
+    });
+    await expect(
+      withBranch().validate(author, teacher, { branchIds: ['b'] }),
+    ).rejects.toThrow('Only branch managers may address a whole branch');
+  });
+
+  it('lets the branch manager address the branch', async () => {
+    const principal = Scope.createLimited({
+      schoolIds: [],
+      branchIds: ['b'],
+      sectionIds: [],
+      memberSchoolIds: [SCHOOL],
+      memberBranchIds: ['b'],
+    });
+    const origin = await withBranch().validate(author, principal, {
+      branchIds: ['b'],
+    });
+    expect(origin).toMatchObject({ schoolId: SCHOOL, branchId: 'b' });
+  });
+});

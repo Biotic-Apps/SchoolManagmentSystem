@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import type { ReactNode } from "react";
 
 /**
@@ -31,11 +32,20 @@ type RevealProps = {
   as?: "div" | "li" | "section" | "article" | "header";
   /** Adds the brief blur-in. Only for small elements, never a whole block. */
   soft?: boolean;
+  /**
+   * No entrance: plain markup, shown from the first paint. For above-the-fold copy (the hero), which
+   * would otherwise blink out and replay when the bundle hydrates (audit W2).
+   */
+  immediate?: boolean;
 };
 
-export function Reveal({ children, delay = 0, className, as = "div", soft = false }: RevealProps) {
+export function Reveal({ children, delay = 0, className, as = "div", soft = false, immediate = false }: RevealProps) {
   const Component = motion[as];
   const reduced = useReducedMotion();
+  if (immediate) {
+    const Tag = as;
+    return <Tag className={className}>{children}</Tag>;
+  }
 
   return (
     <Component

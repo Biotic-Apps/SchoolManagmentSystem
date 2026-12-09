@@ -21,7 +21,11 @@ import { RequirePermission } from '../../../core/rbac/require-permission.decorat
 import { CurrentScope } from '../../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { PayrollApproveService } from '../approval/payroll-approve.service';
-import { CreatePayrollPaymentDto } from '../payments/dto/payroll-payment.dto';
+import {
+  CreatePayrollPaymentDto,
+  VoidPayrollPaymentDto,
+} from '../payments/dto/payroll-payment.dto';
+import { PayrollPaymentVoidService } from '../payments/payment-void.service';
 import { PayrollPaymentsService } from '../payments/payroll-payments.service';
 import { RunPayslipsService } from '../payslips/run-payslips.service';
 import {
@@ -42,6 +46,7 @@ export class RunsController {
     private readonly workflow: RunWorkflowService,
     private readonly approval: PayrollApproveService,
     private readonly payments: PayrollPaymentsService,
+    private readonly voids: PayrollPaymentVoidService,
     private readonly slips: RunPayslipsService,
   ) {}
 
@@ -138,6 +143,21 @@ export class RunsController {
     @Body() body: CreatePayrollPaymentDto,
   ): Promise<PayrollRunDto> {
     return this.payments.pay(user, scope, id, body);
+  }
+
+  /** Voids a wrong/duplicate salary payment (audit F-04); restores line and run status. */
+  @Post(':id/payments/:paymentId/void')
+  @HttpCode(200)
+  @RequirePermission('payroll.approve')
+  @ApiData(PayrollRunDto)
+  voidPayment(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('paymentId', ParseUUIDPipe) paymentId: string,
+    @Body() body: VoidPayrollPaymentDto,
+  ): Promise<PayrollRunDto> {
+    return this.voids.void(user, scope, id, paymentId, body.reason);
   }
 
   @Post(':id/close')

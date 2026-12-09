@@ -11,6 +11,8 @@ export interface GrantActor {
   userId: string;
   isSuperAdmin: boolean;
   scope: Scope;
+  /** The actor's effective permissions (permission ceiling, audit S10). */
+  permissions: ReadonlySet<string>;
 }
 
 export interface GrantTarget {
@@ -21,6 +23,13 @@ export interface GrantTarget {
   scopeType: ScopeType;
   schoolId: string | null;
   branchId: string | null;
+  /** True for the built-in roles; false for a school's custom roles. */
+  isSystemRole: boolean;
+  /**
+   * Permissions the granted role carries, or null when the assignment is being
+   * ended (taking a role away never escalates, so the ceiling does not apply).
+   */
+  rolePermissions: readonly string[] | null;
 }
 
 const RESTRICTED_ROLES = new Set<string>([
@@ -62,5 +71,21 @@ export function assertCanGrant(actor: GrantActor, target: GrantTarget): void {
     })
   ) {
     throw forbiddenScope('Branch is outside your scope');
+  }
+  // Permission ceiling (audit S10): a custom role may carry any catalogue
+  // permission, so granting one must not hand out more than the actor holds.
+  // RolesService checks the same subset when a role is created/edited, but not
+  // when it is assigned. Built-in roles stay governed by RESTRICTED_ROLES above:
+  // their defaults are not strict subsets of PRINCIPAL (e.g. ACCOUNTANT holds
+  // fees.add), and principals are meant to appoint teachers and accountants.
+  if (!target.isSystemRole && target.rolePermissions) {
+    const notHeld = target.rolePermissions.filter(
+      (p) => !actor.permissions.has(p),
+    );
+    if (notHeld.length > 0) {
+      throw forbidden(
+        'You cannot grant a role with permissions you do not hold',
+      );
+    }
   }
 }

@@ -53,7 +53,9 @@ export class GradingSchemesService {
       where: {
         schoolId: query.schoolId,
         sessionId: query.sessionId,
-        AND: scope.guardian ? [] : [scope.schoolFilter()],
+        // Parents too: their GUARDIAN assignment carries the school, so they
+        // see only their school's schemes, not every school's (audit S17).
+        AND: [scope.schoolFilter()],
       },
       include: SCHEME_INCLUDE,
       orderBy: { createdAt: 'desc' },

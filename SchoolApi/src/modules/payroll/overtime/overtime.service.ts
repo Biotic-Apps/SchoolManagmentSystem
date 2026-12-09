@@ -14,6 +14,7 @@ import { periodOf } from '../../finance-core/period';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
 import { PayrollAccess } from '../payroll-access.service';
 import { APPROVED_STATUSES } from '../runs/run-status';
+import { assertMonthOpen, markRunsStale } from '../runs/run-staleness';
 import { PayrollSettingsService } from '../settings/payroll-settings.service';
 import { staffTimings } from '../settings/staff-timings';
 import type {
@@ -166,19 +167,37 @@ export class OvertimeService {
     if (rows.length !== new Set(dto.ids).size) throw notFound('Overtime');
     for (const row of rows) {
       await this.access.branch(scope, row.branchId);
-      await this.assertOpen(row.branchId, row.month);
+      // audit F-03: also refused while the month's run is in approval.
+      await assertMonthOpen(this.prisma, row.branchId, row.month);
       if (row.staff.userId === user.id) {
         throw forbidden('You cannot approve your own overtime');
       }
     }
-    const updated = await this.prisma.payrollOvertime.updateMany({
-      where: { id: { in: dto.ids } },
-      data: {
-        status: dto.decision,
-        decidedById: user.id,
-        decidedAt: new Date(),
-        decisionNote: dto.note?.trim() || null,
-      },
+    const months = [
+      ...new Map(rows.map((r) => [`${r.branchId}|${r.month}`, r])).values(),
+    ];
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.payrollOvertime.updateMany({
+        where: { id: { in: dto.ids } },
+        data: {
+          status: dto.decision,
+          decidedById: user.id,
+          decidedAt: new Date(),
+          decisionNote: dto.note?.trim() || null,
+        },
+      });
+      // audit F-03: calculated/reviewed lines no longer match the approved
+      // overtime, so the run must be recalculated before approval.
+      for (const row of months) {
+        await markRunsStale(
+          tx,
+          this.audit,
+          row.branchId,
+          row.month,
+          `Overtime ${dto.decision.toLowerCase()}`,
+        );
+      }
+      return changed;
     });
     for (const row of rows) {
       this.audit.stage({

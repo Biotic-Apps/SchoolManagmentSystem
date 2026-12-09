@@ -65,6 +65,7 @@ export class FeePlansService {
     if (!schoolClass || schoolClass.schoolId !== branch.schoolId)
       throw notFound('Class');
     await this.reader.assertItems(branch.schoolId, dto.items);
+    await this.assertOnlyPlan(session.id, schoolClass.id);
     const row = await this.prisma.feePlan
       .create({
         data: {
@@ -155,6 +156,7 @@ export class FeePlansService {
     if (plan.createdById === user.id || plan.updatedById === user.id)
       throw forbidden('The creator or last editor cannot approve the plan');
     if (plan.items.length === 0) throw invalid('The plan has no items');
+    await this.assertOnlyPlan(plan.sessionId, plan.classId, plan.id);
     const lateFee =
       plan.lateFeeMinor !== null && plan.lateFeeAfterDays !== null
         ? {
@@ -183,5 +185,32 @@ export class FeePlansService {
       after: snapshot,
     });
     return (await this.reader.toDtos([await this.reader.find(id)]))[0];
+  }
+
+  /**
+   * Audit F-08: generation bills one plan per class and session, so a second
+   * live (not archived) plan for the same class would be silently ignored.
+   * Put every fee head of a class in its one plan instead (archive the old
+   * plan first to replace it).
+   */
+  private async assertOnlyPlan(
+    sessionId: string,
+    classId: string,
+    exceptId?: string,
+  ): Promise<void> {
+    const other = await this.prisma.feePlan.findFirst({
+      where: {
+        sessionId,
+        classId,
+        status: { not: 'ARCHIVED' },
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+      select: { name: true },
+    });
+    if (other) {
+      throw conflict(
+        `This class already has the fee plan "${other.name}" for the session. Add the fee heads to that plan, or archive it first.`,
+      );
+    }
   }
 }

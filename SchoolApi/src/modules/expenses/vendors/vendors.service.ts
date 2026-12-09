@@ -77,7 +77,7 @@ export class VendorsService {
     scope: Scope,
     dto: CreateVendorDto,
   ): Promise<VendorDto> {
-    const schoolId = await this.access.school(scope, dto);
+    const schoolId = await this.access.schoolToManage(scope, dto);
     const name = dto.name.trim();
     const row = await this.prisma.vendor
       .create({
@@ -163,6 +163,8 @@ export class VendorsService {
     const row = await this.prisma.vendor.findUnique({ where: { id } });
     if (!row) throw notFound('Vendor');
     scope.assertReadSchool(row.schoolId);
+    // Only writes load through here: they need manage scope (audit S17).
+    await this.access.assertManageCatalogue(scope, row.schoolId);
     return row;
   }
 }

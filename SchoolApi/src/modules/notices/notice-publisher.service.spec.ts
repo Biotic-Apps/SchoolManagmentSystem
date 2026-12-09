@@ -27,12 +27,13 @@ describe('NoticePublisher', () => {
       {
         resolve: jest.fn().mockResolvedValue(['parent1', 'parent2']),
       } as unknown as NoticeRecipientsService,
-      { notify } as unknown as NotificationService,
+      { notifyInTx: notify } as unknown as NotificationService,
       { notifyPosted } as unknown as NoticeOverseers,
     );
 
     await expect(publisher.publish('n1', 'coordinator', tx)).resolves.toBe(2);
     expect(notify).toHaveBeenCalledWith(
+      tx,
       expect.objectContaining({ userIds: ['parent1', 'parent2'] }),
     );
     expect(notifyPosted).toHaveBeenCalledWith(

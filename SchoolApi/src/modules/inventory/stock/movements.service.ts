@@ -43,6 +43,9 @@ export class MovementsService {
     if (target && target.schoolId !== branch.schoolId) {
       throw invalid('toBranchId must be a branch of the same school');
     }
+    // A transfer writes stock into the target branch, so the caller must
+    // manage it too (audit S17).
+    if (target) scope.assertManageBranch(target);
     const outId = randomUUID();
     const inId = randomUUID();
     const base = {

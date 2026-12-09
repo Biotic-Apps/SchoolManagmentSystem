@@ -26,6 +26,7 @@ fun ProfileScreen(
     onNotificationPreferences: () -> Unit = {},
     onTwoFactor: () -> Unit = {},
     appLock: @Composable () -> Unit = {},
+    onCurrentPasswordChange: (String) -> Unit = {},
 ) {
     if (state.isLoading) {
         LoadingState(modifier)
@@ -33,7 +34,14 @@ fun ProfileScreen(
     }
     ScreenColumn(modifier) {
         item(key = "header") { ProfileHeader(name = state.original.name, email = state.original.email) }
-        item(key = "form") { ProfileForm(state, onNameChange, onEmailChange, onPhoneChange, onSave) }
+        item(key = "form") { ProfileForm(
+                state,
+                onNameChange,
+                onEmailChange,
+                onPhoneChange,
+                onSave,
+                onCurrentPasswordChange = onCurrentPasswordChange,
+            ) }
         if (state.roles.isNotEmpty()) item(key = "roles") { RolesCard(state.roles) }
         item(key = "notifications") { NotificationsCard(onNotificationPreferences) }
         item(key = "security") {

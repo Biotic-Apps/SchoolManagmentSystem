@@ -8,6 +8,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import { RoleKey } from '../../../core/rbac/role-key.enum';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { ApprovalRouting } from '../../finance-core/approval-routing';
+import { monthsBetween, periodOf } from '../../finance-core/period';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
 import {
   applyConcessions,
@@ -59,6 +60,10 @@ export class ConcessionsService {
     }
     await this.assertNoOverlap(student.studentId, feeHeadId, dto);
     const estimate = await this.estimate(student, dto);
+    // Audit F-15: the approval limit applies to the whole concession (every
+    // month it covers, to the session end when open-ended), not one month.
+    const approvalAmount =
+      estimate * BigInt(await this.monthsCovered(student, dto));
     const branchId = student.active.branchId;
     const steps = await this.routing.steps(
       branchId,
@@ -95,7 +100,7 @@ export class ConcessionsService {
             studentId: student.studentId,
           },
           reason: concession.reason,
-          amountMinor: estimate,
+          amountMinor: approvalAmount,
           steps,
         },
         tx,
@@ -111,7 +116,7 @@ export class ConcessionsService {
       entityId: row.id,
       schoolId: row.schoolId,
       branchId: row.branchId,
-      after: { ...dto, estimateMinor: estimate },
+      after: { ...dto, estimateMinor: estimate, approvalMinor: approvalAmount },
     });
     const firstRole = steps[0]?.approverRole as RoleKey | undefined;
     if (firstRole) {
@@ -127,6 +132,22 @@ export class ConcessionsService {
       });
     }
     return (await this.reader.toDtos([row]))[0];
+  }
+
+  /** Months the concession covers: `from`..`to`, or to the session's last month. */
+  private async monthsCovered(
+    student: FeeStudent,
+    dto: CreateConcessionDto,
+  ): Promise<number> {
+    let to = dto.to ?? null;
+    if (!to) {
+      const session = await this.prisma.academicSession.findUnique({
+        where: { id: student.active!.sessionId },
+        select: { endDate: true },
+      });
+      to = session ? periodOf(session.endDate) : dto.from;
+    }
+    return concessionMonths(dto.from, to);
   }
 
   /** One month of the approved plan's MONTHLY items (FIXED without a plan: its value). */
@@ -176,3 +197,7 @@ export class ConcessionsService {
       });
   }
 }
+
+/** Inclusive month count `from`..`to` (at least 1; `to` before `from` → 1). */
+export const concessionMonths = (from: string, to: string): number =>
+  Math.max(1, monthsBetween(from, to) + 1);

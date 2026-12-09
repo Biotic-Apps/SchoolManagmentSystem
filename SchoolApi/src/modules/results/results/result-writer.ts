@@ -56,6 +56,19 @@ export class ResultWriter {
     });
     if (['RESULTS_APPROVED', 'PUBLISHED'].includes(exam.status))
       throw new Error('Results are already approved');
+    // Audit H7: once the session's students were promoted their old enrollments are no
+    // longer ACTIVE, so the roster shrinks and a recompute would delete their results.
+    const promoted = await this.prisma.promotionDecision.count({
+      where: {
+        branchId: exam.branchId,
+        fromSessionId: exam.sessionId,
+        status: 'APPLIED',
+      },
+    });
+    if (promoted > 0)
+      throw new Error(
+        'Students of this session have already been promoted; its results can no longer be recomputed',
+      );
     const scheme: SchemeSpec = {
       passPercent: exam.gradingScheme.passPercent,
       bands: exam.gradingScheme.bands,

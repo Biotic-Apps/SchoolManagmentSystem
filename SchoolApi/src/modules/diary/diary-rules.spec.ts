@@ -1,5 +1,9 @@
 import { parseDate } from '../../core/common/dates';
-import { assertDueDate, publishedEditable } from './diary-rules';
+import {
+  assertDueDate,
+  newEntryAllowed,
+  publishedEditable,
+} from './diary-rules';
 
 describe('publishedEditable', () => {
   const day = parseDate('2026-11-27');
@@ -24,5 +28,18 @@ describe('assertDueDate', () => {
     );
     expect(() => assertDueDate(date, parseDate('2026-11-27'))).not.toThrow();
     expect(() => assertDueDate(date, null)).not.toThrow();
+  });
+});
+
+describe('newEntryAllowed (audit B6)', () => {
+  const day = parseDate('2026-11-27');
+
+  it('allows a new entry on its own school day only', () => {
+    expect(newEntryAllowed(day, new Date('2026-11-27T05:00:00Z'))).toBe(true);
+    expect(newEntryAllowed(day, new Date('2026-11-28T05:00:00Z'))).toBe(false);
+  });
+
+  it('uses the school clock (00:30 PKT is already the next day)', () => {
+    expect(newEntryAllowed(day, new Date('2026-11-27T19:30:00Z'))).toBe(false);
   });
 });

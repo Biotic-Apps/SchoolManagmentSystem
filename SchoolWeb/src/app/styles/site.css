@@ -375,6 +375,21 @@ html[data-scroll-locked] {
   will-change: transform;
 }
 
+/* ---------- Visible before JavaScript ----------
+
+   Framer Motion server-renders every entrance in its hidden starting state
+   (opacity 0, shifted, blurred). Until the bundle had downloaded and hydrated
+   — 3 to 6 s on a phone — the home page painted mostly empty (audit W2).
+   So until MotionProvider marks `<html data-motion-ready>` after hydration,
+   every animated element shows in its finished state. Without JavaScript the
+   mark never comes, which also covers the no-JS case. Content still below the
+   fold then plays its entrance normally when scrolled to. */
+html:not([data-motion-ready]) .site-shell [data-motion] {
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
 /* ---------- Less motion, but a whole page ----------
 
    Anyone who asked their OS for less motion gets a still page — but a whole

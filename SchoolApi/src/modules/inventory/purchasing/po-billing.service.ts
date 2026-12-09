@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client';
 import { AuditService } from '../../../core/audit/audit.service';
 import { parseDate } from '../../../core/common/dates';
-import { conflict } from '../../../core/common/errors/errors';
 import { schoolDate } from '../../../core/common/school-time';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
@@ -10,12 +9,16 @@ import type { Scope } from '../../../core/rbac/scope/scope';
 import type { ExpenseDto } from '../../expenses/dto/expense.dto';
 import { ExpenseReader } from '../../expenses/expense-reader';
 import { ExpenseSubmission } from '../../expenses/expense-submission';
-import { receivedTotal } from './po-math';
+import { planBill } from './po-math';
 import { PurchasingViews } from './purchasing-views';
 
 const BILL_CATEGORY = 'SUPPLIES';
 
-/** Turns a received purchase order into a vendor bill (Expense, SUBMITTED). */
+/**
+ * Turns received goods of a purchase order into a vendor bill (Expense,
+ * SUBMITTED). An order can be billed per delivery; it becomes BILLED once
+ * fully received and billed.
+ */
 @Injectable()
 export class PoBillingService {
   constructor(
@@ -34,17 +37,18 @@ export class PoBillingService {
         where: { id },
         include: { lines: true },
       });
-      const existing = await tx.expense.findUnique({
-        where: { purchaseOrderId: id },
-        select: { id: true },
+      // Several bills per order (audit F-09): each bills the received value
+      // not already on a live bill; cancelled bills no longer count.
+      const billed = await tx.expense.aggregate({
+        where: { purchaseOrderId: id, status: { not: 'CANCELLED' } },
+        _sum: { amountMinor: true },
       });
-      if (order.status === 'BILLED' || existing) {
-        throw conflict('Purchase order is already billed', {
-          expenseId: existing?.id ?? null,
-        });
-      }
-      const amount = receivedTotal(order.lines);
-      if (amount <= 0n) throw conflict('Nothing has been received yet');
+      const plan = planBill(
+        order.status,
+        order.lines,
+        billed._sum.amountMinor ?? 0n,
+      );
+      const amount = plan.amountMinor;
       const category = await this.category(tx, order.schoolId);
       const expense = await tx.expense.create({
         data: {
@@ -60,10 +64,12 @@ export class PoBillingService {
         },
       });
       await this.submission.submit(tx, user, expense);
-      await tx.purchaseOrder.update({
-        where: { id },
-        data: { status: 'BILLED' },
-      });
+      if (plan.status !== order.status) {
+        await tx.purchaseOrder.update({
+          where: { id },
+          data: { status: plan.status },
+        });
+      }
       this.audit.stage({
         action: 'purchase_order.bill',
         entityType: 'PurchaseOrder',
@@ -72,7 +78,7 @@ export class PoBillingService {
         branchId: order.branchId,
         before: { status: order.status },
         after: {
-          status: 'BILLED',
+          status: plan.status,
           expenseId: expense.id,
           amountMinor: Number(amount),
         },

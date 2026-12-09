@@ -22,6 +22,9 @@ export class ExpensePaymentDto {
   paidOn!: string;
   paidById!: string;
   createdAt!: string;
+  /** Set when the payment was voided (audit F-04); it no longer counts. */
+  voidedAt!: string | null;
+  voidReason!: string | null;
 }
 
 export class ExpenseDto {

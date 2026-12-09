@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { invalid, notFound } from '../../core/common/errors/errors';
+import {
+  forbiddenScope,
+  invalid,
+  notFound,
+} from '../../core/common/errors/errors';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
 
@@ -59,5 +63,29 @@ export class BranchAccess {
     const schools = new Set([...scope.schoolIds, ...scope.memberSchoolIds]);
     if (!scope.global && schools.size === 1) return [...schools][0];
     throw invalid('schoolId is required');
+  }
+
+  /**
+   * Writes to a school-wide catalogue (vendors, categories) need manage
+   * scope: the whole school, or at least one of its branches. Plain members
+   * (read scope) can no longer change them (audit S17).
+   */
+  async assertManageCatalogue(scope: Scope, schoolId: string): Promise<void> {
+    if (scope.guardian) throw forbiddenScope();
+    if (scope.canManageSchool(schoolId)) return;
+    const managed = await this.prisma.branch.count({
+      where: { schoolId, id: { in: [...scope.branchIds] } },
+    });
+    if (managed === 0) throw forbiddenScope();
+  }
+
+  /** {@link school} for a catalogue write (manage scope required). */
+  async schoolToManage(
+    scope: Scope,
+    ref: { schoolId?: string; branchId?: string },
+  ): Promise<string> {
+    const schoolId = await this.school(scope, ref);
+    await this.assertManageCatalogue(scope, schoolId);
+    return schoolId;
   }
 }

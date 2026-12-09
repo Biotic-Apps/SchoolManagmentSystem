@@ -80,7 +80,7 @@ export class ExpenseCategoriesService {
     scope: Scope,
     dto: CreateExpenseCategoryDto,
   ): Promise<ExpenseCategoryDto> {
-    const schoolId = await this.access.school(scope, dto);
+    const schoolId = await this.access.schoolToManage(scope, dto);
     const name = dto.name.trim();
     const code = dto.code ?? categoryCode(name);
     if (code.length < 2) throw invalid('code cannot be derived from the name');
@@ -150,6 +150,8 @@ export class ExpenseCategoriesService {
     const row = await this.prisma.expenseCategory.findUnique({ where: { id } });
     if (!row) throw notFound('Expense category');
     scope.assertReadSchool(row.schoolId);
+    // Only writes load through here: they need manage scope (audit S17).
+    await this.access.assertManageCatalogue(scope, row.schoolId);
     return row;
   }
 }

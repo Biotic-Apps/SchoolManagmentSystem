@@ -35,7 +35,9 @@ export class NoticePublisher {
       data: userIds.map((userId) => ({ noticeId, userId })),
       skipDuplicates: true,
     });
-    await this.notifications.notify({
+    // Outbox in the publishing transaction (audit academics-ops #4): no
+    // notice is sent for a publish that rolls back.
+    await this.notifications.notifyInTx(tx, {
       userIds,
       category: 'NOTICE',
       title: notice.title,

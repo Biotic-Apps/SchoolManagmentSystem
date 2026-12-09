@@ -21,14 +21,15 @@ export function PurchaseOrderSection({ order, lookups }: { order: PurchaseOrder;
           { label: "Expected on", value: formatDate(order.expectedOn) },
           { label: "Order total", value: <MoneyText amountMinor={orderTotal(order)} /> },
           { label: "Received value", value: <MoneyText amountMinor={receivedTotal(order)} /> },
+          { label: "Billed", value: <MoneyText amountMinor={order.billedMinor ?? 0} /> },
         ]}
       />
       <OrderLinesTable lines={order.lines} lookups={lookups} />
       {order.status === "ORDERED" && (
         <InlineNotice>Receive the items when they arrive; the vendor bill covers received items only.</InlineNotice>
       )}
-      {billed && (
-        <InlineNotice>The vendor bill is in Expenses & Vendors, where it is approved and paid.</InlineNotice>
+      {(billed || (order.billedMinor ?? 0) > 0) && (
+        <InlineNotice>Vendor bills are in Expenses & Vendors, where they are approved and paid.</InlineNotice>
       )}
     </section>
   );

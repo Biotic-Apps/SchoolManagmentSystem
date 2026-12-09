@@ -24,6 +24,11 @@ interface Register {
 
 const isoDay = (offset: number) =>
   new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+/** Today on the school clock (Asia/Karachi), as the diary rules use it. */
+const schoolToday = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(
+    new Date(),
+  );
 
 describe('Daily operations (e2e)', () => {
   let app: INestApplication<App>;
@@ -199,25 +204,22 @@ describe('Daily operations (e2e)', () => {
       await t('principal').get('/subjects?pageSize=100').expect(200),
     );
     const sst = subjects.find((s) => s.code === 'SST')!;
-    const seeded = data<{ date: string }[]>(
-      await t('coordinator')
-        .get(`/diary?sectionId=${fiveA}&from=${isoDay(-10)}&to=${isoDay(0)}`)
-        .expect(200),
-    );
-    const date = seeded
-      .map((d) => d.date)
-      .sort()
-      .reverse()[0];
-    const draft = data<{ id: string; status: string }>(
-      await t('newteacher')
-        .put('/diary', {
-          sectionId: fiveA,
-          subjectId: sst.id,
-          date,
-          topics: 'Maps: کرہ ارض اور براعظم',
-        })
-        .expect(200),
-    );
+    // Audit B6: a new diary entry can only be written for today (school clock, working day).
+    const date = schoolToday();
+    const put = await t('newteacher').put('/diary', {
+      sectionId: fiveA,
+      subjectId: sst.id,
+      date,
+      topics: 'Maps: کرہ ارض اور براعظم',
+    });
+    // Weekly off / holiday: no diary can be written today, so the probation flow can't run.
+    if (
+      put.status === 400 &&
+      /not a working day/i.test(JSON.stringify(put.body))
+    )
+      return;
+    expect(put.status).toBe(200);
+    const draft = data<{ id: string; status: string }>(put);
     const held = data<{ status: string; approvalId: string }>(
       await t('newteacher').post(`/diary/${draft.id}/publish`).expect(200),
     );

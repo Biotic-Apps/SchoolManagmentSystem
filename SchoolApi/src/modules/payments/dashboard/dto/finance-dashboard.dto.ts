@@ -18,14 +18,21 @@ export class FinanceDashboardQueryDto {
 export class FinanceDashboardDto {
   branchId!: string | null;
   month!: string;
+  /** Issued, not cancelled invoices of the month, all sources (accrual; audit F-14). */
   billedMinor!: number;
   /** Payments received in the month minus refunds paid out in the month. */
   collectedMinor!: number;
+  /** Payments received in the month, before refunds. */
+  collectedGrossMinor!: number;
+  /** Refunds paid out in the month. */
+  refundedMinor!: number;
   outstandingMinor!: number;
   overdueMinor!: number;
   /** collected / billed as a fraction, 2 decimals (0.87 = 87%); above 1 when arrears or advances are collected (1.6 = 160%). */
   collectionRate!: number;
+  /** Approved expense bills dated in the month (accrual, not payments made). */
   expensesMinor!: number;
+  /** Net pay of the month's approved payroll (accrual, not salaries paid). */
   payrollMinor!: number;
   todayCollectedMinor!: number;
   currency!: string;

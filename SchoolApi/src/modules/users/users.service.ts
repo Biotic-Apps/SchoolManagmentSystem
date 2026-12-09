@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
 import { normalizePhone } from '../../core/auth/identifier';
+import { LockoutService } from '../../core/auth/lockout.service';
 import { PasswordHasher } from '../../core/auth/password/password-hasher';
 import { PasswordPolicyService } from '../../core/auth/password/password-policy.service';
 import { schoolIdsOf } from '../../core/auth/policy/user-auth-policy.service';
@@ -39,6 +40,7 @@ export class UsersService {
     private readonly userAccess: UserAccessService,
     private readonly audit: AuditService,
     private readonly passwordPolicy: PasswordPolicyService,
+    private readonly lockout: LockoutService,
   ) {}
 
   async list(
@@ -91,7 +93,12 @@ export class UsersService {
     const resolved = await Promise.all(
       dto.assignments.map((a) => this.resolver.resolve(a, user.id)),
     );
-    const actor = { userId: user.id, isSuperAdmin: isSuperAdmin(user), scope };
+    const actor = {
+      userId: user.id,
+      isSuperAdmin: isSuperAdmin(user),
+      scope,
+      permissions: user.permissions,
+    };
     resolved.forEach((r) =>
       assertCanGrant(actor, { ...r.target, targetUserId: '' }),
     );
@@ -203,6 +210,8 @@ export class UsersService {
       lockedUntil: null,
       updatedById: user.id,
     });
+    // Per-source (account + IP) locks live in the cache (audit S14).
+    await this.lockout.clearAllSources(id);
     return this.audited('user.unlock', before, row);
   }
 

@@ -79,12 +79,26 @@ function rateLimited(key: string) {
 
 /**
  * An action has no `Request` to read, so the caller's address comes from
- * `headers()` — the same two headers, in the same order, that the route read.
+ * `headers()`.
+ *
+ * Only the RIGHT-most X-Forwarded-For entry is trusted: it is the hop our own
+ * reverse proxy (Caddy) appended. Anything to its left is client-supplied, so
+ * keying on the first entry let a script send a fresh value per request and
+ * skip the limit entirely (audit W12). Same rule as `clientIp` in
+ * `src/server/upstream.ts`.
  */
+const IP_PATTERN = /^[0-9a-fA-F:.]{2,45}$/;
+
 async function clientKey() {
   const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  const entries = (h.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  const last = entries.at(-1);
+  if (last && IP_PATTERN.test(last)) return last;
+  const realIp = h.get("x-real-ip")?.trim();
+  return realIp && IP_PATTERN.test(realIp) ? realIp : "unknown";
 }
 
 export async function submitEnquiry(input: EnquiryInput): Promise<EnquiryResult> {

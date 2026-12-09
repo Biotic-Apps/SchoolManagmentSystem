@@ -9,12 +9,7 @@ import { TokenService } from '../token.service';
 import { TwoFactorLoginService } from '../two-factor/two-factor-login.service';
 import { UserAccountRepository } from '../user-account.repository';
 import { LoginOtpRepository } from './login-otp.repository';
-import {
-  normalizeOtpCode,
-  OTP_LOCK_FAILURES,
-  otpHashInput,
-  sameHash,
-} from './otp-code';
+import { normalizeOtpCode, otpHashInput, sameHash } from './otp-code';
 import { ParentEmailService } from './parent-email.service';
 
 const MESSAGE = 'Invalid or expired code';
@@ -23,7 +18,7 @@ const rejected = () => new AppError(ErrorCode.INVALID_CREDENTIALS, MESSAGE);
 /**
  * `POST /auth/otp/verify`: email + code → the same LoginResult as the
  * password login. Wrong codes are limited per code (5 attempts) and per email
- * (OTP_LOCK_FAILURES in the window), but never lock the account itself: a
+ * (OTP_LOCK_FAILURES in 30 min, OTP_DAILY_FAILURES in 24 h), but never lock the account itself: a
  * stranger who knows the email must not be able to block password sign-in.
  */
 @Injectable()
@@ -47,9 +42,7 @@ export class OtpVerifyService {
     const email = this.emails.normalize(rawEmail);
     if (!email) throw rejected();
     // Same answer as a wrong code, so the lock reveals nothing about the email.
-    if ((await this.repository.recentFailures(email)) >= OTP_LOCK_FAILURES) {
-      throw rejected();
-    }
+    if (await this.repository.isBlocked(email)) throw rejected();
     const otp = await this.repository.findUsable(email);
     if (!otp) throw rejected();
     const user = await this.users.findById(otp.userId);

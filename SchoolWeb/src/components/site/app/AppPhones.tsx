@@ -1,6 +1,7 @@
 "use client";
 
-import { useInView, useReducedMotion } from "framer-motion";
+import { useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { useRef } from "react";
 import { ANDROID_APP_COPY as COPY } from "@/lib/site/content";
 import { FloatingPhone } from "./FloatingPhone";

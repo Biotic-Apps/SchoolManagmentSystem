@@ -72,7 +72,11 @@ export class NoticeTargetService {
     if (rows.length !== audience.branchIds.length)
       throw invalid('Some branches were not found');
     for (const b of rows) {
-      if (!scope.canReadBranch(b)) throw forbiddenScope();
+      // Whole-branch broadcasts are for branch managers only: a teacher is a
+      // branch *member* through a section and must not reach every parent
+      // of the branch (audit S11, same rule as checkClasses).
+      if (!scope.canManageBranch(b))
+        throw forbiddenScope('Only branch managers may address a whole branch');
       schools.add(b.schoolId);
       branches.add(b.id);
     }

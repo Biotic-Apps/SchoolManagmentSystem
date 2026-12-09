@@ -12,6 +12,7 @@ import com.schoolapp.core.designsystem.component.AppCard
 import com.schoolapp.core.designsystem.component.AppTextField
 import com.schoolapp.core.designsystem.component.FieldKind
 import com.schoolapp.core.designsystem.component.InlineMessage
+import com.schoolapp.core.designsystem.component.PasswordField
 import com.schoolapp.core.designsystem.component.PrimaryButton
 import com.schoolapp.core.designsystem.component.SectionHeader
 import com.schoolapp.core.designsystem.component.StatusTone
@@ -27,6 +28,7 @@ internal fun ProfileForm(
     onPhoneChange: (String) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
+    onCurrentPasswordChange: (String) -> Unit = {},
 ) {
     AppCard(modifier.fillMaxWidth()) {
         SectionHeader(title = stringResource(R.string.profile_details_title))
@@ -56,9 +58,19 @@ internal fun ProfileForm(
                 errorText = state.phoneError?.let { stringResource(it.messageRes()) },
                 enabled = !state.isSaving,
                 kind = FieldKind.Phone,
-                imeAction = ImeAction.Done,
-                onImeAction = { if (state.hasChanges) onSave() },
+                imeAction = if (state.needsCurrentPassword) ImeAction.Next else ImeAction.Done,
+                onImeAction = { if (state.hasChanges && !state.needsCurrentPassword) onSave() },
             )
+            if (state.needsCurrentPassword) {
+                PasswordField(
+                    value = state.currentPassword,
+                    onValueChange = onCurrentPasswordChange,
+                    label = stringResource(R.string.profile_current_password),
+                    errorText = state.currentPasswordError?.let { stringResource(it.messageRes()) },
+                    enabled = !state.isSaving,
+                    onImeAction = { if (state.hasChanges) onSave() },
+                )
+            }
             PrimaryButton(
                 text = stringResource(R.string.profile_save),
                 onClick = onSave,

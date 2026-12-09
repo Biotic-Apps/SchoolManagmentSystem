@@ -36,8 +36,20 @@ export class PeriodsService {
   /** GET /branches/:id/periods (default rows; parents allowed). */
   async list(scope: Scope, branchId: string): Promise<PeriodDto[]> {
     const branch = await this.branch(branchId);
-    if (!scope.guardian) scope.assertReadBranch(branch);
+    PeriodsService.assertReadable(scope, branch);
     return this.forBranch(branchId);
+  }
+
+  /**
+   * Staff: readable branch. Parents: any branch of their own school (children
+   * may sit in different branches) — never another school's (audit S17).
+   */
+  static assertReadable(
+    scope: Scope,
+    branch: { id: string; schoolId: string },
+  ): void {
+    if (!scope.guardian) return scope.assertReadBranch(branch);
+    if (!scope.canReadSchool(branch.schoolId)) throw notFound('Branch');
   }
 
   rows(branchId: string): Promise<BellRow[]> {

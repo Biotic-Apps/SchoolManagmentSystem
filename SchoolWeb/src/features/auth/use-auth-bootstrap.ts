@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { setActiveRoleHeader, setAuthHandlers } from "@/lib/request-context";
 import { loadActiveRole } from "./active-role-store";
 import { hasSessionHint } from "./auth-client";
+import { takeEarlySession } from "./early-session";
 import { isTransientAuthError, retryDelayMs, sleep } from "./refresh-policy";
 import { renewAccessToken } from "./token-session";
-import type { SignOutReason, WebTokens } from "./types";
+import type { Session, SignOutReason, WebTokens } from "./types";
 
 interface BootstrapOptions {
-  startSession: (tokens: WebTokens) => Promise<void>;
+  /** `me`: GET /me already in flight (early-session.ts); the session loads it again when absent. */
+  startSession: (tokens: WebTokens, me?: Promise<Session | null>) => Promise<void>;
   endLocal: (reason: SignOutReason | null) => void;
   requirePasswordChange: () => void;
 }
@@ -23,6 +25,16 @@ async function untilSettled<T>(task: () => Promise<T>, isCancelled: () => boolea
     }
   }
   return undefined;
+}
+
+/** First call answers with `first` (when given), later calls (retries) run `rest`. */
+function firstThen<T>(first: Promise<T> | undefined, rest: () => Promise<T>): () => Promise<T> {
+  let pending = first;
+  return () => {
+    const next = pending ?? rest();
+    pending = undefined;
+    return next;
+  };
 }
 
 /**
@@ -42,12 +54,21 @@ export function useAuthBootstrap({ startSession, endLocal, requirePasswordChange
     let cancelled = false;
     const isCancelled = () => cancelled;
     const run = async () => {
+      // Refresh and /me may already be running since the bundle loaded (audit W8).
+      const early = takeEarlySession();
       setActiveRoleHeader(loadActiveRole());
       if (!hasSessionHint()) return endLocal(null);
-      const tokens = await untilSettled(renewAccessToken, isCancelled).catch(() => null);
+      const tokens = await untilSettled(firstThen(early?.tokens, renewAccessToken), isCancelled).catch(() => null);
       if (cancelled) return;
       if (!tokens) return endLocal(null);
-      await untilSettled(() => startSession(tokens), isCancelled).catch(() => {
+      // Only the first attempt reuses the early /me; a retry after a transient failure asks again.
+      let earlyMe = early?.me;
+      const start = () => {
+        const me = earlyMe;
+        earlyMe = undefined;
+        return startSession(tokens, me);
+      };
+      await untilSettled(start, isCancelled).catch(() => {
         if (!cancelled) endLocal("expired");
       });
     };

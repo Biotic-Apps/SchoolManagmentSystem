@@ -34,7 +34,8 @@ export function useDiaryTab() {
     query,
     entries,
     editor,
-    canAdd: canEdit && !!sectionId,
+    // New entries are only accepted for today (API audit B6); past days are read/edit only.
+    canAdd: canEdit && !!sectionId && date === todayIso(),
     /** Subjects without an entry yet (PUT is an upsert per section, subject and date). */
     freeSubjects: subjects.options.filter((option) => !usedSubjects.has(option.id)),
     subjectOptions: subjects.options,

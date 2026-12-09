@@ -1,6 +1,7 @@
 "use client";
 
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "framer-motion";
+import { animate, useMotionValue, useMotionValueEvent } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 const MIN = 0;

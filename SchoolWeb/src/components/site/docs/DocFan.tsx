@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { useState } from "react";
 import { DocChips } from "./DocChips";
 import { DOCS, FAN_STAGE, type DocId } from "./registry";

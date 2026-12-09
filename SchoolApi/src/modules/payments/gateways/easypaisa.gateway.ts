@@ -115,7 +115,7 @@ export class EasypaisaGateway implements PaymentGateway {
     fields.customField3 = amountMinor.toString();
 
     const baseUrl = sandbox ? SANDBOX_URL : PRODUCTION_URL;
-    return { redirectUrl: baseUrl, formData: fields };
+    return { redirectUrl: baseUrl, formData: fields, orderRef: orderId };
   }
 
   private verify(
@@ -124,9 +124,13 @@ export class EasypaisaGateway implements PaymentGateway {
     const body = request.body as Record<string, string>;
     const hashKey = this.env('EASYPAISA_HASH_KEY');
 
-    // Verify the response hash if present
+    // The response hash is mandatory: an unsigned callback is never trusted.
     const responseHash = body.merchantHashedReq || body.hashResp;
-    if (responseHash) {
+    if (!responseHash || !body.orderRefNum) {
+      this.logger.warn('Easypaisa callback without hash or orderRefNum');
+      return null;
+    }
+    {
       const hashString = [
         body.amount || '',
         body.orderRefNum || '',
@@ -154,11 +158,9 @@ export class EasypaisaGateway implements PaymentGateway {
       return null;
     }
 
-    const invoiceId = body.customField1;
-    if (!invoiceId) {
-      this.logger.warn('Easypaisa callback missing invoiceId in customField1');
-      return null;
-    }
+    // Only the signed fields are used: the invoice is found through orderRefNum
+    // (bound to the INITIATED online payment), never through customField1.
+    const invoiceId = body.customField1 ?? '';
 
     // Restore amount to minor units (Easypaisa returns decimal)
     const amountDecimal = parseFloat(body.amount || '0');
@@ -168,11 +170,9 @@ export class EasypaisaGateway implements PaymentGateway {
     return {
       invoiceId,
       amountMinor,
-      reference:
-        body.transactionId ||
-        body.transactionRefNumber ||
-        body.orderRefNum ||
-        '',
+      // Idempotency key = the signed order reference (transactionId is not signed).
+      reference: body.orderRefNum,
+      orderRef: body.orderRefNum,
     };
   }
 

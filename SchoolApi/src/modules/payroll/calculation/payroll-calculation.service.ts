@@ -4,8 +4,13 @@ import { AuditService } from '../../../core/audit/audit.service';
 import { conflict, notFound } from '../../../core/common/errors/errors';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import { sumMinor } from '../../finance-core/money';
+import { periodEnd, periodStart } from '../../finance-core/period';
 import { OvertimeSyncService } from '../overtime/overtime-sync.service';
-import { structureFor } from '../structures/current-structure';
+import {
+  deductionsError,
+  parseComponents,
+  structureFor,
+} from '../structures/current-structure';
 import { CALCULABLE_STATUSES } from '../runs/run-status';
 import { buildLine } from './line-builder';
 import { PayrollInputsService } from './payroll-inputs.service';
@@ -18,6 +23,32 @@ export const assertCalculable = (run: PayrollRun): void => {
     throw conflict('Payroll run has a pending approval');
   }
 };
+
+/**
+ * Legacy structures saved before the PUT check may deduct more than the gross
+ * pay; their line would silently clamp to zero (audit: legacy deductions > gross). Calculation
+ * stops and names them so the structure is corrected first.
+ */
+export function assertStructuresPayable(
+  rows: {
+    staff: { name: string };
+    structure: { basicMinor: bigint; allowances: unknown; deductions: unknown };
+  }[],
+): void {
+  const bad = rows.filter(({ structure }) =>
+    deductionsError({
+      basicMinor: Number(structure.basicMinor),
+      allowances: parseComponents(structure.allowances),
+      deductions: parseComponents(structure.deductions),
+    }),
+  );
+  if (bad.length === 0) return;
+  const names = bad.map((r) => r.staff.name);
+  throw conflict(
+    `Salary deductions are more than the gross salary for ${names.join(', ')}. Correct their salary structure, then calculate again.`,
+    { code: 'STRUCTURE_DEDUCTIONS_EXCEED_GROSS', staff: names },
+  );
+}
 
 /** Builds the lines of a run; previous (unapproved) lines are replaced. */
 @Injectable()
@@ -35,9 +66,22 @@ export class PayrollCalculationService {
     });
     if (!run) throw notFound('Payroll run');
     assertCalculable(run);
+    const monthStart = periodStart(run.month);
     const staff = await this.prisma.staff.findMany({
       // Every staff type with a salary structure; staff on leave are still paid.
-      where: { branchId: run.branchId, status: { in: ['ACTIVE', 'ON_LEAVE'] } },
+      // Staff who joined by the month's end, plus those who left during the month
+      // (paid for the days they worked, audit F-01).
+      where: {
+        branchId: run.branchId,
+        joinDate: { lte: periodEnd(run.month) },
+        OR: [
+          { status: { in: ['ACTIVE', 'ON_LEAVE'] } },
+          {
+            status: { in: ['RESIGNED', 'TERMINATED'] },
+            statusEffectiveDate: { gt: monthStart },
+          },
+        ],
+      },
       include: { salaryStructures: true },
       orderBy: { name: 'asc' },
     });
@@ -45,6 +89,7 @@ export class PayrollCalculationService {
       const structure = structureFor(s.salaryStructures, run.month);
       return structure ? [{ staff: s, structure }] : [];
     });
+    assertStructuresPayable(paid);
     // Late check-outs become pending overtime first, so approvers see them.
     await this.overtime.sync(run.branchId, run.month);
     const inputs = await this.inputs.load(

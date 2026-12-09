@@ -30,3 +30,14 @@ export const runStatusAfterPayment = (
   lineStatuses: PayrollLineStatus[],
 ): PayrollRunStatus =>
   lineStatuses.every((s) => s === 'PAID') ? 'PAID' : 'PARTIALLY_PAID';
+
+/**
+ * Run status after a payment is voided (audit F-04): PAID only if every line
+ * is still paid, PARTIALLY_PAID while any money stays paid, else APPROVED.
+ */
+export const runStatusAfterVoid = (
+  lines: { status: PayrollLineStatus; paidMinor: bigint }[],
+): PayrollRunStatus => {
+  if (lines.every((l) => l.status === 'PAID')) return 'PAID';
+  return lines.some((l) => l.paidMinor > 0n) ? 'PARTIALLY_PAID' : 'APPROVED';
+};

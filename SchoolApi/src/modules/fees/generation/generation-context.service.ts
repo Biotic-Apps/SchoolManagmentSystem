@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Concession } from '../../../generated/prisma/client';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import { periodOf } from '../../finance-core/period';
@@ -28,6 +28,8 @@ export interface Billable {
 /** Reads everything one generation run needs, in bulk. */
 @Injectable()
 export class GenerationContextService {
+  private readonly logger = new Logger(GenerationContextService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async calendar(sessionId: string): Promise<BillingCalendar> {
@@ -58,7 +60,15 @@ export class GenerationContextService {
     const plans = new Map<string, BillablePlan>();
     for (const row of rows) {
       const snapshot = parseSnapshot(row.approvedSnapshot);
-      if (!snapshot || plans.has(row.classId)) continue;
+      if (!snapshot) continue;
+      if (plans.has(row.classId)) {
+        // Legacy data from before one-plan-per-class (audit F-08): make the
+        // ignored plan visible in the logs instead of dropping it silently.
+        this.logger.warn(
+          `Class ${row.classId} has more than one approved fee plan; "${row.name}" is not billed`,
+        );
+        continue;
+      }
       plans.set(row.classId, { id: row.id, snapshot });
     }
     return plans;

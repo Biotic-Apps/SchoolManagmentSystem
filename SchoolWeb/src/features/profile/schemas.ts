@@ -8,6 +8,8 @@ export const profileSchema = z
     name: requiredText("your name"),
     email: optionalEmail,
     phone: optionalPhone,
+    // Sent only when the login email/phone changes (the API requires it then).
+    currentPassword: z.string().optional(),
   })
   .superRefine((values, ctx) => {
     if (values.email || values.phone) return;
@@ -19,9 +21,14 @@ export const profileSchema = z
 export type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export function profileFormDefaults(user: SessionUser | undefined): ProfileFormValues {
-  return { name: user?.name ?? "", email: user?.email ?? "", phone: user?.phone ?? "" };
+  return { name: user?.name ?? "", email: user?.email ?? "", phone: user?.phone ?? "", currentPassword: "" };
 }
 
 export function toProfileInput(values: ProfileFormValues): ProfileInput {
-  return { name: values.name.trim(), email: blankToNull(values.email), phone: blankToNull(values.phone) };
+  return {
+    name: values.name.trim(),
+    email: blankToNull(values.email),
+    phone: blankToNull(values.phone),
+    ...(values.currentPassword ? { currentPassword: values.currentPassword } : {}),
+  };
 }

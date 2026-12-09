@@ -51,6 +51,8 @@ export class CertificateVerificationDto {
   @ApiProperty() valid!: boolean;
   @ApiProperty({ enum: CertificateType, nullable: true })
   type!: CertificateType | null;
-  @ApiProperty({ nullable: true }) studentName!: string | null;
+  /** Masked, e.g. "Ali H." — the endpoint is public (audit S16). */
+  @ApiProperty({ nullable: true, example: 'Ali H.' })
+  studentName!: string | null;
   @ApiProperty({ nullable: true }) issuedOn!: string | null;
 }

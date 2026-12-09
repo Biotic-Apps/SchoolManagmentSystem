@@ -1,14 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-} from "framer-motion";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { ArrowUp } from "lucide-react";
 import { NAV_COPY } from "@/lib/site/content";
 

@@ -8,6 +8,7 @@ import { ImportsService } from './imports.service';
 import { IMPORT_KIND_PROVIDERS, ImportKinds } from './kinds/import-kinds';
 import { GuardianLinker } from './kinds/shared/guardian-linker';
 import { ImportAccounts } from './kinds/shared/import-accounts';
+import { ImportStaleProcessor } from './pipeline/import-stale.processor';
 import { ImportValidateProcessor } from './pipeline/import-validate.processor';
 import { ImportValidationService } from './pipeline/import-validation.service';
 
@@ -22,6 +23,7 @@ import { ImportValidationService } from './pipeline/import-validation.service';
     ImportRevertService,
     ImportValidationService,
     ImportValidateProcessor,
+    ImportStaleProcessor,
     ImportKinds,
     GuardianLinker,
     ImportAccounts,

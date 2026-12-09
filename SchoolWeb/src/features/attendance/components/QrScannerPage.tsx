@@ -9,10 +9,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Camera, CheckCircle2, AlertCircle, XCircle, Clock } from "lucide-react";
 import { useQrScan, useQrScanLogs, qrScanKeys } from "../qr-scan-api";
 import type { QrScanResult, QrScanResultCode } from "../qr-scan-types";
+import { errorMessage } from "@/lib/error-messages";
 
 type ScanType = "IN" | "OUT";
 
-/** Minimal typings for browser QR APIs not in lib.dom (BarcodeDetector, html5-qrcode/jsQR globals). */
+/** Minimal typings for the browser BarcodeDetector API (not in lib.dom). */
 interface DetectedBarcode {
   rawValue: string;
 }
@@ -20,11 +21,8 @@ interface BarcodeDetectorInstance {
   detect(source: CanvasImageSource): Promise<DetectedBarcode[]>;
 }
 type BarcodeDetectorCtor = new (options?: { formats?: string[] }) => BarcodeDetectorInstance;
-type JsQrFn = (data: Uint8ClampedArray, width: number, height: number) => { data: string } | null;
 type QrWindow = Window & {
   BarcodeDetector?: BarcodeDetectorCtor;
-  Html5Qrcode?: unknown;
-  jsQR?: JsQrFn;
 };
 
 const RESULT_CONFIG: Record<QrScanResultCode, { label: string; color: string; Icon: typeof CheckCircle2 }> = {
@@ -44,6 +42,7 @@ export function QrScannerPage() {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [scanType, setScanType] = useState<ScanType>("IN");
   const [lastResult, setLastResult] = useState<QrScanResult | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
 
   const scanMutation = useQrScan();
@@ -78,6 +77,7 @@ export function QrScannerPage() {
       }, 3000);
 
       setProcessing(true);
+      setScanError(null);
       try {
         const result = await scanMutation.mutateAsync({
           publicId: code,
@@ -85,18 +85,10 @@ export function QrScannerPage() {
         });
         setLastResult(result);
         void queryClient.invalidateQueries({ queryKey: qrScanKeys.logs });
-      } catch {
-        setLastResult({
-          result: "NOT_FOUND",
-          resolvedType: null,
-          name: null,
-          photoUrl: null,
-          classLabel: null,
-          designation: null,
-          admissionNo: null,
-          employeeNo: null,
-          timestamp: new Date().toISOString(),
-        });
+      } catch (error) {
+        // Show the server's reason (no access, register locked, holiday...), not "not found".
+        setLastResult(null);
+        setScanError(errorMessage(error));
       } finally {
         setProcessing(false);
       }
@@ -104,17 +96,10 @@ export function QrScannerPage() {
     [scanType, scanMutation, queryClient],
   );
 
-  const loadHtml5QrCodeFallback = useCallback(async () => {
-    // Load the library dynamically from CDN
-    if (!(window as QrWindow).Html5Qrcode) {
-      await new Promise<void>((resolve, reject) => {
-        const script = document.createElement("script");
-        script.src = "https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js";
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Failed to load QR scanner library"));
-        document.head.appendChild(script);
-      });
-    }
+  const loadJsQrFallback = useCallback(async () => {
+    // Browsers without BarcodeDetector (Safari, Firefox): decode frames with jsQR,
+    // bundled with the app (no third-party script at run time).
+    const { default: jsQR } = await import("jsqr");
 
     // Use canvas-based scanning as fallback
     const canvas = canvasRef.current;
@@ -135,13 +120,9 @@ export function QrScannerPage() {
 
       try {
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        // Use jsQR if available from the html5-qrcode bundle, otherwise just skip
-        const jsQR = (window as QrWindow).jsQR;
-        if (jsQR) {
-          const code = jsQR(imageData.data, imageData.width, imageData.height);
-          if (code?.data) {
-            await processQrCode(code.data);
-          }
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        if (code?.data) {
+          await processQrCode(code.data);
         }
       } catch {
         // Detection failed, continue
@@ -187,14 +168,13 @@ export function QrScannerPage() {
         };
         void scanLoop();
       } else {
-        // Fallback: use html5-qrcode from CDN
-        await loadHtml5QrCodeFallback();
+        await loadJsQrFallback();
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not access camera";
       setCameraError(msg);
     }
-  }, [processQrCode, loadHtml5QrCodeFallback]);
+  }, [processQrCode, loadJsQrFallback]);
 
   useEffect(() => {
     return () => {
@@ -251,7 +231,7 @@ export function QrScannerPage() {
                   <Button variant="primary" onClick={() => void startCamera()}>
                     Start Camera
                   </Button>
-                  {cameraError && <p className="text-sm text-error px-4 text-center">{cameraError}</p>}
+                  {cameraError && <p className="text-sm text-error-on-dark px-4 text-center">{cameraError}</p>}
                 </div>
               )}
 
@@ -278,6 +258,15 @@ export function QrScannerPage() {
               </div>
             )}
           </Card>
+
+          {scanError && (
+            <Card className="p-4" role="alert">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="size-5 shrink-0 text-red-600" />
+                <p className="text-sm text-red-600">{scanError}</p>
+              </div>
+            </Card>
+          )}
 
           {/* Last scan result */}
           {lastResult && resultConfig && (

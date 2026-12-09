@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client';
 import { AuditService } from '../../../core/audit/audit.service';
-import { conflict, forbidden } from '../../../core/common/errors/errors';
+import { forbidden } from '../../../core/common/errors/errors';
 import type { PageResult } from '../../../core/common/pagination/page-result';
 import {
   toPageResult,
@@ -11,7 +11,7 @@ import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { PayrollAccess } from '../payroll-access.service';
-import { APPROVED_STATUSES } from '../runs/run-status';
+import { assertMonthOpen, markRunsStale } from '../runs/run-staleness';
 import {
   ADJUSTMENT_INCLUDE,
   toAdjustmentDto,
@@ -85,27 +85,32 @@ export class AdjustmentsService {
     if (staff.userId === user.id) {
       throw forbidden('You cannot adjust your own salary');
     }
-    const run = await this.prisma.payrollRun.findUnique({
-      where: { branchId_month: { branchId: staff.branchId, month: dto.month } },
-      select: { status: true },
-    });
-    if (run && APPROVED_STATUSES.includes(run.status)) {
-      throw conflict(`Payroll for ${dto.month} is already approved`, {
-        reason: 'RUN_APPROVED',
+    // audit F-03: refused while the month is approved or in approval; a
+    // calculated/reviewed run goes back to DRAFT in the same transaction, so
+    // the new adjustment cannot be skipped by approving the old lines.
+    await assertMonthOpen(this.prisma, staff.branchId, dto.month);
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.payrollAdjustment.create({
+        data: {
+          schoolId: staff.schoolId,
+          branchId: staff.branchId,
+          staffId: staff.id,
+          month: dto.month,
+          kind: dto.kind,
+          amountMinor: BigInt(dto.amountMinor),
+          reason: dto.reason.trim(),
+          createdById: user.id,
+        },
+        include: ADJUSTMENT_INCLUDE,
       });
-    }
-    const row = await this.prisma.payrollAdjustment.create({
-      data: {
-        schoolId: staff.schoolId,
-        branchId: staff.branchId,
-        staffId: staff.id,
-        month: dto.month,
-        kind: dto.kind,
-        amountMinor: BigInt(dto.amountMinor),
-        reason: dto.reason.trim(),
-        createdById: user.id,
-      },
-      include: ADJUSTMENT_INCLUDE,
+      await markRunsStale(
+        tx,
+        this.audit,
+        staff.branchId,
+        dto.month,
+        `Adjustment added: ${created.kind} ${dto.amountMinor}`,
+      );
+      return created;
     });
     this.audit.stage({
       action: 'payroll.adjustment_add',

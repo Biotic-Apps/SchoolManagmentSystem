@@ -20,11 +20,17 @@ const principalScope = ScopeService.resolve([
     validUntil: null,
   },
 ]);
-const principal = { userId: 'p', isSuperAdmin: false, scope: principalScope };
+const principal = {
+  userId: 'p',
+  isSuperAdmin: false,
+  scope: principalScope,
+  permissions: new Set(['students.view', 'students.edit', 'fees.view']),
+};
 const admin = {
   userId: 'admin',
   isSuperAdmin: true,
   scope: Scope.createGlobal(),
+  permissions: new Set<string>(),
 };
 
 const target = (overrides: Partial<GrantTarget> = {}): GrantTarget => ({
@@ -34,6 +40,8 @@ const target = (overrides: Partial<GrantTarget> = {}): GrantTarget => ({
   scopeType: 'BRANCH',
   schoolId: 'school',
   branchId: 'branch',
+  isSystemRole: true,
+  rolePermissions: ['attendance.mark'],
   ...overrides,
 });
 
@@ -119,5 +127,52 @@ describe('assertCanGrant', () => {
         ),
       ),
     ).toBe(ErrorCode.VALIDATION_FAILED);
+  });
+
+  describe('permission ceiling for custom roles (audit S10)', () => {
+    const custom = (rolePermissions: string[] | null) =>
+      target({
+        roleKey: 'ADMIN_OFFICER',
+        roleSchoolId: 'school',
+        isSystemRole: false,
+        rolePermissions,
+      });
+
+    it('lets a principal grant a custom role within their own permissions', () => {
+      expect(
+        codeOf(() =>
+          assertCanGrant(principal, custom(['students.view', 'fees.view'])),
+        ),
+      ).toBe('ok');
+    });
+
+    it('blocks a principal granting a custom role with permissions they lack', () => {
+      expect(
+        codeOf(() =>
+          assertCanGrant(principal, custom(['students.view', 'settings.edit'])),
+        ),
+      ).toBe(ErrorCode.FORBIDDEN);
+    });
+
+    it('lets Super Admin grant any custom role', () => {
+      expect(
+        codeOf(() => assertCanGrant(admin, custom(['settings.edit']))),
+      ).toBe('ok');
+    });
+
+    it('does not apply when an assignment is ended', () => {
+      expect(codeOf(() => assertCanGrant(principal, custom(null)))).toBe('ok');
+    });
+
+    it('leaves built-in roles to the restricted-role rule', () => {
+      expect(
+        codeOf(() =>
+          assertCanGrant(
+            principal,
+            target({ roleKey: 'ACCOUNTANT', rolePermissions: ['fees.add'] }),
+          ),
+        ),
+      ).toBe('ok');
+    });
   });
 });

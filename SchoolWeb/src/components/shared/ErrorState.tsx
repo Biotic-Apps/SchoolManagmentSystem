@@ -1,4 +1,4 @@
-import { CircleAlert, Lock } from "lucide-react";
+import { CircleAlert, Lock, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ApiError, hasErrorCode } from "@/lib/api-error";
 import { errorMessage } from "@/lib/error-messages";
@@ -54,6 +54,21 @@ function ForbiddenState({ error, className }: { error: unknown; className?: stri
 
 export function ErrorState({ error, onRetry, className }: ErrorStateProps) {
   if (hasErrorCode(error, "FORBIDDEN")) return <ForbiddenState error={error} className={className} />;
+  // A record that does not exist (or is out of reach) won't appear on retry: no "Try again".
+  if (hasErrorCode(error, "NOT_FOUND"))
+    return (
+      <EmptyState
+        icon={SearchX}
+        title="Not found"
+        description={errorMessage(error)}
+        className={className}
+        action={
+          <Button variant="secondary" size="sm" onClick={() => window.history.back()}>
+            Go back
+          </Button>
+        }
+      />
+    );
   return (
     <EmptyState
       icon={CircleAlert}

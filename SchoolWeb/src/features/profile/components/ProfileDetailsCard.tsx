@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useProfileForm } from "../use-profile-form";
 
 export function ProfileDetailsCard() {
-  const { form, submit, submitting, formError, dirty } = useProfileForm();
+  const { form, submit, submitting, formError, dirty, contactChanged } = useProfileForm();
 
   return (
     <Card>
@@ -23,6 +23,16 @@ export function ProfileDetailsCard() {
             <TextField name="name" label="Full name" autoComplete="name" required />
             <TextField name="email" label="Email" type="email" autoComplete="email" />
             <TextField name="phone" label="Phone" type="tel" autoComplete="tel" />
+            {contactChanged && (
+              <TextField
+                name="currentPassword"
+                label="Current password"
+                type="password"
+                autoComplete="current-password"
+                hint="Needed to change the email or phone you sign in with. Other devices will be signed out."
+                required
+              />
+            )}
             <Button type="submit" loading={submitting} disabled={!dirty} className="self-start">
               Save details
             </Button>

@@ -1,4 +1,4 @@
-import { CirclePlay, ListOrdered, Lock, Pencil } from "lucide-react";
+import { CirclePlay, ListOrdered, Lock, LockOpen, Pencil } from "lucide-react";
 import type { DataTableColumn } from "@/components/shared/DataTable";
 import { RowActions } from "@/components/shared/RowActions";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -11,6 +11,8 @@ export interface SessionRowHandlers {
   onTerms: (session: AcademicSession) => void;
   onEdit?: (session: AcademicSession) => void;
   onTransition?: (session: AcademicSession, action: SessionTransition) => void;
+  /** Super admin only. */
+  onReopen?: (session: AcademicSession) => void;
 }
 
 export function sessionColumns(handlers: SessionRowHandlers): DataTableColumn<AcademicSession>[] {
@@ -49,6 +51,13 @@ export function sessionColumns(handlers: SessionRowHandlers): DataTableColumn<Ac
                 danger: true,
                 onSelect: () => handlers.onTransition?.(row, "close"),
                 hidden: !handlers.onTransition || row.status !== "ACTIVE",
+              },
+              {
+                id: "reopen",
+                label: "Reopen session",
+                icon: LockOpen,
+                onSelect: () => handlers.onReopen?.(row),
+                hidden: !handlers.onReopen || row.status !== "CLOSED",
               },
             ]}
           />

@@ -18,7 +18,8 @@ export const PAYSLIP_INCLUDE = {
       branchId: true,
     },
   },
-  payments: { orderBy: { paidOn: 'asc' } },
+  // Voided payments (audit F-04) are not part of what was paid.
+  payments: { where: { voidedAt: null }, orderBy: { paidOn: 'asc' } },
 } satisfies Prisma.PayrollLineInclude;
 
 export type PayslipLine = Prisma.PayrollLineGetPayload<{

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { parseDate } from '../../../../core/common/dates';
 import {
@@ -49,11 +50,14 @@ export class StudentCommitter implements KindCommitter<
     const ordered = [...rows].sort(
       (a, b) => Number(!a.data.rollNo) - Number(!b.data.rollNo),
     );
+    // Audit #12: generated admission numbers are taken at the very end, so
+    // the `admission:<school>:<year>` counter row is locked only for the
+    // tail of the transaction, not while thousands of rows are written
+    // (admission confirms / registrations of the school wait on that lock).
+    const pending: { studentId: string; admissionDate: string }[] = [];
     for (const { data: d } of ordered) {
       const admissionDate = d.admissionDate ?? ctx.today;
-      const admissionNo =
-        d.admissionNo ??
-        (await this.nextAdmissionNo(tx, target, admissionDate, reserved));
+      const admissionNo = d.admissionNo ?? `~import-${randomUUID()}`;
       const [firstName, ...rest] = d.name!.split(' ');
       const student = await tx.student.create({
         data: {
@@ -70,6 +74,8 @@ export class StudentCommitter implements KindCommitter<
         },
       });
       created.students.push(student.id);
+      if (!d.admissionNo)
+        pending.push({ studentId: student.id, admissionDate });
       const enrollment = await this.enrollments.enroll(tx, {
         studentId: student.id,
         sectionId: d.sectionId!,
@@ -89,6 +95,19 @@ export class StudentCommitter implements KindCommitter<
         if (linked.guardianCreated) created.guardians.push(linked.guardianId);
         created.links.push(linked.linkId);
       }
+    }
+    for (const p of pending) {
+      await tx.student.update({
+        where: { id: p.studentId },
+        data: {
+          admissionNo: await this.nextAdmissionNo(
+            tx,
+            target,
+            p.admissionDate,
+            reserved,
+          ),
+        },
+      });
     }
     return {
       created,

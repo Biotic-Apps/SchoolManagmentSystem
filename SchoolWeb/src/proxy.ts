@@ -3,30 +3,34 @@ import { SESSION_COOKIE } from "@/lib/auth-cookie-names";
 import { buildCsp } from "@/lib/csp";
 
 const isDev = process.env.NODE_ENV === "development";
+
+/**
+ * First path segment of every portal route (the folders under app/(portal); NAV_CATALOGUE routes).
+ * Only these send an anonymous visitor to /login. Public pages and unknown paths render normally, so an
+ * unknown URL answers 404 from app/not-found.tsx instead of a soft redirect to /login (audit W4).
+ * A portal folder missing here still cannot leak data: SessionGate redirects on the client and every
+ * API call needs a token. Keep this list in step with app/(portal).
+ */
+const PORTAL_SEGMENTS = new Set([
+  "accounts", "activities", "admissions", "approvals", "attendance", "branches", "certificates", "classes",
+  "complaints", "dashboard", "diary", "exams", "expenses", "fees", "guardians", "health", "homework",
+  "inventory", "meetings", "messages", "my-salary", "notices", "payroll", "pickup", "profile", "progress",
+  "question-bank", "reports", "roles", "schools", "sessions", "settings", "staff", "students", "timetable",
+  "users",
+]);
+
 // /admissions/<schoolCode>: public application form and status check (API: public-admissions.controller, @Public).
-const PUBLIC_PATHS = [
-  "/login",
-  "/forgot-password",
-  "/reset-password",
-  "/contact",
-  "/privacy-policy",
-  "/terms",
-  "/admissions",
-  // /verify/certificate/<serial>: QR target printed on certificates (API: certificate-verify.controller, @Public).
-  "/verify",
-  // Crawler files (app/robots.ts, app/sitemap.ts).
-  "/robots.txt",
-  "/sitemap.xml",
-];
+// Only that shape is public; "/admissions" itself is the staff Admissions module (audit W5).
+const PUBLIC_APPLICANT_PATH = /^\/admissions\/[^/]+\/?$/;
+
+// iOS asks for these fixed names whatever the page links; serve the generated app/apple-icon.tsx (audit W4).
+const APPLE_TOUCH_ICONS = new Set(["/apple-touch-icon.png", "/apple-touch-icon-precomposed.png"]);
 
 function needsSignIn(request: NextRequest): boolean {
+  if (request.cookies.has(SESSION_COOKIE)) return false;
   const { pathname } = request.nextUrl;
-  // "/" is the public marketing home page (app/(site)/page.tsx).
-  if (pathname === "/") return false;
-  // The marketing share image is served at /opengraph-image-<hash>.
-  if (pathname.startsWith("/opengraph-image")) return false;
-  if (PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return false;
-  return !request.cookies.has(SESSION_COOKIE);
+  if (PUBLIC_APPLICANT_PATH.test(pathname)) return false;
+  return PORTAL_SEGMENTS.has(pathname.split("/")[1] ?? "");
 }
 
 function loginRedirect(request: NextRequest): NextResponse {
@@ -37,6 +41,9 @@ function loginRedirect(request: NextRequest): NextResponse {
 }
 
 export function proxy(request: NextRequest) {
+  if (APPLE_TOUCH_ICONS.has(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL("/apple-icon", request.url));
+  }
   if (needsSignIn(request)) return loginRedirect(request);
 
   const nonce = btoa(crypto.randomUUID());

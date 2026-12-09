@@ -75,6 +75,17 @@ export function useRecordExpensePayment(id: string) {
   });
 }
 
+/** Voids a recorded payment (approver, not the payer); the bill reopens. */
+export function useVoidExpensePayment(id: string) {
+  return useApiMutation({
+    mutationFn: async ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      (await http.post<Expense>(`/expenses/${id}/payments/${paymentId}/void`, { reason })).data,
+    invalidate: INVALIDATE,
+    success: "Payment voided",
+    toastError: false,
+  });
+}
+
 /** Signed link for a stored file (phase 1: GET /files/:id/url, valid 5 minutes). */
 export function useFileUrl(fileId: string | null | undefined, enabled = true) {
   return useQuery({

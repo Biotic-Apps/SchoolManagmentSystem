@@ -31,6 +31,17 @@ describe('assertStaffEntries', () => {
     ).not.toThrow();
   });
 
+  it('refuses a check-out without a check-in (audit B3)', () => {
+    expect(() =>
+      assertStaffEntries(
+        [{ staffId: 't1', status: 'PRESENT', checkOut: '13:30' }],
+        staff,
+        day,
+        null,
+      ),
+    ).toThrow('check-out needs a check-in');
+  });
+
   it('blocks marking your own row (self-approval of payroll input)', () => {
     expect(() =>
       assertStaffEntries([{ staffId: 'co', status: 'PRESENT' }], staff, day, {

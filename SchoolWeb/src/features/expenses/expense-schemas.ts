@@ -102,11 +102,12 @@ export const paymentDefaults = (balanceMinor: number): PaymentFormValues => ({
   paidOn: todayIso(),
 });
 
-export function toPaymentInput(values: PaymentFormValues): ExpensePaymentInput {
+export function toPaymentInput(values: PaymentFormValues, clientRequestId?: string): ExpensePaymentInput {
   return {
     amountMinor: toMinor(values.amount) ?? 0,
     method: values.method as ExpensePaymentMethod,
     reference: blankToUndefined(values.reference),
     paidOn: values.paidOn,
+    clientRequestId,
   };
 }

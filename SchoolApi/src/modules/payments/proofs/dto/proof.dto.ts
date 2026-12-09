@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsEnum,
   IsIn,
   IsInt,
@@ -52,6 +53,25 @@ export class CreateProofDto {
 export class VerifyProofDto {
   @IsOptionalDateOnly()
   receivedOn?: string;
+
+  /**
+   * Amount the statement actually shows, when it is less than the parent
+   * typed (audit F-06). Omitted = the claimed amount.
+   */
+  @ApiPropertyOptional({ minimum: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  amountMinor?: number;
+
+  /**
+   * Verify even though the same bank reference is already on a verified
+   * proof or a recorded payment (e.g. one transfer covering two children).
+   */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  confirmDuplicateReference?: boolean;
 
   @ApiPropertyOptional({ maxLength: 500 })
   @IsOptional()

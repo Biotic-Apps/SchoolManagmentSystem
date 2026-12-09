@@ -110,7 +110,7 @@ export class JazzCashGateway implements PaymentGateway {
     fields.pp_SecureHash = this.computeHash(fields, salt);
     const baseUrl = sandbox ? SANDBOX_URL : PRODUCTION_URL;
 
-    return { redirectUrl: baseUrl, formData: fields };
+    return { redirectUrl: baseUrl, formData: fields, orderRef: txnRefNo };
   }
 
   private verify(
@@ -149,10 +149,13 @@ export class JazzCashGateway implements PaymentGateway {
     const amountMinor = BigInt(body.pp_Amount || '0');
     if (amountMinor <= 0n) return null;
 
+    if (!body.pp_TxnRefNo) return null;
     return {
       invoiceId,
       amountMinor,
-      reference: body.pp_TxnRefNo || body.pp_RetreivalReferenceNo || '',
+      // pp_TxnRefNo is ours and covered by pp_SecureHash.
+      reference: body.pp_TxnRefNo,
+      orderRef: body.pp_TxnRefNo,
     };
   }
 

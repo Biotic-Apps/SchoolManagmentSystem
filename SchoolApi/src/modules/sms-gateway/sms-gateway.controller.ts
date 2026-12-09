@@ -27,7 +27,7 @@ export class SmsGatewayController {
 
   /** Phone polls for pending SMS to send. */
   @Get('pending')
-  @RequirePermission('settings.view')
+  @RequirePermission('sms.relay')
   @ApiData(PendingSmsDto)
   pending(@CurrentScope() scope: Scope): Promise<PendingSmsDto[]> {
     return this.gateway.pending(scope);
@@ -36,7 +36,7 @@ export class SmsGatewayController {
   /** Phone acknowledges a message was sent or failed. */
   @Post(':id/ack')
   @HttpCode(200)
-  @RequirePermission('settings.view')
+  @RequirePermission('sms.relay')
   @ApiData(Object)
   async ack(
     @CurrentScope() scope: Scope,

@@ -1,4 +1,8 @@
-import { applyConcessions, type ConcessionRule } from './concession-math';
+import {
+  applyConcessions,
+  siblingDiscountFor,
+  type ConcessionRule,
+} from './concession-math';
 
 const lines = [
   { feeHeadId: 'tuition', amountMinor: 10_000n },
@@ -71,5 +75,35 @@ describe('applyConcessions', () => {
       [],
     );
     expect(applyConcessions([], [rule('c', 'PERCENT', 50n)])).toEqual([]);
+  });
+});
+
+describe('siblingDiscountFor (audit H8)', () => {
+  it('takes the percent of what is left after concessions', () => {
+    expect(siblingDiscountFor(10_000n, 2_000n, 10)).toBe(800n);
+    // 3333 × 3% = 99.99 → 100 (half-up)
+    expect(siblingDiscountFor(3_333n, 0n, 3)).toBe(100n);
+  });
+
+  it('never makes the invoice total negative', () => {
+    for (const [subtotal, concession, percent] of [
+      [10_000n, 10_000n, 50],
+      [10_000n, 12_000n, 10],
+      [1n, 0n, 100],
+      [10_000n, 0n, 150],
+      [0n, 0n, 10],
+    ] as const) {
+      const discount = siblingDiscountFor(subtotal, concession, percent);
+      expect(discount).toBeGreaterThanOrEqual(0n);
+      const left = subtotal - concession;
+      expect(subtotal - concession - discount).toBeGreaterThanOrEqual(
+        left < 0n ? left : 0n,
+      );
+      expect(discount <= (left > 0n ? left : 0n)).toBe(true);
+    }
+  });
+
+  it('gives nothing without a rule', () => {
+    expect(siblingDiscountFor(10_000n, 0n, 0)).toBe(0n);
   });
 });

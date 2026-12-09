@@ -86,6 +86,9 @@ export class ItemsService {
 
   async create(scope: Scope, dto: CreateItemDto): Promise<ItemDto> {
     const schoolId = await this.access.school(scope, dto);
+    // The catalogue (and its sale prices) is school-wide: branch-only staff
+    // may read it but not add to it (audit S17).
+    scope.assertManageSchool(schoolId);
     if (dto.saleable && dto.salePriceMinor === undefined) {
       throw invalid('salePriceMinor is required for saleable items');
     }

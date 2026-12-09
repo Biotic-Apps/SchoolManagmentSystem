@@ -8,7 +8,7 @@ import { LoginCodeMailer } from './login-code-mailer';
 import { LoginOtpRepository } from './login-otp.repository';
 import {
   generateOtpCode,
-  OTP_LOCK_FAILURES,
+  OTP_DAILY_CODES,
   OTP_RESEND_SECONDS,
   OTP_TTL_MS,
   otpHashInput,
@@ -48,8 +48,12 @@ export class OtpRequestService {
   async request(rawEmail: string): Promise<OtpRequestResult> {
     const email = this.emails.normalize(rawEmail);
     if (!email || (await this.inCooldown(email))) return RESULT;
-    // Too many wrong codes recently: no new code until the window passes.
-    if ((await this.repository.recentFailures(email)) >= OTP_LOCK_FAILURES) {
+    // Too many wrong codes recently, or the daily mail cap is reached (audit
+    // S12): no new code until the window passes.
+    if (
+      (await this.repository.isBlocked(email)) ||
+      (await this.repository.issuedToday(email)) >= OTP_DAILY_CODES
+    ) {
       return RESULT;
     }
     const user = await this.emails.findParent(email);

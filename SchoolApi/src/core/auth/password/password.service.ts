@@ -15,6 +15,7 @@ import { LockoutService } from '../lockout.service';
 import { UserAccountRepository } from '../user-account.repository';
 import { PasswordHasher } from './password-hasher';
 import { PasswordPolicyService } from './password-policy.service';
+import { RESET_WINDOW_MS, resetCooldownActive } from './reset-cooldown';
 
 const RESET_TTL_MINUTES = 30;
 
@@ -40,6 +41,15 @@ export class PasswordService {
   async forgot(identifier: string): Promise<void> {
     const user = await this.users.findByIdentifier(parseIdentifier(identifier));
     if (!user || user.status !== 'ACTIVE') return;
+    // Per-account cooldown (audit S13): no reset SMS/email flooding.
+    const recent = await this.prisma.passwordResetToken.findMany({
+      where: {
+        userId: user.id,
+        createdAt: { gte: new Date(Date.now() - RESET_WINDOW_MS) },
+      },
+      select: { createdAt: true },
+    });
+    if (resetCooldownActive(recent.map((r) => r.createdAt))) return;
 
     const token = this.tokens.newOpaqueToken();
     await this.prisma.passwordResetToken.create({

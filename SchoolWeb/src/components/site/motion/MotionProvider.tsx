@@ -1,7 +1,7 @@
 "use client";
 
 import { MotionConfig } from "framer-motion";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 /**
  * Makes Framer Motion follow the visitor's operating system like everything
@@ -18,7 +18,14 @@ import type { ReactNode } from "react";
  * motion for most people, a complete and still page for anyone who asked their
  * machine for one. That holds on Windows, macOS, iOS and Android alike, since
  * all four expose the same preference.
+ *
+ * It also marks `<html data-motion-ready>` once hydrated: until then site.css
+ * shows every `[data-motion]` element finished, so the page paints its content
+ * before the animation code has loaded (audit W2).
  */
 export function MotionProvider({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    document.documentElement.setAttribute("data-motion-ready", "");
+  }, []);
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }

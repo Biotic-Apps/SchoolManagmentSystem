@@ -1,3 +1,4 @@
+import { schoolDate } from '../../core/common/school-time';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
@@ -178,7 +179,7 @@ export class HrLettersService {
     });
 
     const totalSalary = this.computeGrossSalary(salary);
-    const effectiveDate = dto.effectiveDate ?? formatDate(new Date());
+    const effectiveDate = dto.effectiveDate ?? schoolDate();
 
     const values: Record<string, string> = {
       staffName: staff.name,
@@ -187,7 +188,7 @@ export class HrLettersService {
       salary: totalSalary,
       schoolName: school.name,
       branchName: branch.name,
-      today: formatDate(new Date()),
+      today: schoolDate(),
       effectiveDate,
     };
 

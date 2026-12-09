@@ -47,7 +47,10 @@ export class EmailChannel
     if (!this.sender) return this.logOnly(message);
     const to = message.email?.trim();
     if (!to) throw new Error('No email address for user');
-    const { fromName } = await this.identity.forUser(message.userId);
+    const { fromName } = await this.identity.forUser(
+      message.userId,
+      message.schoolId,
+    );
     await this.sender.send({
       to,
       subject: message.title,

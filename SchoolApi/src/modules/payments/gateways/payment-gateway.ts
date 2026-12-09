@@ -15,6 +15,12 @@ export interface VerifiedGatewayPayment {
   amountMinor: bigint;
   /** The gateway's transaction id; payments are idempotent on it. */
   reference: string;
+  /**
+   * Our order reference, covered by the callback signature. When set, the callback is
+   * bound to the INITIATED online payment with this reference: invoice and amount come
+   * from that row, never from unsigned callback fields.
+   */
+  orderRef?: string;
 }
 
 /**
@@ -25,6 +31,8 @@ export interface GatewayInitiateResult {
   redirectUrl: string;
   /** When present the frontend submits a hidden form instead of a plain redirect. */
   formData?: Record<string, string>;
+  /** Our order reference sent to the gateway (stored on the online payment row). */
+  orderRef?: string;
 }
 
 export interface PaymentGateway {

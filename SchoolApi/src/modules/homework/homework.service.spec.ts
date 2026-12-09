@@ -2,12 +2,19 @@ import type { AuthUser } from '../../core/common/types/auth-user';
 import type { FileRefService } from '../../core/files/file-ref.service';
 import type { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
+import { forbiddenScope } from '../../core/common/errors/errors';
+import type { StudentPlacementService } from '../school-day/student-placement.service';
 import type { HomeworkMapper } from './homework.mapper';
 import { HomeworkService } from './homework.service';
 
 const section = { id: 'sec', branchId: 'b', schoolId: 's', classId: 'c' };
 
-function setup(opts: { teaches: boolean; proxy?: boolean; manages?: boolean }) {
+function setup(opts: {
+  teaches: boolean;
+  proxy?: boolean;
+  manages?: boolean;
+  readsSection?: boolean;
+}) {
   const prisma = {
     section: { findUnique: jest.fn().mockResolvedValue(section) },
     homework: {
@@ -23,6 +30,7 @@ function setup(opts: { teaches: boolean; proxy?: boolean; manages?: boolean }) {
         section,
       }),
       update: jest.fn().mockResolvedValue({}),
+      findMany: jest.fn().mockResolvedValue([]),
     },
     enrollment: { findFirst: jest.fn().mockResolvedValue({ id: 'e' }) },
     homeworkSubmission: {
@@ -31,7 +39,10 @@ function setup(opts: { teaches: boolean; proxy?: boolean; manages?: boolean }) {
     },
   };
   const scope = {
-    assertReadSection: jest.fn(),
+    guardian: false,
+    assertReadSection: jest.fn(() => {
+      if (opts.readsSection === false) throw forbiddenScope();
+    }),
     assertGuardianStudent: jest.fn(),
     canTeach: jest.fn().mockReturnValue(opts.teaches),
     canManageBranch: jest.fn().mockReturnValue(opts.manages ?? false),
@@ -47,6 +58,14 @@ function setup(opts: { teaches: boolean; proxy?: boolean; manages?: boolean }) {
       toSubmissionDto: jest.fn(),
     } as unknown as HomeworkMapper,
     { assertUsable: jest.fn() } as unknown as FileRefService,
+    {
+      find: jest.fn().mockResolvedValue({
+        studentId: 'st',
+        sectionId: 'sec',
+        branchId: 'b',
+        schoolId: 's',
+      }),
+    } as unknown as StudentPlacementService,
   );
   return { service, prisma, scope, user };
 }
@@ -109,5 +128,33 @@ describe('HomeworkService re-submission', () => {
     });
     await service.submit(user, scope, 'hw', 'st', { text: 'again' });
     expect(prisma.homeworkSubmission.upsert).toHaveBeenCalled();
+  });
+});
+
+describe('HomeworkService student-keyed reads (audit S5)', () => {
+  it("refuses staff who cannot read the student's section", async () => {
+    const { service, prisma, scope } = setup({
+      teaches: false,
+      readsSection: false,
+    });
+    await expect(service.listForStudent(scope, 'st', {})).rejects.toThrow();
+    expect(prisma.homework.findMany).not.toHaveBeenCalled();
+  });
+
+  it("refuses a submission when the homework's section is not readable", async () => {
+    const { service, prisma, scope } = setup({
+      teaches: false,
+      readsSection: false,
+    });
+    await expect(
+      service.getStudentSubmission(scope, 'hw', 'st'),
+    ).rejects.toThrow();
+    expect(prisma.homeworkSubmission.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('returns the submission when the section is readable', async () => {
+    const { service, prisma, scope } = setup({ teaches: true });
+    await service.getStudentSubmission(scope, 'hw', 'st');
+    expect(prisma.homeworkSubmission.findUnique).toHaveBeenCalled();
   });
 });

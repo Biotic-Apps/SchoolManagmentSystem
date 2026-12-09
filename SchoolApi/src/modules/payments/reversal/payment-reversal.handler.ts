@@ -6,6 +6,7 @@ import { AuditService } from '../../../core/audit/audit.service';
 import { conflict } from '../../../core/common/errors/errors';
 import { InvoiceSettlementService } from '../../finance-core/invoice-settlement.service';
 import { LedgerService } from '../../finance-core/ledger.service';
+import { FinanceSettingsService } from '../../finance-core/settings/finance-settings.service';
 import { planReversal, ReversalPlanError } from './reversal-plan';
 
 /**
@@ -23,6 +24,7 @@ export class PaymentReversalHandler implements ApprovalHandler, OnModuleInit {
     private readonly ledger: LedgerService,
     private readonly settlement: InvoiceSettlementService,
     private readonly audit: AuditService,
+    private readonly finance: FinanceSettingsService,
   ) {}
 
   onModuleInit(): void {
@@ -43,6 +45,13 @@ export class PaymentReversalHandler implements ApprovalHandler, OnModuleInit {
     });
     if (payment.status !== 'REVERSAL_PENDING')
       throw conflict(`The payment is ${payment.status.toLowerCase()}`);
+    // The books may have been closed while the request waited (audit F-12).
+    await this.finance.assertOpen(
+      payment.branchId,
+      payment.receivedOn,
+      'a payment',
+      tx,
+    );
     const entry = await tx.ledgerEntry.findFirst({
       where: { paymentId: payment.id, type: 'PAYMENT', refType: 'Payment' },
       orderBy: { createdAt: 'asc' },

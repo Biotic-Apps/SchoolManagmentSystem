@@ -67,6 +67,8 @@ model AdmissionApplication {
   applicationNo    String            @map("application_no")
   /// Random reference given to the family (the number is a guessable sequence).
   publicRef        String?           @unique @map("public_ref")
+  /// Public form idempotency key (audit W13): a double submit or retry returns the first application.
+  clientRequestId  String?           @map("client_request_id") @db.Uuid
   status           ApplicationStatus @default(SUBMITTED)
   childName        String            @map("child_name")
   child            Json
@@ -95,6 +97,7 @@ model AdmissionApplication {
   test        EntranceTest?
 
   @@unique([branchId, applicationNo])
+  @@unique([schoolId, clientRequestId])
   @@unique([sessionId, classId, waitlistPosition], map: "admission_applications_waitlist_position", where: raw("status = 'WAITLISTED'::application_status"))
   @@index([schoolId])
   @@index([branchId, sessionId, status])

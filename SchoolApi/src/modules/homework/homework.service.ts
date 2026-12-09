@@ -14,6 +14,10 @@ import { FileRefService } from '../../core/files/file-ref.service';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
 import {
+  StudentPlacementService,
+  sectionRef,
+} from '../school-day/student-placement.service';
+import {
   HOMEWORK_INCLUDE,
   HomeworkMapper,
   SUBMISSION_INCLUDE,
@@ -35,6 +39,7 @@ export class HomeworkService {
     private readonly prisma: PrismaService,
     private readonly mapper: HomeworkMapper,
     private readonly files: FileRefService,
+    private readonly placements: StudentPlacementService,
   ) {}
 
   // ─── Teacher: CRUD ──────────────────────────────────────────
@@ -76,14 +81,12 @@ export class HomeworkService {
     studentId: string,
     query: HomeworkQueryDto,
   ): Promise<HomeworkDto[]> {
-    // Guardian scope: verify student belongs to the guardian
+    // Parents: own child only; staff: the child's section must be readable
+    // (audit S5 — this used to serve any school's student by id).
     scope.assertGuardianStudent(studentId);
-    // Find student enrollment to get their section
-    const enrollment = await this.prisma.enrollment.findFirst({
-      where: { studentId, status: 'ACTIVE' },
-      select: { sectionId: true, section: { select: { schoolId: true } } },
-    });
+    const enrollment = await this.placements.find(studentId);
     if (!enrollment) return [];
+    if (!scope.guardian) scope.assertReadSection(sectionRef(enrollment));
     const from = query.from ? parseDate(query.from) : undefined;
     const to = query.to ? parseDate(query.to) : undefined;
     const where: Prisma.HomeworkWhereInput = {
@@ -236,6 +239,9 @@ export class HomeworkService {
       where: { id: homeworkId },
     });
     if (!hw || hw.status !== 'ACTIVE') throw notFound('Homework');
+    // Staff submitting on a child's behalf must reach the section (audit S5).
+    if (!scope.guardian)
+      scope.assertReadSection(homeworkSection(hw), 'Homework');
     // Verify student is enrolled in the homework's section
     const enrollment = await this.prisma.enrollment.findFirst({
       where: {
@@ -441,6 +447,15 @@ export class HomeworkService {
     studentId: string,
   ): Promise<HomeworkSubmissionDto | null> {
     scope.assertGuardianStudent(studentId);
+    // Staff: the homework's section must be readable (audit S5).
+    if (!scope.guardian) {
+      const hw = await this.prisma.homework.findUnique({
+        where: { id: homeworkId },
+        select: { sectionId: true, branchId: true, schoolId: true },
+      });
+      if (!hw) throw notFound('Homework');
+      scope.assertReadSection(homeworkSection(hw), 'Homework');
+    }
     const row = await this.prisma.homeworkSubmission.findUnique({
       where: { homeworkId_studentId: { homeworkId, studentId } },
       include: SUBMISSION_INCLUDE,
@@ -449,3 +464,9 @@ export class HomeworkService {
     return this.mapper.toSubmissionDto(row);
   }
 }
+
+const homeworkSection = (hw: {
+  sectionId: string;
+  branchId: string;
+  schoolId: string;
+}) => ({ id: hw.sectionId, branchId: hw.branchId, schoolId: hw.schoolId });

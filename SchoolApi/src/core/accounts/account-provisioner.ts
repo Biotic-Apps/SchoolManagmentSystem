@@ -5,6 +5,7 @@ import { PasswordHasher } from '../auth/password/password-hasher';
 import { generateTemporaryPassword } from '../auth/password/temporary-password';
 import { conflict, invalid } from '../common/errors/errors';
 import { AccessCache } from '../rbac/access/access-cache';
+import { RoleKey } from '../rbac/role-key.enum';
 
 export interface AccountInput {
   name: string;
@@ -55,6 +56,7 @@ export class AccountProvisioner {
     let temporaryPassword: string | null = null;
     let userId: string;
     if (existing) {
+      await this.assertAttachable(tx, existing.id, input);
       userId = existing.id;
     } else {
       temporaryPassword = input.password ? null : generateTemporaryPassword();
@@ -89,6 +91,40 @@ export class AccountProvisioner {
       });
     }
     return { userId, temporaryPassword, created: !existing };
+  }
+
+  /**
+   * Security (audit H1): a staff login may only be attached to an existing account whose
+   * active roles are all in the same school (a teacher who is also a parent there). An
+   * account of another school, or a GLOBAL one, is never taken over this way. Parent
+   * logins may span schools (siblings), but never attach to a GLOBAL account.
+   */
+  private async assertAttachable(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    input: AccountInput,
+  ): Promise<void> {
+    const now = new Date();
+    const held = await tx.roleAssignment.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        validFrom: { lte: now },
+        OR: [{ validUntil: null }, { validUntil: { gt: now } }],
+      },
+      select: { scopeType: true, schoolId: true },
+    });
+    const foreign = held.some(
+      (a) =>
+        a.scopeType === 'GLOBAL' ||
+        !a.schoolId ||
+        (input.roleKey !== String(RoleKey.PARENT) &&
+          a.schoolId !== input.schoolId),
+    );
+    if (foreign)
+      throw conflict(
+        'This email or phone already belongs to an account of another school; use a different one',
+      );
   }
 
   /** New permissions apply on the next request. */

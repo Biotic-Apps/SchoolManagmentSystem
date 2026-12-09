@@ -34,32 +34,52 @@ export class UsersRepository {
   visibleWhere(scope: Scope): Prisma.UserWhereInput {
     if (scope.global) return {};
     const active = activeAssignmentWhere();
-    return {
-      roleAssignments: {
-        some: {
-          AND: [
-            active,
-            {
-              OR: [
-                { schoolId: { in: [...scope.schoolIds] } },
-                { branchId: { in: [...scope.branchIds] } },
-              ],
-            },
+    const inScope: Prisma.RoleAssignmentWhereInput = {
+      OR: [
+        { schoolId: { in: [...scope.schoolIds] } },
+        { branchId: { in: [...scope.branchIds] } },
+      ],
+    };
+    // Null-safe complement of inScope (SQL NOT on a NULL column would drop the row).
+    const outOfScope: Prisma.RoleAssignmentWhereInput = {
+      AND: [
+        {
+          OR: [
+            { schoolId: null },
+            { schoolId: { notIn: [...scope.schoolIds] } },
           ],
         },
-      },
-      NOT: {
-        roleAssignments: {
-          some: {
-            AND: [
-              active,
-              {
-                role: { key: { in: [RoleKey.SUPER_ADMIN, RoleKey.PRINCIPAL] } },
+        {
+          OR: [
+            { branchId: null },
+            { branchId: { notIn: [...scope.branchIds] } },
+          ],
+        },
+      ],
+    };
+    return {
+      roleAssignments: { some: { AND: [active, inScope] } },
+      AND: [
+        {
+          NOT: {
+            roleAssignments: {
+              some: {
+                AND: [
+                  active,
+                  {
+                    role: {
+                      key: { in: [RoleKey.SUPER_ADMIN, RoleKey.PRINCIPAL] },
+                    },
+                  },
+                ],
               },
-            ],
+            },
           },
         },
-      },
+        // Security (audit H1): a user who also holds a role outside the caller's
+        // schools/branches is not theirs to see, edit, disable or reset.
+        { NOT: { roleAssignments: { some: { AND: [active, outOfScope] } } } },
+      ],
     };
   }
 

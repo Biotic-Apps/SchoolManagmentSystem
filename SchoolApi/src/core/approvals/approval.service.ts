@@ -152,7 +152,7 @@ export class ApprovalService {
       request.amountMinor,
     );
 
-    await this.prisma.$transaction(async (tx) => {
+    const outboxId = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.approvalRequest.updateMany({
         where: { id, version: request.version, status: 'PENDING' },
         data: {
@@ -174,6 +174,15 @@ export class ApprovalService {
         },
       });
       await this.runHandler(id, next.status, tx);
+      // Outbox: sent only if the decision commits, re-sent if the queue was
+      // down; never fails the saved decision (audit academics-ops #4).
+      return this.notifications.stage(tx, {
+        userIds: [request.requestedById],
+        category: 'APPROVAL',
+        title: `${request.title}: ${next.status.toLowerCase()}`,
+        body: dto.comment ?? `Your request was ${dto.decision.toLowerCase()}.`,
+        data: { approvalId: id },
+      });
     });
 
     this.audit.stage({
@@ -185,13 +194,7 @@ export class ApprovalService {
       before: { status: request.status, currentStep: request.currentStep },
       after: { ...next, comment: dto.comment },
     });
-    await this.notifications.notify({
-      userIds: [request.requestedById],
-      category: 'APPROVAL',
-      title: `${request.title}: ${next.status.toLowerCase()}`,
-      body: dto.comment ?? `Your request was ${dto.decision.toLowerCase()}.`,
-      data: { approvalId: id },
-    });
+    await this.notifications.publish([outboxId]);
   }
 
   private async runHandler(

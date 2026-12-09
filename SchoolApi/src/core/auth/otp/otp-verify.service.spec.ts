@@ -34,7 +34,7 @@ function setup(options: Options = {}) {
       .mockResolvedValue(options.otp === undefined ? OTP : options.otp),
     takeAttempt: jest.fn().mockResolvedValue(options.attempt ?? true),
     consume: jest.fn().mockResolvedValue(true),
-    recentFailures: jest.fn().mockResolvedValue(options.failures ?? 0),
+    isBlocked: jest.fn().mockResolvedValue((options.failures ?? 0) >= 10),
   };
   const lockout = {
     assertNotLocked: jest.fn(),
@@ -114,9 +114,7 @@ describe('OtpVerifyService', () => {
     await expect(
       service.verify('parent@example.com', '123456', CLIENT),
     ).rejects.toMatchObject({ code: ErrorCode.INVALID_CREDENTIALS });
-    expect(repository.recentFailures).toHaveBeenCalledWith(
-      'parent@example.com',
-    );
+    expect(repository.isBlocked).toHaveBeenCalledWith('parent@example.com');
     expect(repository.findUsable).not.toHaveBeenCalled();
     expect(issuer.start).not.toHaveBeenCalled();
   });

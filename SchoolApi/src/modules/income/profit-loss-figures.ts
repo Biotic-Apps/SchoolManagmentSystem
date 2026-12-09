@@ -1,5 +1,7 @@
-import { parseDate } from '../../core/common/dates';
+import { formatDate, parseDate } from '../../core/common/dates';
+import { schoolDate } from '../../core/common/school-time';
 import type { PrismaService } from '../../core/prisma/prisma.service';
+import { collectedPaymentsWhere } from '../finance-core/collection-figures';
 import { refundsPaidWhere } from '../payments/refunds/refunds-paid';
 import { withheldBetween } from './withheld-deductions';
 
@@ -107,6 +109,33 @@ export function buildProfitLoss(inputs: ProfitLossInputs): ProfitLossFigures {
   };
 }
 
+/**
+ * Expense payments as P&L movements in `from`..`to` (audit F-04): +amount in
+ * the month it was paid, −amount in the month (school time) it was voided.
+ * A payment paid and voided inside the range nets to zero.
+ */
+export function expensePaymentMovements(
+  payments: readonly {
+    amountMinor: bigint;
+    paidOn: Date;
+    voidedAt: Date | null;
+    expense: { categoryId: string };
+  }[],
+  from: string,
+  to: string,
+): { key: string; amountMinor: bigint }[] {
+  const inRange = (day: string) => day >= from && day <= to;
+  const moves: { key: string; amountMinor: bigint }[] = [];
+  for (const p of payments) {
+    const key = p.expense.categoryId;
+    if (inRange(formatDate(p.paidOn)))
+      moves.push({ key, amountMinor: p.amountMinor });
+    if (p.voidedAt && inRange(schoolDate(p.voidedAt)))
+      moves.push({ key, amountMinor: -p.amountMinor });
+  }
+  return moves;
+}
+
 /** Group amounts by a key and name each group (unknown keys → `fallback`). */
 function named(
   groups: { key: string; amountMinor: bigint }[],
@@ -135,7 +164,8 @@ export async function loadProfitLoss(
   const [fees, refunds, incomeGroups, expensePayments, salaries, withheld] =
     await Promise.all([
       prisma.payment.aggregate({
-        where: { branchId, status: { not: 'REVERSED' }, receivedOn: range },
+        // Same "collected" definition as the dashboard (audit F-14).
+        where: { AND: [{ branchId }, collectedPaymentsWhere(range)] },
         _sum: { amountMinor: true },
       }),
       prisma.refund.aggregate({
@@ -148,14 +178,30 @@ export async function loadProfitLoss(
         _sum: { amountMinor: true },
       }),
       prisma.expensePayment.findMany({
-        where: { paidOn: range, expense: { branchId } },
+        // Paid in the range, or voided in it (a void is booked in its own
+        // month, so a closed month is never rewritten; audit F-04/F-12).
+        where: {
+          expense: { branchId },
+          OR: [
+            { paidOn: range },
+            {
+              voidedAt: {
+                gte: approvedSince,
+                lt: new Date(parseDate(to).getTime() + 2 * 86_400_000),
+              },
+            },
+          ],
+        },
         select: {
           amountMinor: true,
+          paidOn: true,
+          voidedAt: true,
           expense: { select: { categoryId: true } },
         },
       }),
       prisma.payrollPayment.aggregate({
-        where: { paidOn: range, run: { branchId } },
+        // Voided salary payments never left the till.
+        where: { paidOn: range, run: { branchId }, voidedAt: null },
         _sum: { amountMinor: true },
       }),
       prisma.payrollLine.findMany({
@@ -163,7 +209,11 @@ export async function loadProfitLoss(
           status: 'PAID',
           run: { branchId, status: { in: [...PAYROLL_APPROVED] } },
           OR: [
-            { payments: { some: { paidOn: { gte: range.gte } } } },
+            {
+              payments: {
+                some: { paidOn: { gte: range.gte }, voidedAt: null },
+              },
+            },
             { netMinor: 0n, run: { approvedAt: { gte: approvedSince } } },
           ],
         },
@@ -176,7 +226,7 @@ export async function loadProfitLoss(
           leaveDeductionMinor: true,
           deductionsMinor: true,
           detail: true,
-          payments: { select: { paidOn: true } },
+          payments: { where: { voidedAt: null }, select: { paidOn: true } },
           run: { select: { approvedAt: true } },
         },
       }),
@@ -206,10 +256,7 @@ export async function loadProfitLoss(
       'Other income',
     ),
     expensesPaid: named(
-      expensePayments.map((p) => ({
-        key: p.expense.categoryId,
-        amountMinor: p.amountMinor,
-      })),
+      expensePaymentMovements(expensePayments, from, to),
       new Map(expenseCategories.map((c) => [c.id, c.name])),
       'Expense',
     ),

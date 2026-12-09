@@ -1,9 +1,15 @@
-import { useCan } from "@/features/auth/use-can";
+import { useCan, useCurrentUserId } from "@/features/auth/use-can";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { expenseBalance, expensePaid } from "./amounts";
-import { useCancelExpense, useDeleteExpense, useFileUrl, useSubmitExpense } from "./expenses-api";
+import {
+  useCancelExpense,
+  useDeleteExpense,
+  useFileUrl,
+  useSubmitExpense,
+  useVoidExpensePayment,
+} from "./expenses-api";
 import { EDITABLE_STATUSES, PAYABLE_STATUSES } from "./options";
-import type { Expense } from "./types";
+import type { Expense, ExpensePayment } from "./types";
 
 export function useExpenseDetail(expense: Expense | null, onRemoved: () => void) {
   const can = useCan();
@@ -15,6 +21,9 @@ export function useExpenseDetail(expense: Expense | null, onRemoved: () => void)
   const editor = useDialogState<true>();
   const deleting = useDialogState<true>();
   const cancelling = useDialogState<true>();
+  const voiding = useDialogState<ExpensePayment>();
+  const voidPayment = useVoidExpensePayment(id);
+  const userId = useCurrentUserId();
   const inlineUrl = expense?.billFile?.url ?? expense?.billUrl ?? null;
   const fileId = expense?.billFileId ?? expense?.billFile?.id ?? null;
   const fileUrl = useFileUrl(fileId, !!expense && !inlineUrl);
@@ -52,6 +61,17 @@ export function useExpenseDetail(expense: Expense | null, onRemoved: () => void)
             if (!result) onRemoved();
           },
         }),
+    },
+    voiding,
+    /** Approvers void a wrong payment; never the person who recorded it (the API also refuses). */
+    canVoid: (payment: ExpensePayment) =>
+      !payment.voidedAt && can("expenses.approve") && (payment.paidById ?? payment.paidBy?.id) !== userId,
+    voidPayment: {
+      pending: voidPayment.isPending,
+      error: voidPayment.error,
+      run: (reason: string) =>
+        voiding.item &&
+        voidPayment.mutate({ paymentId: voiding.item.id, reason }, { onSuccess: voiding.close }),
     },
     cancel: {
       pending: cancel.isPending,

@@ -1,3 +1,11 @@
+import {
+  billedInvoicesWhere,
+  collectedPaymentsWhere,
+  collectionFigures,
+} from '../../finance-core/collection-figures';
+import { periodEnd, periodStart } from '../../finance-core/period';
+import { refundsPaidWhere } from '../../payments/refunds/refunds-paid';
+import { formatDate } from '../../../core/common/dates';
 import { percent } from '../report-table';
 import { monthRange, str, type ReportQuery } from './report-query';
 
@@ -6,56 +14,73 @@ const sums = (
   rows: { branchId: string; _sum: { amountMinor: bigint | null } }[],
 ): Sums => new Map(rows.map((r) => [r.branchId, r._sum.amountMinor ?? 0n]));
 
-/** Per branch of a school: students, attendance %, billed, collected, expenses. */
+/**
+ * Per branch of a school: students, attendance %, billed, collected, expenses.
+ * Billed and collected use the shared definitions (audit F-14): billed covers
+ * every issued invoice of the month, collected is net of refunds paid.
+ */
 export const branchComparison: ReportQuery = async ({ prisma, params }) => {
   const schoolId = str(params, 'schoolId');
   const month = str(params, 'month');
   const range = monthRange(month);
-  const [school, branches, students, marks, billed, collected, expenses] =
-    await Promise.all([
-      prisma.school.findUnique({ where: { id: schoolId } }),
-      prisma.branch.findMany({
-        where: { schoolId },
-        orderBy: { name: 'asc' },
-        select: { id: true, name: true },
-      }),
-      prisma.enrollment.groupBy({
-        by: ['branchId'],
-        where: { schoolId, status: 'ACTIVE' },
-        _count: { _all: true },
-      }),
-      prisma.attendanceRegister.findMany({
-        where: {
-          schoolId,
-          date: range,
-          status: { in: ['SUBMITTED', 'LOCKED'] },
-        },
-        select: { branchId: true, entries: { select: { status: true } } },
-      }),
-      prisma.invoice.groupBy({
-        by: ['branchId'],
-        where: {
-          schoolId,
-          period: month,
-          status: { notIn: ['DRAFT', 'CANCELLED'] },
-        },
-        _sum: { totalMinor: true },
-      }),
-      prisma.payment.groupBy({
-        by: ['branchId'],
-        where: { schoolId, status: { not: 'REVERSED' }, receivedOn: range },
-        _sum: { amountMinor: true },
-      }),
-      prisma.expense.groupBy({
-        by: ['branchId'],
-        where: {
-          schoolId,
-          status: { notIn: ['DRAFT', 'REJECTED', 'CANCELLED'] },
-          billDate: range,
-        },
-        _sum: { amountMinor: true },
-      }),
-    ]);
+  const [
+    school,
+    branches,
+    students,
+    marks,
+    billed,
+    collected,
+    refunded,
+    expenses,
+  ] = await Promise.all([
+    prisma.school.findUnique({ where: { id: schoolId } }),
+    prisma.branch.findMany({
+      where: { schoolId },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    }),
+    prisma.enrollment.groupBy({
+      by: ['branchId'],
+      where: { schoolId, status: 'ACTIVE' },
+      _count: { _all: true },
+    }),
+    prisma.attendanceRegister.findMany({
+      where: {
+        schoolId,
+        date: range,
+        status: { in: ['SUBMITTED', 'LOCKED'] },
+      },
+      select: { branchId: true, entries: { select: { status: true } } },
+    }),
+    prisma.invoice.groupBy({
+      by: ['branchId'],
+      where: { AND: [{ schoolId }, billedInvoicesWhere(month)] },
+      _sum: { totalMinor: true },
+    }),
+    prisma.payment.groupBy({
+      by: ['branchId'],
+      where: { AND: [{ schoolId }, collectedPaymentsWhere(range)] },
+      _sum: { amountMinor: true },
+    }),
+    prisma.refund.groupBy({
+      by: ['branchId'],
+      where: refundsPaidWhere(
+        { schoolId },
+        formatDate(periodStart(month)),
+        formatDate(periodEnd(month)),
+      ),
+      _sum: { amountMinor: true },
+    }),
+    prisma.expense.groupBy({
+      by: ['branchId'],
+      where: {
+        schoolId,
+        status: { notIn: ['DRAFT', 'REJECTED', 'CANCELLED'] },
+        billDate: range,
+      },
+      _sum: { amountMinor: true },
+    }),
+  ]);
   const studentCount = new Map(
     students.map((s) => [s.branchId, s._count._all]),
   );
@@ -74,6 +99,7 @@ export const branchComparison: ReportQuery = async ({ prisma, params }) => {
     billed.map((b) => [b.branchId, b._sum.totalMinor ?? 0n]),
   );
   const collectedBy = sums(collected);
+  const refundedBy = sums(refunded);
   const expensesBy = sums(expenses);
   return {
     title: `Branch comparison — ${school?.name ?? 'School'} — ${month}`,
@@ -82,7 +108,7 @@ export const branchComparison: ReportQuery = async ({ prisma, params }) => {
       { key: 'students', header: 'Active students', kind: 'int' },
       { key: 'attendance', header: 'Attendance %', kind: 'percent' },
       { key: 'billed', header: 'Billed', kind: 'money' },
-      { key: 'collected', header: 'Collected', kind: 'money' },
+      { key: 'collected', header: 'Collected (net of refunds)', kind: 'money' },
       { key: 'expenses', header: 'Expenses', kind: 'money' },
     ],
     rows: branches.map((b) => {
@@ -92,7 +118,10 @@ export const branchComparison: ReportQuery = async ({ prisma, params }) => {
         students: studentCount.get(b.id) ?? 0,
         attendance: a ? percent(a.present, a.base) : null,
         billed: billedBy.get(b.id) ?? 0n,
-        collected: collectedBy.get(b.id) ?? 0n,
+        collected: collectionFigures(
+          collectedBy.get(b.id) ?? 0n,
+          refundedBy.get(b.id) ?? 0n,
+        ).netMinor,
         expenses: expensesBy.get(b.id) ?? 0n,
       };
     }),

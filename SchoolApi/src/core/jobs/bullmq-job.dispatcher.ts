@@ -2,8 +2,8 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import type { Queue } from 'bullmq';
-import { JobDispatcher } from './job-dispatcher';
-import type { QueueName } from './queues';
+import { type DispatchOptions, JobDispatcher } from './job-dispatcher';
+import { bullmqQueueFor, type QueueName } from './queues';
 
 @Injectable()
 export class BullmqJobDispatcher extends JobDispatcher {
@@ -11,10 +11,16 @@ export class BullmqJobDispatcher extends JobDispatcher {
     super();
   }
 
-  async dispatch<T>(queue: QueueName, name: string, data: T): Promise<void> {
-    const target = this.moduleRef.get<Queue>(getQueueToken(queue), {
-      strict: false,
-    });
-    await target.add(name, data);
+  async dispatch<T>(
+    queue: QueueName,
+    name: string,
+    data: T,
+    opts?: DispatchOptions,
+  ): Promise<void> {
+    const target = this.moduleRef.get<Queue>(
+      getQueueToken(bullmqQueueFor(queue, name)),
+      { strict: false },
+    );
+    await target.add(name, data, opts?.jobId ? { jobId: opts.jobId } : {});
   }
 }

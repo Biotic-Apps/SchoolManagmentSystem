@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, type PointerEvent, type ReactNode } from "react";
-import { motion, useReducedMotion, useSpring } from "framer-motion";
+import { motion, useSpring } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 
 const SPRING = { stiffness: 220, damping: 16, mass: 0.4 };
 

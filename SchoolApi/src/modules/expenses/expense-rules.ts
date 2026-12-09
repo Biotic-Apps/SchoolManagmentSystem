@@ -32,6 +32,28 @@ export function applyExpensePayment(
   };
 }
 
+/**
+ * Takes a voided payment off a bill (audit F-04): the bill reopens as
+ * PARTIALLY_PAID, or APPROVED when nothing is left paid.
+ */
+export function voidExpensePayment(
+  expenseStatus: ExpenseStatus,
+  paidMinor: bigint,
+  paymentMinor: bigint,
+): { paidMinor: bigint; status: 'APPROVED' | 'PARTIALLY_PAID' } {
+  if (expenseStatus !== 'PAID' && expenseStatus !== 'PARTIALLY_PAID') {
+    throw conflict(
+      `Expense is ${expenseStatus}; its payments cannot be voided`,
+    );
+  }
+  const paid = paidMinor - paymentMinor;
+  if (paid < 0n) throw new Error('Voided more than was paid');
+  return {
+    paidMinor: paid,
+    status: paid === 0n ? 'APPROVED' : 'PARTIALLY_PAID',
+  };
+}
+
 export interface RemovableExpense {
   status: ExpenseStatus;
   paidMinor: bigint;

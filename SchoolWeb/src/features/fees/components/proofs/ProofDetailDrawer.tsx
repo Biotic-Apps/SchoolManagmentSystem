@@ -70,7 +70,13 @@ export function ProofDetailDrawer({ proof, open, onOpenChange, canReview }: Proo
           </>
         )}
       </DetailDrawer>
-      <VerifyProofDialog open={review.dialog === "verify"} onOpenChange={review.closeDialog} form={review.verifyForm} />
+      <VerifyProofDialog
+        open={review.dialog === "verify"}
+        onOpenChange={review.closeDialog}
+        form={review.verifyForm}
+        claimedMinor={proof?.amountMinor ?? 0}
+        duplicate={review.duplicate}
+      />
       <ReasonDialog
         open={review.dialog === "reject"}
         onOpenChange={review.closeDialog}

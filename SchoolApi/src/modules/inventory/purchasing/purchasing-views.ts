@@ -13,9 +13,28 @@ import {
   toOrderDto,
   toRequestDto,
   type ItemInfo,
+  type OrderBilling,
   type OrderRow,
   type RequestRow,
 } from './purchasing.mapper';
+
+interface PoBillRow {
+  id: string;
+  purchaseOrderId: string | null;
+  amountMinor: bigint;
+}
+
+/** Latest live bill id and the amount billed so far for one order. */
+export function billedOf(
+  bills: readonly PoBillRow[],
+  orderId: string | undefined,
+): OrderBilling {
+  const own = bills.filter((b) => b.purchaseOrderId === orderId);
+  return {
+    expenseId: own[0]?.id ?? null,
+    billedMinor: own.reduce((sum, b) => sum + b.amountMinor, 0n),
+  };
+}
 
 /** Loads purchase requests/orders (scope-checked) with item names. */
 @Injectable()
@@ -50,7 +69,12 @@ export class PurchasingViews {
       rows.flatMap((r) => r.order?.lines.map((l) => l.itemId) ?? []),
     );
     const names = await this.people.names(rows.map((r) => r.requestedById));
-    return rows.map((row) => toRequestDto(row, items, names));
+    const bills = await this.bills(
+      rows.flatMap((r) => (r.order ? [r.order.id] : [])),
+    );
+    return rows.map((row) =>
+      toRequestDto(row, items, names, billedOf(bills, row.order?.id)),
+    );
   }
 
   async request(row: RequestRow): Promise<PurchaseRequestDto> {
@@ -61,14 +85,8 @@ export class PurchasingViews {
     const items = await this.items(
       rows.flatMap((r) => r.lines.map((l) => l.itemId)),
     );
-    const bills = await this.prisma.expense.findMany({
-      where: { purchaseOrderId: { in: rows.map((r) => r.id) } },
-      select: { id: true, purchaseOrderId: true },
-    });
-    const billOf = new Map(bills.map((b) => [b.purchaseOrderId, b.id]));
-    return rows.map((row) =>
-      toOrderDto(row, items, billOf.get(row.id) ?? null),
-    );
+    const bills = await this.bills(rows.map((r) => r.id));
+    return rows.map((row) => toOrderDto(row, items, billedOf(bills, row.id)));
   }
 
   async orderById(id: string): Promise<PurchaseOrderDto> {
@@ -77,6 +95,19 @@ export class PurchasingViews {
       include: ORDER_INCLUDE,
     });
     return (await this.orders([row]))[0];
+  }
+
+  /** Live (not cancelled) bills of the orders, newest first (audit F-09). */
+  private async bills(orderIds: string[]): Promise<PoBillRow[]> {
+    if (orderIds.length === 0) return [];
+    return this.prisma.expense.findMany({
+      where: {
+        purchaseOrderId: { in: orderIds },
+        status: { not: 'CANCELLED' },
+      },
+      select: { id: true, purchaseOrderId: true, amountMinor: true },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   private async items(ids: string[]): Promise<Map<string, ItemInfo>> {

@@ -30,10 +30,11 @@ export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowEle
   return <tr className={cn("border-b border-border/60 transition-colors duration-(--dur-quick) ease-standard hover:bg-selected/50", className)} {...props} />;
 }
 
+// Header text was 60 %-alpha primary on the lavender gradient (~2.5:1); --on-selected is 7.7:1 (audit W11).
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn("h-11 whitespace-nowrap px-5 text-left align-middle text-[11.5px] font-semibold uppercase tracking-[0.06em] text-primary/60", className)}
+      className={cn("h-11 whitespace-nowrap px-5 text-left align-middle text-[11.5px] font-semibold uppercase tracking-[0.06em] text-on-selected", className)}
       {...props}
     />
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { PhoneFrame } from "@/components/site/hero/PhoneFrame";
 import type { ScreenVariant } from "@/components/site/mock/ScreenMock";
 

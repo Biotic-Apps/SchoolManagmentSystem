@@ -1,5 +1,6 @@
 "use client";
 
+import { addDays, todayIso } from "@/lib/dates";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { SelectField } from "@/components/shared/form/SelectField";
 import { TextareaField } from "@/components/shared/form/TextareaField";
@@ -23,8 +24,9 @@ export function StaffLeaveDialog({ onClose }: { onClose: () => void }) {
     >
       <SelectField name="type" label="Leave type" options={LEAVE_TYPE_OPTIONS} placeholder="Select leave type" required />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField name="from" label="First day" type="date" required />
-        <TextField name="to" label="Last day" type="date" required />
+        {/* The API refuses leave starting more than 30 days back (LEAVE_BACKDATE_DAYS). */}
+        <TextField name="from" label="First day" type="date" min={addDays(todayIso(), -30)} required />
+        <TextField name="to" label="Last day" type="date" min={addDays(todayIso(), -30)} required />
       </div>
       <TextareaField name="reason" label="Reason" required placeholder="e.g. Medical appointment" />
     </FormDialog>

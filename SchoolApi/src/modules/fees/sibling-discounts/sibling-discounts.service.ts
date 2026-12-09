@@ -14,14 +14,14 @@ import type {
 } from './dto/sibling-discount.dto';
 
 /**
- * Sibling rules are school-wide fee structure, managed like fee heads: any
- * member of the school holding `fees.add` / `fees.edit` (the controller checks
- * the permission; accountants are branch-scoped), never parents.
+ * Sibling rules discount every family invoice of the school with no
+ * approval, so only school-level managers (school admin, super admin) may
+ * change them; branch-scoped staff can read them (audit S17).
  */
 function assertCanManage(scope: Scope, schoolId: string): void {
-  scope.assertReadSchool(schoolId);
   if (scope.guardian)
     throw forbidden('Parents cannot manage sibling discounts');
+  scope.assertManageSchool(schoolId);
 }
 
 @Injectable()

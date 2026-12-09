@@ -14,6 +14,7 @@ export const paymentSchema = z
     reference: optionalText(80),
     receivedOn: isoDate,
     manual: z.boolean(),
+    allowAdvance: z.boolean(),
     allocations: z.array(
       z.object({ invoiceId: z.string(), amount: moneyText("the amount", { required: false, allowZero: true }) }),
     ),
@@ -38,6 +39,7 @@ export const paymentDefaults = (studentId?: string): PaymentFormValues => ({
   reference: "",
   receivedOn: todayIso(),
   manual: false,
+  allowAdvance: false,
   allocations: [],
 });
 
@@ -58,6 +60,7 @@ export function toPaymentInput(
     receivedOn: values.receivedOn,
     allocations: allocations?.filter((row) => row.amountMinor > 0),
     clientRequestId,
+    allowAdvance: values.allowAdvance || undefined,
   };
 }
 

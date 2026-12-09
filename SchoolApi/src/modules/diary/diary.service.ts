@@ -17,7 +17,11 @@ import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { WorkingDayService } from '../school-day/working-day.service';
 import { DiaryAccessService } from './diary-access.service';
-import { assertDueDate, publishedEditable } from './diary-rules';
+import {
+  assertDueDate,
+  newEntryAllowed,
+  publishedEditable,
+} from './diary-rules';
 import { DIARY_INCLUDE, DiaryMapper } from './diary.mapper';
 import type {
   DiaryEntryDto,
@@ -113,6 +117,10 @@ export class DiaryService {
       },
     });
     if (existing) this.assertEditable(existing, actor.helper);
+    else if (!newEntryAllowed(date))
+      throw recordLocked(
+        'The diary closed for this day; new entries are written on the day',
+      );
     const content = {
       topics: dto.topics,
       homework: dto.homework || null,

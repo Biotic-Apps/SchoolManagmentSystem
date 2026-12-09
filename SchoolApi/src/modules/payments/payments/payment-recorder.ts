@@ -17,6 +17,11 @@ import {
 } from '../../finance-core/allocation';
 import { InvoiceSettlementService } from '../../finance-core/invoice-settlement.service';
 import { LedgerService } from '../../finance-core/ledger.service';
+import { FinanceSettingsService } from '../../finance-core/settings/finance-settings.service';
+import {
+  assertAdvanceAllowed,
+  assertBooksOpen,
+} from '../../finance-core/settings/finance-settings';
 import { lockCollectionDay } from '../collections/collection-lock';
 import {
   receiptNumber,
@@ -40,6 +45,11 @@ export interface RecordPaymentInput {
   allocations?: Allocation[];
   proofId?: string;
   gateway?: { key: string; ref: string };
+  /**
+   * Counter payments only (audit F-05): advance credit above the branch limit
+   * is refused unless the cashier confirmed it.
+   */
+  advance?: { confirmed: boolean };
 }
 
 /**
@@ -53,6 +63,7 @@ export class PaymentRecorder {
     private readonly ledger: LedgerService,
     private readonly settlement: InvoiceSettlementService,
     private readonly sequences: SequenceService,
+    private readonly finance: FinanceSettingsService,
   ) {}
 
   async record(
@@ -64,7 +75,17 @@ export class PaymentRecorder {
     const branch = await tx.branch.findUniqueOrThrow({
       where: { id: input.branchId },
     });
+    // Period lock (audit F-12): no payment dated inside closed books.
+    const rules = await this.finance.rules(input.branchId, tx);
+    assertBooksOpen(rules, input.receivedOn, 'a payment');
     const plan = await this.plan(tx, input);
+    if (input.advance) {
+      assertAdvanceAllowed(
+        plan.advanceMinor,
+        rules.maxAdvanceMinor,
+        input.advance.confirmed,
+      );
+    }
 
     const year = receiptYear(input.receivedOn);
     const seq = await this.sequences.next(
@@ -102,6 +123,13 @@ export class PaymentRecorder {
         createdById: input.receivedById,
       },
     ]);
+    // Proof and gateway payments are allocated to their own invoice only;
+    // any excess goes to the student's other open invoices right away
+    // instead of waiting for the next issue or late fee (audit F-11).
+    if ((input.proofId || input.gateway) && plan.advanceMinor > 0n) {
+      await this.settlement.applyAdvance(tx, input.studentId);
+      return tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    }
     return payment;
   }
 

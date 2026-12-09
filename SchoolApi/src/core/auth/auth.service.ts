@@ -50,28 +50,35 @@ export class AuthService {
     password: string,
     client: ClientInfo,
   ): Promise<LoginResultDto> {
+    // Lockout is per source (account + client IP) with a higher account-wide
+    // threshold, so a stranger cannot keep someone locked out (audit S14).
+    const ip = client.ip ?? 'unknown';
     const user = await this.findUser(identifier, password);
     if (!user) {
       // Unknown identifiers get the same answers, counting, lockout and timing as real accounts.
-      await this.unknownLockout.assertNotLocked(identifier);
+      await this.unknownLockout.assertNotLocked(identifier, ip);
       await this.hasher.verifyDummy(password);
-      return this.unknownLockout.registerFailure(identifier);
+      return this.unknownLockout.registerFailure(identifier, ip);
     }
-    this.lockout.assertNotLocked(user);
+    await this.lockout.assertSourceNotLocked(user.id, ip);
     if (!(await this.hasher.verify(user.passwordHash, password))) {
-      await this.lockout.registerFailure(user.id);
+      this.lockout.assertNotLocked(user);
+      await this.lockout.registerFailure(user.id, undefined, ip);
     }
+    const twoFactorEnabled = await this.twoFactor.isEnabled(user.id);
+    // An account-wide lock (failures from many addresses) does not stop the
+    // owner: a correct password still gets through when 2FA protects the account.
+    if (!twoFactorEnabled) this.lockout.assertNotLocked(user);
     if (user.status === 'DISABLED') {
       throw fail(ErrorCode.ACCOUNT_DISABLED, 'Account is disabled');
     }
     if ((await this.access.assignments(user.id)).length === 0) {
       throw fail(ErrorCode.FORBIDDEN, 'No active role assignment');
     }
-    if (await this.twoFactor.isEnabled(user.id)) {
-      return this.twoFactor.challenge(user, client);
-    }
+    if (twoFactorEnabled) return this.twoFactor.challenge(user, client);
 
     await this.users.recordLogin(user.id);
+    await this.lockout.clearSource(user.id, ip);
     this.audit.stage({
       action: 'auth.login',
       entityType: 'User',

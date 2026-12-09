@@ -22,7 +22,7 @@ export function Hero() {
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-x-10 gap-y-20 px-5 pb-32 pt-28 sm:px-8 sm:pt-32 lg:min-h-[min(100svh,860px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pb-36 lg:pt-36 xl:gap-x-16">
         <div className="relative z-10 max-w-[36rem]">
-          <Reveal>
+          <Reveal immediate>
             <span className="inline-flex items-center gap-2 rounded-full border border-brand-200/70 bg-white/70 px-3 py-1 text-[0.72rem] font-medium text-brand-800">
               <span className="relative flex size-2">
                 <span className="absolute inset-0 animate-ping rounded-full bg-accent-400 opacity-60" />
@@ -39,13 +39,13 @@ export function Hero() {
             className="mt-6 text-[2.15rem] font-semibold leading-[1.06] tracking-[-0.04em] text-foreground sm:text-[3rem] lg:text-[2.7rem] xl:text-[3.3rem]"
           />
 
-          <Reveal delay={0.5}>
+          <Reveal immediate>
             <p className="mt-6 max-w-lg text-pretty text-[1.02rem] leading-[1.65] text-muted">
               {HERO_COPY.subline}
             </p>
           </Reveal>
 
-          <Reveal delay={0.6}>
+          <Reveal immediate>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <MagneticLink
                 href={SIGN_IN_URL}
@@ -67,7 +67,7 @@ export function Hero() {
             </div>
           </Reveal>
 
-          <Reveal delay={0.7}>
+          <Reveal immediate>
             <ul className="mt-8 flex flex-wrap gap-2">
               {HERO_PROOFS.map((proof) => (
                 <li

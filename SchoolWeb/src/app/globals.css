@@ -4,8 +4,10 @@
 @import "./styles/site.css";
 
 :root {
-  --primary: #7B68EE;
-  --primary-hover: #6A5ACD;
+  /* Brand purple, one step darker than the original #7B68EE (4.15:1 on white) so link text, white
+     button labels and active tabs meet WCAG AA: 5.8:1 on white, 4.6:1 on --card-bg (audit W11). */
+  --primary: #614DDE;
+  --primary-hover: #5242C4;
   --on-primary: #ffffff;
   --background: #FFFFFF;
   --surface: #FFFFFF;
@@ -17,12 +19,14 @@
   --border: #DDD6FE;
   --border-strong: #C4B5FD;
 
-  --success: #7B68EE;
+  --success: #614DDE;
   --success-soft: #EDE9FE;
   --warning: #D97706;
   --warning-soft: #FFFBEB;
   --error: #DC2626;
   --error-soft: #FEF2F2;
+  /* Error text on dark surfaces (camera box, dark overlays): #DC2626 is only 3.7:1 there. */
+  --error-on-dark: #FCA5A5;
   --info: #2563EB;
   --info-soft: #EFF6FF;
 
@@ -53,6 +57,7 @@
   --color-warning-soft: var(--warning-soft);
   --color-error: var(--error);
   --color-error-soft: var(--error-soft);
+  --color-error-on-dark: var(--error-on-dark);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
 

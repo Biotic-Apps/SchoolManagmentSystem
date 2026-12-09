@@ -1,4 +1,7 @@
-import { buildProfitLoss } from './profit-loss-figures';
+import {
+  buildProfitLoss,
+  expensePaymentMovements,
+} from './profit-loss-figures';
 
 describe('buildProfitLoss (cash basis)', () => {
   const figures = buildProfitLoss({
@@ -43,6 +46,40 @@ describe('buildProfitLoss (cash basis)', () => {
     expect(plain.lines.map((l) => l.item)).toEqual([
       'Fee collections',
       'Salaries paid',
+    ]);
+  });
+});
+
+describe('expensePaymentMovements (audit F-04/F-12)', () => {
+  const day = (v: string) => new Date(`${v}T00:00:00.000Z`);
+  const payment = (paidOn: string, voidedAt: Date | null) => ({
+    amountMinor: 5_000n,
+    paidOn: day(paidOn),
+    voidedAt,
+    expense: { categoryId: 'rent' },
+  });
+
+  it('books a void in the month it happened, not the month paid', () => {
+    // Paid in November, voided 10-Dec 11:00 PKT.
+    const p = payment('2026-11-20', new Date('2026-12-10T06:00:00Z'));
+    expect(expensePaymentMovements([p], '2026-11-01', '2026-11-30')).toEqual([
+      { key: 'rent', amountMinor: 5_000n },
+    ]);
+    expect(expensePaymentMovements([p], '2026-12-01', '2026-12-31')).toEqual([
+      { key: 'rent', amountMinor: -5_000n },
+    ]);
+  });
+
+  it('nets a payment paid and voided in the same range to zero', () => {
+    const p = payment('2026-12-02', new Date('2026-12-03T06:00:00Z'));
+    const moves = expensePaymentMovements([p], '2026-12-01', '2026-12-31');
+    expect(moves.reduce((t, m) => t + m.amountMinor, 0n)).toBe(0n);
+  });
+
+  it('uses the school day for the void (00:30 PKT on 1-Dec is December)', () => {
+    const p = payment('2026-11-20', new Date('2026-11-30T19:30:00Z'));
+    expect(expensePaymentMovements([p], '2026-11-01', '2026-11-30')).toEqual([
+      { key: 'rent', amountMinor: 5_000n },
     ]);
   });
 });

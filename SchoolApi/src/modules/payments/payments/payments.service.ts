@@ -69,6 +69,7 @@ export class PaymentsService {
           reference: dto.reference?.trim() || null,
           receivedOn,
           receivedById: user.id,
+          advance: { confirmed: dto.allowAdvance === true },
           allocations: dto.allocations?.length
             ? dto.allocations.map((a) => ({
                 invoiceId: a.invoiceId,

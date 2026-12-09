@@ -94,7 +94,11 @@ export function ExpenseDetailDrawer({ expense, lookups, onClose }: ExpenseDetail
           <ExpenseSummary expense={expense} lookups={lookups} />
           <section className="flex flex-col gap-3">
             <SectionHeading title="Payments" />
-            <ExpensePayments payments={expense.payments ?? []} />
+            <ExpensePayments
+              payments={expense.payments ?? []}
+              canVoid={detail.canVoid}
+              onVoid={(payment) => detail.voiding.show(payment)}
+            />
           </section>
           {detail.payment.open && (
             <PaymentDialog expenseId={expense.id} balanceMinor={detail.balance} onClose={detail.payment.close} />
@@ -122,6 +126,16 @@ export function ExpenseDetailDrawer({ expense, lookups, onClose }: ExpenseDetail
             loading={detail.remove.pending}
             error={detail.remove.error ? errorMessage(detail.remove.error) : null}
             onConfirm={detail.remove.run}
+          />
+          <ReasonDialog
+            open={detail.voiding.open}
+            onOpenChange={detail.voiding.onOpenChange}
+            title="Void this payment?"
+            description="Use this for a wrong or duplicate payment. The payment stays on record as voided, the bill reopens, and the profit and loss takes it out in this month."
+            submitLabel="Void payment"
+            submitting={detail.voidPayment.pending}
+            error={detail.voidPayment.error ? errorMessage(detail.voidPayment.error) : null}
+            onSubmit={detail.voidPayment.run}
           />
           <ReasonDialog
             open={detail.cancelling.open}

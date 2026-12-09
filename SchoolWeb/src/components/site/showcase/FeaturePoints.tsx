@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import type { Feature } from "./features";
 
 const EASE = [0.16, 1, 0.3, 1] as const;

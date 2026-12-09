@@ -17,6 +17,8 @@ const SPECIAL: Record<string, string> = {
   'people.sensitive.view': 'View unmasked ID numbers',
   'audit.view': 'View audit log',
   'fees.concession.approve': 'Approve fee concessions',
+  'sms.relay':
+    'SMS relay phone: read and send queued SMS (sign-in and reset codes)',
   'timetable.edit':
     'Build timetable drafts, bell schedule, teacher allocation and rooms',
   'timetable.publish': 'Publish or discard timetables',

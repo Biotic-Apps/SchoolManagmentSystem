@@ -15,19 +15,26 @@ const bearer = (header: unknown): string | undefined => {
 export const ipTracker = (req: TrackedRequest): string =>
   `ip:${req.ip ?? 'unknown'}`;
 
+/** Verifies an access token's signature/expiry; resolves to its subject, or undefined when forged/expired. */
+export type AccessTokenSubject = (token: string) => Promise<string | undefined>;
+
 /**
  * General API limit per caller (security.md §6): authenticated requests count
- * against their access token (so a whole school behind one NAT address does
- * not share a budget), anonymous ones against the client IP. The token is
- * hashed, never stored; a forged token only spends its own budget and is
- * rejected by JwtAuthGuard anyway.
+ * against their user (so a whole school behind one NAT address does not share
+ * a budget), anonymous ones against the client IP. The token is verified
+ * *before* it is used as a key (audit S9): keying by an unverified token let
+ * any random `Bearer` value mint a fresh budget on @Public routes (public
+ * admissions apply, branding, refresh, payment callbacks). An invalid or
+ * expired token now falls back to the IP.
  */
-export const callerTracker = (req: TrackedRequest): string => {
-  const token = bearer(req.headers?.authorization);
-  if (!token) return ipTracker(req);
-  const digest = createHash('sha256').update(token).digest('base64url');
-  return `tok:${digest.slice(0, 32)}`;
-};
+export const callerTracker =
+  (subjectOf: AccessTokenSubject) =>
+  async (req: TrackedRequest): Promise<string> => {
+    const token = bearer(req.headers?.authorization);
+    if (!token) return ipTracker(req);
+    const sub = await subjectOf(token).catch(() => undefined);
+    return sub ? `usr:${sub}` : ipTracker(req);
+  };
 
 interface CredentialRequest extends TrackedRequest {
   body?: unknown;

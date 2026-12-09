@@ -46,6 +46,14 @@ export type RequestRow = Prisma.PurchaseRequestGetPayload<{
   include: typeof REQUEST_INCLUDE;
 }>;
 
+/** Bills of an order: latest live bill and Σ live bill amounts (audit F-09). */
+export interface OrderBilling {
+  expenseId: string | null;
+  billedMinor: bigint;
+}
+
+const NOT_BILLED: OrderBilling = { expenseId: null, billedMinor: 0n };
+
 const UNKNOWN: ItemInfo = { sku: '', name: 'Unknown item', unit: '' };
 
 export const requestLines = (row: { lines: unknown }): StoredRequestLine[] =>
@@ -55,6 +63,7 @@ export function toRequestDto(
   row: RequestRow,
   items: ReadonlyMap<string, ItemInfo>,
   names: ReadonlyMap<string, string>,
+  billing: OrderBilling = NOT_BILLED,
 ): PurchaseRequestDto {
   const requester = names.get(row.requestedById);
   return {
@@ -84,6 +93,7 @@ export function toRequestDto(
           status: row.order.status,
           totalMinor: Number(row.order.totalMinor),
           receivedTotalMinor: Number(receivedTotal(row.order.lines)),
+          billedMinor: Number(billing.billedMinor),
           expectedOn: row.order.expectedOn
             ? formatDate(row.order.expectedOn)
             : null,
@@ -105,7 +115,7 @@ export function toRequestDto(
 export function toOrderDto(
   row: OrderRow,
   items: ReadonlyMap<string, ItemInfo>,
-  expenseId: string | null,
+  billing: OrderBilling = NOT_BILLED,
 ): PurchaseOrderDto {
   return {
     id: row.id,
@@ -117,6 +127,7 @@ export function toOrderDto(
     status: row.status,
     totalMinor: Number(row.totalMinor),
     receivedTotalMinor: Number(receivedTotal(row.lines)),
+    billedMinor: Number(billing.billedMinor),
     expectedOn: row.expectedOn ? formatDate(row.expectedOn) : null,
     lines: row.lines.map((l) => {
       const item = items.get(l.itemId) ?? UNKNOWN;
@@ -140,7 +151,7 @@ export function toOrderDto(
       receivedById: r.receivedById,
       createdAt: r.createdAt.toISOString(),
     })),
-    expenseId,
+    expenseId: billing.expenseId,
     createdAt: row.createdAt.toISOString(),
   };
 }

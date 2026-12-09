@@ -73,7 +73,8 @@ export class NoticeOverseers {
     const userIds = (await this.principals(notice, db)).filter(
       (id) => !skipped.has(id),
     );
-    await this.notifications.notify({
+    // Inside the notice transaction: staged in the outbox, sent only after commit.
+    await this.notifications.notifyInTx(db, {
       userIds,
       category: 'NOTICE',
       title,

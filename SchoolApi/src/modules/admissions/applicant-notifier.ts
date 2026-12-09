@@ -17,6 +17,7 @@ export class ApplicantNotifier {
     const primary = guardians.find((g) => g.isPrimary) ?? guardians[0];
     if (!primary) return;
     await this.notifications.sendDirect({
+      schoolId: row.schoolId,
       to: { phone: primary.phone, email: primary.email },
       channel: 'SMS',
       title,

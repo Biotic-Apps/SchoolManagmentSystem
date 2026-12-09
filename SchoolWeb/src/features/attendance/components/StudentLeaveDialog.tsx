@@ -1,5 +1,6 @@
 "use client";
 
+import { addDays, todayIso } from "@/lib/dates";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { TextareaField } from "@/components/shared/form/TextareaField";
 import { TextField } from "@/components/shared/form/TextField";
@@ -27,8 +28,9 @@ export function StudentLeaveDialog({ studentId, childName, onClose }: StudentLea
       error={formError}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField name="from" label="First day" type="date" required />
-        <TextField name="to" label="Last day" type="date" required />
+        {/* The API refuses leave starting more than 30 days back (LEAVE_BACKDATE_DAYS). */}
+        <TextField name="from" label="First day" type="date" min={addDays(todayIso(), -30)} required />
+        <TextField name="to" label="Last day" type="date" min={addDays(todayIso(), -30)} required />
       </div>
       <TextareaField name="reason" label="Reason" required placeholder="e.g. Family wedding out of town" />
       <UploadField name="attachmentFileId" label="Supporting document" purpose="ATTACHMENT" />

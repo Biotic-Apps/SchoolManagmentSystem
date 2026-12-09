@@ -76,15 +76,16 @@ function setup(found: ReturnType<typeof request>) {
     $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
   const repository = { findById: jest.fn().mockResolvedValue(found) };
-  const notify = jest.fn();
+  const notify = jest.fn().mockResolvedValue('outbox-1');
+  const publish = jest.fn();
   const service = new ApprovalService(
     prisma as unknown as PrismaService,
     repository as unknown as ApprovalsRepository,
     registry,
-    { notify } as unknown as NotificationService,
+    { stage: notify, publish } as unknown as NotificationService,
     { stage: jest.fn() } as unknown as AuditService,
   );
-  return { service, onApproved, onRejected, tx, notify };
+  return { service, onApproved, onRejected, tx, notify, publish };
 }
 
 const codeOf = (promise: Promise<unknown>) =>
@@ -95,7 +96,7 @@ const codeOf = (promise: Promise<unknown>) =>
 
 describe('ApprovalService.decide', () => {
   it('approves through the registered handler and notifies the requester', async () => {
-    const { service, onApproved, tx, notify } = setup(request());
+    const { service, onApproved, tx, notify, publish } = setup(request());
     await service.decide(principal, scope, 'req', { decision: 'APPROVED' });
 
     const [update] = tx.approvalRequest.updateMany.mock.calls[0] as [
@@ -103,9 +104,12 @@ describe('ApprovalService.decide', () => {
     ];
     expect(update.data.status).toBe('APPROVED');
     expect(onApproved).toHaveBeenCalled();
+    // Staged in the decision's transaction, published after commit (audit #4).
     expect(notify).toHaveBeenCalledWith(
+      tx,
       expect.objectContaining({ userIds: ['teacher'] }),
     );
+    expect(publish).toHaveBeenCalledWith(['outbox-1']);
   });
 
   it('blocks self-approval', async () => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { animate, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from "framer-motion";
+import { animate, useMotionValue, useMotionValueEvent, useTransform } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**

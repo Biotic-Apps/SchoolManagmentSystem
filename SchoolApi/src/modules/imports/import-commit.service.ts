@@ -21,6 +21,16 @@ import type { RowError } from './validation/sheet';
 /** Large imports (≤ 5000 rows) run in one transaction. */
 export const COMMIT_TX = { timeout: 600_000, maxWait: 15_000 };
 
+/**
+ * A COMMITTING claim older than the transaction timeout (plus a margin) has
+ * no live transaction behind it: the process died or restarted mid-commit and
+ * Postgres rolled the work back (audit #12).
+ */
+export const STALE_COMMIT_MS = COMMIT_TX.timeout + 120_000;
+
+export const INTERRUPTED_COMMIT =
+  'The import was interrupted before it finished; nothing was applied. Commit it again.';
+
 class StaleRows extends Error {
   constructor(readonly errors: RowError[]) {
     super('stale rows');
@@ -125,6 +135,42 @@ export class ImportCommitService {
       },
     });
     return result;
+  }
+
+  /**
+   * Audit #12: puts batches stuck in COMMITTING (claim older than
+   * STALE_COMMIT_MS) back to READY / INVALID so they can be committed again
+   * or reverted — otherwise both refuse them forever. Returns how many.
+   */
+  async recoverStale(now = new Date()): Promise<number> {
+    const stale = await this.prisma.importBatch.findMany({
+      where: {
+        status: 'COMMITTING',
+        updatedAt: { lt: new Date(now.getTime() - STALE_COMMIT_MS) },
+      },
+      select: { id: true, totals: true, updatedAt: true },
+    });
+    let recovered = 0;
+    for (const batch of stale) {
+      const totals = batch.totals as { invalid?: number };
+      // Guarded on the same claim so a commit that finished meanwhile wins.
+      const reset = await this.prisma.importBatch.updateMany({
+        where: {
+          id: batch.id,
+          status: 'COMMITTING',
+          updatedAt: batch.updatedAt,
+        },
+        data: {
+          status: (totals.invalid ?? 0) > 0 ? 'INVALID' : 'READY',
+          error: INTERRUPTED_COMMIT,
+        },
+      });
+      if (reset.count > 0) {
+        recovered += 1;
+        this.logger.warn(`Import ${batch.id} was stuck in COMMITTING; reset`);
+      }
+    }
+    return recovered;
   }
 
   /** Records the outcome of a failed commit; returns the error to throw. */

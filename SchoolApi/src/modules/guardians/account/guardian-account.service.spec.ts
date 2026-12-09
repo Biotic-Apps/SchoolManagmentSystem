@@ -40,7 +40,10 @@ function setup(row = guardianRow()) {
     },
     roleAssignment: { count: jest.fn().mockResolvedValue(0) },
   };
-  const access = { manage: jest.fn().mockResolvedValue(row) };
+  const access = {
+    manage: jest.fn().mockResolvedValue(row),
+    manageLogin: jest.fn().mockResolvedValue(row),
+  };
   const hasher = { hash: jest.fn().mockResolvedValue('hashed') };
   const sessions = { revokeAllForUser: jest.fn() };
   const notifications = {
@@ -59,7 +62,7 @@ function setup(row = guardianRow()) {
         key === 'PUBLIC_WEB_URL' ? 'https://school.example.pk/' : [],
     } as unknown as AppConfigService,
   );
-  return { service, prisma, sessions, notifications, audit };
+  return { service, prisma, sessions, notifications, audit, access };
 }
 
 const scope = {} as Scope;
@@ -91,6 +94,16 @@ describe('GuardianAccountService.resetPassword', () => {
     expect(audit.stage).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'guardian.account_reset_password' }),
     );
+  });
+
+  it('checks scope over every child of the login (audit S17)', async () => {
+    const { service, access, prisma } = setup();
+    access.manageLogin.mockRejectedValue({ code: ErrorCode.FORBIDDEN_SCOPE });
+    expect(await codeOf(service.resetPassword(PRINCIPAL, scope, 'g-1'))).toBe(
+      ErrorCode.FORBIDDEN_SCOPE,
+    );
+    expect(access.manageLogin).toHaveBeenCalledWith(scope, 'g-1');
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
   it('needs users.edit', async () => {

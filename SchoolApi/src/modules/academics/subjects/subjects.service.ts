@@ -79,7 +79,9 @@ export class SubjectsService {
   ): Promise<SubjectDto> {
     const before = await this.repository.findById(id);
     if (!before) throw notFound('Subject');
-    scope.assertReadSchool(before.schoolId);
+    // Editing needs manage scope, same as create — read (member) scope let a
+    // teacher rename the school's subjects (audit S17).
+    await this.access.assertManage(scope, before.schoolId);
     const row = await this.repository
       .update(id, {
         code: dto.code,

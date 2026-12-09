@@ -3,6 +3,7 @@ import { ErrorCode } from '../../../core/common/errors/error-code.enum';
 import {
   assertUniqueItems,
   orderTotal,
+  planBill,
   planReceipt,
   receivedTotal,
 } from './po-math';
@@ -65,6 +66,40 @@ describe('purchase order math', () => {
     ).toBe(ErrorCode.VALIDATION_FAILED);
     expect(() => assertUniqueItems([{ itemId: 'a' }, { itemId: 'a' }])).toThrow(
       AppError,
+    );
+  });
+});
+
+describe('planBill (audit F-09: several bills per order)', () => {
+  const full = [
+    { itemId: 'a', quantity: 10, unitPriceMinor: 250n, receivedQty: 10 },
+    { itemId: 'b', quantity: 3, unitPriceMinor: 1999n, receivedQty: 3 },
+  ];
+
+  it('bills a partial delivery and keeps the order open for receiving', () => {
+    const plan = planBill('PARTIALLY_RECEIVED', lines, 0n);
+    expect(plan.amountMinor).toBe(1000n);
+    expect(plan.status).toBe('PARTIALLY_RECEIVED');
+  });
+
+  it('bills only what is not on a live bill and closes when complete', () => {
+    const plan = planBill('RECEIVED', full, 1000n);
+    expect(plan.amountMinor).toBe(2500n + 5997n - 1000n);
+    expect(plan.status).toBe('BILLED');
+  });
+
+  it('re-bills a BILLED order whose bill was cancelled', () => {
+    const plan = planBill('BILLED', full, 0n);
+    expect(plan.amountMinor).toBe(2500n + 5997n);
+    expect(plan.status).toBe('BILLED');
+  });
+
+  it('refuses when nothing is received or everything is billed (409)', () => {
+    expect(codeOf(() => planBill('ORDERED', lines, 0n))).toBe(
+      ErrorCode.CONFLICT,
+    );
+    expect(codeOf(() => planBill('PARTIALLY_RECEIVED', lines, 1000n))).toBe(
+      ErrorCode.CONFLICT,
     );
   });
 });

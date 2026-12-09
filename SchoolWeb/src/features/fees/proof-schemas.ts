@@ -1,20 +1,36 @@
 import { z } from "zod";
 import { todayIso } from "@/lib/dates";
-import { moneyText, toMinor } from "@/lib/money";
+import { moneyText, toMinor, toMoneyText } from "@/lib/money";
 import { blankToUndefined, isoDate, optionalIsoDate, optionalText, requiredText } from "@/lib/validation";
 import type { ProofInput } from "./proofs-api";
 import type { ProofMethod } from "./types";
 
 export const verifyProofSchema = z.object({
   receivedOn: optionalIsoDate,
+  /** What the bank statement shows; blank = the amount the parent claimed. */
+  amount: moneyText("the amount received", { required: false }),
   note: optionalText(500),
+  /** The same bank reference is already recorded and this transfer really covers both. */
+  confirmDuplicateReference: z.boolean(),
 });
 export type VerifyProofValues = z.infer<typeof verifyProofSchema>;
 
-export const verifyProofDefaults: VerifyProofValues = { receivedOn: "", note: "" };
+export const verifyProofDefaults = (claimedMinor?: number): VerifyProofValues => ({
+  receivedOn: "",
+  amount: claimedMinor ? toMoneyText(claimedMinor) : "",
+  note: "",
+  confirmDuplicateReference: false,
+});
 
-export function toVerifyInput(values: VerifyProofValues) {
-  return { receivedOn: blankToUndefined(values.receivedOn), note: blankToUndefined(values.note) };
+/** amountMinor is sent only when the accountant corrected it (audit F-06). */
+export function toVerifyInput(values: VerifyProofValues, claimedMinor: number) {
+  const amountMinor = toMinor(values.amount);
+  return {
+    receivedOn: blankToUndefined(values.receivedOn),
+    note: blankToUndefined(values.note),
+    amountMinor: amountMinor !== null && amountMinor !== claimedMinor ? amountMinor : undefined,
+    confirmDuplicateReference: values.confirmDuplicateReference || undefined,
+  };
 }
 
 export const uploadProofSchema = z.object({

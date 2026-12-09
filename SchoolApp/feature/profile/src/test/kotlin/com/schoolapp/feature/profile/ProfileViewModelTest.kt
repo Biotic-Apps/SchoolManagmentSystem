@@ -88,11 +88,31 @@ class ProfileViewModelTest {
     fun server_conflict_is_shown_and_edits_kept() {
         profile.nextError = AppError.Server(409, "CONFLICT", "Email already in use")
         viewModel.onEmailChange("taken@school.pk")
+        viewModel.onCurrentPasswordChange("secret-pass")
         viewModel.onSave()
         val state = viewModel.uiState.value
         assertEquals(AppError.Server(409, "CONFLICT", "Email already in use"), state.saveError)
         assertEquals("taken@school.pk", state.form.email)
         assertTrue(state.hasChanges)
+    }
+
+    @Test
+    fun changing_email_needs_the_current_password() {
+        viewModel.onEmailChange("new@school.pk")
+        viewModel.onSave()
+        assertEquals(ProfileFieldError.REQUIRED, viewModel.uiState.value.currentPasswordError)
+        assertTrue(profile.updates.isEmpty())
+    }
+
+    @Test
+    fun changing_email_sends_the_current_password() {
+        viewModel.onEmailChange("new@school.pk")
+        viewModel.onCurrentPasswordChange("secret-pass")
+        viewModel.onSave()
+        assertEquals(
+            listOf(ProfileUpdate(email = "new@school.pk", currentPassword = "secret-pass")),
+            profile.updates,
+        )
     }
 
     @Test

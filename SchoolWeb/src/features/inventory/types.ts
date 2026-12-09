@@ -113,6 +113,8 @@ export interface PurchaseOrder {
   totalMinor?: number;
   /** Σ received × unit price: what the vendor bill will claim. */
   receivedTotalMinor?: number;
+  /** Σ live (not cancelled) vendor bills; an order can be billed per delivery. */
+  billedMinor?: number;
   lines: PurchaseOrderLine[];
 }
 

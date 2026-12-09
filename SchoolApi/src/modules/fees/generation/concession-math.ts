@@ -71,3 +71,20 @@ export function applyConcessions(
 /** Total of the applied concessions. */
 export const concessionTotal = (applied: readonly AppliedConcession[]) =>
   sumMinor(applied.map((a) => a.amountMinor));
+
+/**
+ * Sibling discount of one invoice: a whole percent of what is left after
+ * concessions, clamped to [0, that amount]. The invoices CHECK constraint
+ * requires total = subtotal − concession − sibling discount ≥ 0, so a rule
+ * above 100% or concessions that already took the whole subtotal can never
+ * produce a negative total (audit H8).
+ */
+export function siblingDiscountFor(
+  subtotalMinor: bigint,
+  concessionMinor: bigint,
+  percentOff: number,
+): bigint {
+  const left = subtotalMinor - concessionMinor;
+  if (percentOff <= 0 || left <= 0n) return 0n;
+  return minBig(percentOf(left, Math.min(Math.trunc(percentOff), 100)), left);
+}

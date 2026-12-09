@@ -4,11 +4,15 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { Label } from "@/components/ui/Label";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { MoneyText } from "@/components/shared/MoneyText";
+import { CheckboxField } from "@/components/shared/form/CheckboxField";
 import { MoneyField } from "@/components/shared/form/MoneyField";
+import { formatMoney } from "@/lib/format";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { formatDate } from "@/lib/format";
 import { NUMERIC_COLUMN } from "@/lib/table";
+import { useFormContext } from "react-hook-form";
+import type { PaymentFormValues } from "../../payment-schemas";
 import type { PaymentForm } from "../../use-payment-form";
 
 /** Where the payment goes: open invoices oldest due first, the rest kept as advance credit. */
@@ -73,6 +77,29 @@ export function PaymentAllocationPreview({ payment }: { payment: PaymentForm }) 
           Advance credit <MoneyText amountMinor={payment.advanceMinor} className="font-medium text-fg" />
         </span>
       </div>
+      {payment.advanceMinor > 0 && (
+        <AdvanceConfirm amountMinor={payment.advanceMinor} />
+      )}
+    </div>
+  );
+}
+
+/** The part above the open balance needs the cashier's confirmation (audit F-05). */
+function AdvanceConfirm({ amountMinor }: { amountMinor: number }) {
+  const { formState } = useFormContext<PaymentFormValues>();
+  const error = formState.errors.allowAdvance?.message;
+  return (
+    <div className="flex flex-col gap-1">
+      <CheckboxField
+        name="allowAdvance"
+        label={`Keep ${formatMoney(amountMinor)} as advance credit`}
+        hint="It is more than the open balance. Check the amount if this was not intended."
+      />
+      {error && (
+        <span role="alert" className="text-caption font-medium text-error">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

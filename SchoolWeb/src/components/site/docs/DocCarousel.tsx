@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { useRef, useState } from "react";
 import { PRINT_DOCS_COPY } from "@/lib/site/content";
 import { DocChips } from "./DocChips";

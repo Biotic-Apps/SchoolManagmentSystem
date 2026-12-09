@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -67,6 +68,15 @@ export class CreatePaymentDto {
   @MinLength(8)
   @MaxLength(100)
   clientRequestId?: string;
+
+  /**
+   * The cashier confirmed that the part above the open balance is meant as
+   * advance credit (needed above the branch's advance limit; audit F-05).
+   */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  allowAdvance?: boolean;
 }
 
 export class PaymentStudentDto {

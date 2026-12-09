@@ -2,12 +2,21 @@ export const EMPTY_VALUE = "—";
 
 const LOCALE = "en-PK";
 
-export function formatMoney(amountMinor: number, currency = "PKR"): string {
-  // Whole amounts stay "Rs 4,500"; any paisa shows both digits ("Rs 4,500.50", never "4,500.5").
+export interface MoneyFormatOptions {
+  /**
+   * Always print both paisa digits ("Rs 3,552.00"). Use it wherever amounts sit
+   * in a column or next to each other: dropping ".00" only for whole rupees made
+   * right-aligned columns mis-align and a balance look rounded (audit W18).
+   */
+  fixed?: boolean;
+}
+
+export function formatMoney(amountMinor: number, currency = "PKR", options: MoneyFormatOptions = {}): string {
+  // In prose, whole amounts stay "Rs 4,500"; any paisa shows both digits ("Rs 4,500.50", never "4,500.5").
   return new Intl.NumberFormat(LOCALE, {
     style: "currency",
     currency,
-    minimumFractionDigits: amountMinor % 100 === 0 ? 0 : 2,
+    minimumFractionDigits: options.fixed || amountMinor % 100 !== 0 ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(amountMinor / 100);
 }

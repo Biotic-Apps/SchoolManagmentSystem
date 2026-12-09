@@ -18,12 +18,12 @@ export function FinanceOverviewTab({ branchId }: { branchId: string | null }) {
 
   const stats = [
     { label: "Billed", icon: FileText, value: data?.billedMinor },
-    { label: "Collected", icon: Wallet, value: data?.collectedMinor },
+    { label: "Collected (net of refunds)", icon: Wallet, value: data?.collectedMinor },
     { label: "Outstanding", icon: Receipt, value: data?.outstandingMinor },
     { label: "Overdue", icon: AlarmClock, value: data?.overdueMinor },
     { label: "Collected today", icon: CalendarCheck, value: data?.todayCollectedMinor },
-    { label: "Expenses", icon: Banknote, value: data?.expensesMinor },
-    { label: "Payroll", icon: Users, value: data?.payrollMinor },
+    { label: "Expenses billed", icon: Banknote, value: data?.expensesMinor },
+    { label: "Payroll (net pay)", icon: Users, value: data?.payrollMinor },
   ];
 
   return (

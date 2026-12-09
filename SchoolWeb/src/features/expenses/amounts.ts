@@ -10,7 +10,9 @@ export function minor(value: number | string | null | undefined): number | null 
 export function expensePaid(expense: Expense): number {
   const paid = minor(expense.paidMinor);
   if (paid !== null) return paid;
-  return (expense.payments ?? []).reduce((sum, payment) => sum + (minor(payment.amountMinor) ?? 0), 0);
+  return (expense.payments ?? [])
+    .filter((payment) => !payment.voidedAt)
+    .reduce((sum, payment) => sum + (minor(payment.amountMinor) ?? 0), 0);
 }
 
 export function expenseBalance(expense: Expense): number {

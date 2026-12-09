@@ -20,7 +20,7 @@ const COPY = {
   close: {
     title: (name: string) => `Close ${name}?`,
     description:
-      "Closing makes this session and its terms read-only — nothing in it can be edited afterwards. There is no way to reopen it.",
+      "Closing makes this session and its terms read-only. All held exams must be published and every student promoted, repeated or marked as left first. Only a super admin can reopen it.",
     confirm: "Close session",
     tone: "danger",
   },

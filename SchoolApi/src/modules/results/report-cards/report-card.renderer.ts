@@ -6,7 +6,7 @@ import {
   type RenderedDocument,
 } from '../../generated-docs/document-renderer';
 import { PdfBuilder } from '../../generated-docs/pdf-builder';
-import { slug } from '../printing/print-names';
+import { slug, today } from '../printing/print-names';
 import { drawReportCard } from './report-card.layout';
 import { ReportCardLoader } from './report-card.loader';
 
@@ -40,7 +40,7 @@ export class ReportCardRenderer implements DocumentRenderer, OnModuleInit {
     drawReportCard(
       pdf,
       content,
-      `${content.schoolName} · generated ${new Date().toISOString().slice(0, 10)} · version ${version}`,
+      `${content.schoolName} · generated ${today()} · version ${version}`,
     );
     return {
       buffer: await pdf.toBuffer(),

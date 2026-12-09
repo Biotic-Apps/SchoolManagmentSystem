@@ -22,6 +22,13 @@ const accountant = Scope.createLimited({
   memberSchoolIds: [SCHOOL],
   memberBranchIds: ['branch-1'],
 });
+const schoolAdmin = Scope.createLimited({
+  schoolIds: [SCHOOL],
+  branchIds: [],
+  sectionIds: [],
+  memberSchoolIds: [SCHOOL],
+  memberBranchIds: [],
+});
 const otherSchool = Scope.createLimited({
   schoolIds: ['school-2'],
   branchIds: [],
@@ -69,22 +76,36 @@ describe('SiblingDiscountsService scope', () => {
     });
   });
 
-  it('a branch accountant of the school can add, edit and remove rules', async () => {
+  it('a branch accountant can no longer change school-wide rules (audit S17)', async () => {
     const { service, siblingDiscount } = setup();
     await expect(
       service.create(user, accountant, {
         schoolId: SCHOOL,
         childIndex: 3,
+        percentOff: 100,
+      }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      service.update(user, accountant, rule.id, { percentOff: 100 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      service.remove(user, accountant, rule.id),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(siblingDiscount.update).not.toHaveBeenCalled();
+    expect(siblingDiscount.create).not.toHaveBeenCalled();
+  });
+
+  it('a school-level manager can add, edit and remove rules', async () => {
+    const { service, siblingDiscount } = setup();
+    await expect(
+      service.create(user, schoolAdmin, {
+        schoolId: SCHOOL,
+        childIndex: 3,
         percentOff: 5,
       }),
     ).resolves.toMatchObject({ childIndex: 3 });
-    await service.update(user, accountant, rule.id, { percentOff: 4 });
-    await service.remove(user, accountant, rule.id);
-    expect(whereOf(siblingDiscount.findFirst)).toEqual({
-      id: rule.id,
-      schoolId: { in: [SCHOOL] },
-      status: 'ACTIVE',
-    });
+    await service.update(user, schoolAdmin, rule.id, { percentOff: 4 });
+    await service.remove(user, schoolAdmin, rule.id);
     expect(siblingDiscount.update).toHaveBeenLastCalledWith({
       where: { id: rule.id },
       data: { status: 'ARCHIVED', updatedById: user.id },

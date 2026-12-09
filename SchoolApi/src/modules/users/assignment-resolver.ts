@@ -29,6 +29,8 @@ export class AssignmentResolver {
           ...(place.schoolId ? [{ schoolId: place.schoolId }] : []),
         ],
       },
+      // Needed for the grant permission ceiling (audit S10).
+      include: { permissions: { select: { permissionKey: true } } },
     });
     if (!role) throw invalid(`Unknown role ${input.roleKey}`);
     const validUntil = input.validUntil ? new Date(input.validUntil) : null;
@@ -39,6 +41,8 @@ export class AssignmentResolver {
       target: {
         roleKey: role.key,
         roleSchoolId: role.schoolId,
+        isSystemRole: role.isSystem,
+        rolePermissions: role.permissions.map((p) => p.permissionKey),
         scopeType: input.scopeType,
         schoolId: place.schoolId,
         branchId: place.branchId,

@@ -20,6 +20,14 @@ export class MeRepository {
     });
   }
 
+  /** Password check for login-contact changes (audit S15). */
+  credentials(id: string) {
+    return this.prisma.user.findUniqueOrThrow({
+      where: { id },
+      select: { passwordHash: true, lockedUntil: true },
+    });
+  }
+
   /** Children through VERIFIED guardian links, with the current enrollment. */
   children(userId: string) {
     return this.prisma.student.findMany({

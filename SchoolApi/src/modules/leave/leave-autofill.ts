@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { LeaveRequest, Prisma } from '../../generated/prisma/client';
 import { WorkingDayService } from '../school-day/working-day.service';
+import { assertPayrollOpen } from '../staff-attendance/staff-entry-rules';
+import { daysToFill, monthsOf } from './leave-rules';
 
 /** Approved leave fills LEAVE into attendance for those dates (flows §7.3). */
 @Injectable()
@@ -31,7 +33,23 @@ export class LeaveAutofill {
       leave.fromDate,
       leave.toDate,
     );
-    for (const date of days) {
+    // Audit #9: a month whose payroll is approved/paid/closed is frozen, so
+    // the approval fails (423) instead of changing attendance behind it.
+    for (const month of monthsOf(days)) {
+      const run = await tx.payrollRun.findUnique({
+        where: { branchId_month: { branchId: leave.branchId, month } },
+        select: { status: true },
+      });
+      assertPayrollOpen(new Date(`${month}-01T00:00:00Z`), run);
+    }
+    const existing = await tx.staffAttendance.findMany({
+      where: {
+        staffId: leave.staffId,
+        date: { gte: leave.fromDate, lte: leave.toDate },
+      },
+      select: { date: true, checkIn: true },
+    });
+    for (const date of daysToFill(days, existing)) {
       await tx.staffAttendance.upsert({
         where: { staffId_date: { staffId: leave.staffId, date } },
         create: {

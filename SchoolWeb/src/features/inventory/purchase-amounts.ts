@@ -25,9 +25,14 @@ export function orderTotal(order: PurchaseOrder): number {
   return order.lines.reduce((sum, line) => sum + lineTotal(line), 0);
 }
 
-/** What a vendor bill claims: received goods only. */
+/** Value of the received goods (all bills of the order together). */
 export function receivedTotal(order: PurchaseOrder): number {
   const total = minor(order.receivedTotalMinor);
   if (total !== null) return total;
   return order.lines.reduce((sum, line) => sum + receivedOf(line) * (minor(line.unitPriceMinor) ?? 0), 0);
+}
+
+/** What the next vendor bill claims: received goods not already on a live bill. */
+export function unbilledTotal(order: PurchaseOrder): number {
+  return Math.max(0, receivedTotal(order) - (minor(order.billedMinor) ?? 0));
 }

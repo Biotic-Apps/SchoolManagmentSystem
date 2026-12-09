@@ -68,7 +68,7 @@ export const EVENT_SCOPES = ["BRANCH", "SCHOOL"] as const;
 
 export const eventSchema = z
   .object({
-    type: z.enum(["HOLIDAY", "VACATION", "DEADLINE", "EVENT"], { errorMap: () => ({ message: "Pick a type" }) }),
+    type: z.enum(["HOLIDAY", "VACATION", "DEADLINE", "EVENT"], { error: "Pick a type" }),
     title: requiredText("a title", 120),
     ...dateFields,
     description: optionalText(1000),

@@ -12,6 +12,15 @@ export const OTP_RESEND_SECONDS = 60;
  */
 export const OTP_LOCK_FAILURES = 10;
 export const OTP_LOCK_WINDOW_MS = 30 * 60_000;
+/**
+ * Daily caps per email (audit S12): the 30-minute lock alone still allowed
+ * ~480 guesses a day per parent, and a code mail every 60 s. Past either cap
+ * no code is issued or accepted for the email until the rolling 24 h window
+ * passes; the parent can still sign in with their password meanwhile.
+ */
+export const OTP_DAILY_WINDOW_MS = 24 * 60 * 60_000;
+export const OTP_DAILY_FAILURES = 30;
+export const OTP_DAILY_CODES = 10;
 
 export function generateOtpCode(): string {
   return String(randomInt(0, 1_000_000)).padStart(6, '0');

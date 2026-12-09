@@ -8,6 +8,7 @@ import { parseDate } from '../../core/common/dates';
 import { conflict } from '../../core/common/errors/errors';
 import { schoolDate } from '../../core/common/school-time';
 import { SequenceService } from '../../core/sequences/sequence.service';
+import { restockCancelledSale } from '../inventory/sales/sale-restock';
 import { InvoiceSettlementService } from './invoice-settlement.service';
 import { issueDueDate, settledStatus } from './invoice-state';
 import { LedgerService } from './ledger.service';
@@ -270,6 +271,10 @@ export class InvoiceLedgerService {
           reason,
         },
       ]);
+    }
+    // A cancelled store sale returns its goods to stock (audit F-10).
+    if (invoice.source === 'SALE') {
+      await restockCancelledSale(tx, invoice, actorId);
     }
   }
 

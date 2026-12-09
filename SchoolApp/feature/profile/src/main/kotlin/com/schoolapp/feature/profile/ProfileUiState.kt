@@ -17,6 +17,9 @@ data class ProfileUiState(
     val nameError: ProfileFieldError? = null,
     val emailError: ProfileFieldError? = null,
     val phoneError: ProfileFieldError? = null,
+    /** Asked only when email or phone change (they are used to sign in). */
+    val currentPassword: String = "",
+    val currentPasswordError: ProfileFieldError? = null,
     val roles: List<RoleSummary> = emptyList(),
     val twoFactorEnabled: Boolean = false,
     val isSaving: Boolean = false,
@@ -24,4 +27,8 @@ data class ProfileUiState(
     val saved: Boolean = false,
 ) {
     val hasChanges: Boolean get() = form.trimmed() != original
+
+    /** Changing a sign-in identifier needs the current password (API PATCH /me). */
+    val needsCurrentPassword: Boolean
+        get() = form.trimmed().let { it.email != original.email || it.phone != original.phone }
 }

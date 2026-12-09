@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { notFound } from '../../../core/common/errors/errors';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import { SchoolLogoReader } from '../../guardians/login-slips/school-logo.reader';
 import { fullName } from '../../students/student.mapper';
@@ -207,9 +208,17 @@ export class ReportCardLoader {
     schoolId: string,
   ) {
     if (templateId) {
-      return this.prisma.reportCardTemplate.findFirst({
-        where: { id: templateId },
+      // Only this school's templates (school-wide or this branch's): another
+      // school's header/footer/signatures must not leak in (audit S17).
+      const chosen = await this.prisma.reportCardTemplate.findFirst({
+        where: {
+          id: templateId,
+          schoolId,
+          OR: [{ branchId: null }, { branchId }],
+        },
       });
+      if (!chosen) throw notFound('Report card template');
+      return chosen;
     }
     // Branch-level default
     const branchDefault = await this.prisma.reportCardTemplate.findFirst({

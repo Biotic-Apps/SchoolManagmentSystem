@@ -7,7 +7,7 @@ const STATUSES = ["PRESENT", "ABSENT", "LATE", "LEAVE", "HALF_DAY"] as const;
 const LEAVE_TYPES = ["CASUAL", "SICK", "ANNUAL", "UNPAID", "OTHER"] as const;
 
 export const correctionSchema = z.object({
-  newStatus: z.enum(STATUSES, { errorMap: () => ({ message: "Pick the correct status" }) }),
+  newStatus: z.enum(STATUSES, { error: "Pick the correct status" }),
   reason: requiredText("the reason", 500),
 });
 export type CorrectionValues = z.infer<typeof correctionSchema>;
@@ -47,7 +47,7 @@ export const toStudentLeaveInput = (studentId: string, values: StudentLeaveValue
 });
 
 export const staffLeaveSchema = z
-  .object({ ...dateRange, type: z.enum(LEAVE_TYPES, { errorMap: () => ({ message: "Pick the leave type" }) }) })
+  .object({ ...dateRange, type: z.enum(LEAVE_TYPES, { error: "Pick the leave type" }) })
   .refine(toAfterFrom, RANGE_ERROR);
 export type StaffLeaveValues = z.infer<typeof staffLeaveSchema>;
 

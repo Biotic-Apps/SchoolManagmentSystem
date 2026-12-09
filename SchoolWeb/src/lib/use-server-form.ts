@@ -22,7 +22,11 @@ export function useServerForm<T extends FieldValues, R = unknown>({
   onSuccess,
   conflictField,
 }: ServerFormOptions<T, R>) {
-  const form = useForm<T>({ resolver: zodResolver(schema) as unknown as Resolver<T>, defaultValues });
+  // zod 4 types the input as unknown; form schemas always take an object input.
+  const form = useForm<T>({
+    resolver: zodResolver(schema as ZodType<T, FieldValues>) as unknown as Resolver<T>,
+    defaultValues,
+  });
   const [formError, setFormError] = useState<string | null>(null);
   // Set synchronously, so a double click or Enter pressed again before the re-render is ignored.
   const inFlight = useRef(false);

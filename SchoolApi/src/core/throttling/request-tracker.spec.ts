@@ -1,30 +1,50 @@
 import { credentialTracker, callerTracker, ipTracker } from './request-tracker';
 
 describe('throttler trackers', () => {
-  it('tracks anonymous callers by req.ip', () => {
-    expect(callerTracker({ ip: '203.0.113.7', headers: {} })).toBe(
+  // Stand-in verifier: only "good-*" tokens carry a valid signature.
+  const tracker = callerTracker((token) =>
+    Promise.resolve(token.startsWith('good-') ? `user-${token}` : undefined),
+  );
+
+  it('tracks anonymous callers by req.ip', async () => {
+    expect(await tracker({ ip: '203.0.113.7', headers: {} })).toBe(
       'ip:203.0.113.7',
     );
     expect(ipTracker({ ip: '203.0.113.7' })).toBe('ip:203.0.113.7');
   });
 
-  it('tracks authenticated callers by a hash of their token', () => {
-    const a = callerTracker({
+  it('tracks verified callers by their subject', async () => {
+    const a = await tracker({
       ip: '203.0.113.7',
-      headers: { authorization: 'Bearer token-a' },
+      headers: { authorization: 'Bearer good-a' },
     });
-    const b = callerTracker({
+    const b = await tracker({
       ip: '203.0.113.7',
-      headers: { authorization: 'Bearer token-b' },
+      headers: { authorization: 'Bearer good-b' },
     });
-    expect(a).toMatch(/^tok:/);
-    expect(a).not.toContain('token-a');
+    expect(a).toBe('usr:user-good-a');
     expect(a).not.toBe(b);
   });
 
-  it('ignores non-bearer authorization headers', () => {
+  it('keys forged or expired tokens by IP, so random bearers share one budget (audit S9)', async () => {
+    const forged = callerTracker(() => Promise.reject(new Error('bad sig')));
     expect(
-      callerTracker({
+      await forged({
+        ip: '203.0.113.7',
+        headers: { authorization: 'Bearer random-1' },
+      }),
+    ).toBe('ip:203.0.113.7');
+    expect(
+      await tracker({
+        ip: '203.0.113.7',
+        headers: { authorization: 'Bearer random-2' },
+      }),
+    ).toBe('ip:203.0.113.7');
+  });
+
+  it('ignores non-bearer authorization headers', async () => {
+    expect(
+      await tracker({
         ip: '198.51.100.1',
         headers: { authorization: 'Basic x' },
       }),

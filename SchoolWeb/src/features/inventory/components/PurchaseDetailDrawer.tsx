@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { errorMessage } from "@/lib/error-messages";
 import { formatMoney } from "@/lib/format";
 import { EMPTY_VALUE, formatDate } from "@/lib/format";
-import { receivedTotal, requestTotal } from "../purchase-amounts";
+import { requestTotal, unbilledTotal } from "../purchase-amounts";
 import type { PurchaseRequest } from "../types";
 import type { ItemLookups } from "../use-item-lookups";
 import { usePurchaseDetail } from "../use-purchase-detail";
@@ -98,9 +98,9 @@ export function PurchaseDetailDrawer({ request, lookups, onClose }: PurchaseDeta
               onOpenChange={(next) => !next && detail.closeDialog()}
               title="Create vendor bill?"
               description={
-                `The bill will be for ${formatMoney(receivedTotal(order))}, the received items only.` +
+                `The bill will be for ${formatMoney(unbilledTotal(order))}, the received items not billed yet.` +
                 (detail.partialBill
-                  ? " Items not yet received are left off and can no longer be received on this order."
+                  ? " Items not yet received can still be received and billed later."
                   : "")
               }
               confirmLabel="Create bill"

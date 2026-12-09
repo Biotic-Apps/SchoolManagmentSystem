@@ -25,9 +25,10 @@ function setup(principalIds: string[]) {
   const db = {
     roleAssignment: { findMany },
   } as unknown as Prisma.TransactionClient;
-  const notify = jest.fn();
+  const notify = jest.fn<Promise<void>, [unknown]>();
+  // Overseer notices are staged inside the notice transaction (outbox).
   const overseers = new NoticeOverseers({
-    notify,
+    notifyInTx: (_tx: unknown, input: unknown) => notify(input),
   } as unknown as NotificationService);
   return { overseers, db, findMany, notify };
 }

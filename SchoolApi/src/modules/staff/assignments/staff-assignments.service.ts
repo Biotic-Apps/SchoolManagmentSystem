@@ -54,7 +54,7 @@ export class StaffAssignmentsService {
     if (staff.userId === user.id) throw forbidden(OWN_ASSIGNMENT_MESSAGE);
     if (staff.status === 'RESIGNED' || staff.status === 'TERMINATED')
       throw conflict('Staff member has left');
-    await this.validate(staff.schoolId, dto);
+    await this.validate(scope, staff.schoolId, dto);
     const validUntil = dto.validUntil ? new Date(dto.validUntil) : null;
     if (validUntil && validUntil <= new Date())
       throw invalid('validUntil must be in the future');
@@ -114,9 +114,19 @@ export class StaffAssignmentsService {
   }
 
   private async validate(
+    scope: Scope,
     schoolId: string,
     dto: AssignmentInput2Dto,
   ): Promise<void> {
+    // Security (audit H2): the branch must be in the staff member's school and one the
+    // caller manages; otherwise an assignment would grant scope over a foreign branch.
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: dto.branchId },
+      select: { id: true, schoolId: true },
+    });
+    if (!branch || branch.schoolId !== schoolId)
+      throw invalid('Branch does not belong to this staff member’s school');
+    scope.assertManageBranch(branch);
     const session = await this.prisma.academicSession.findUnique({
       where: { id: dto.sessionId },
     });

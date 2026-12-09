@@ -15,7 +15,7 @@ export class BellScheduleService {
 
   async get(scope: Scope, branchId: string): Promise<BellScheduleDto> {
     const branch = await this.periods.branch(branchId);
-    if (!scope.guardian) scope.assertReadBranch(branch);
+    PeriodsService.assertReadable(scope, branch);
     return {
       workingDays: branch.workingDays,
       ...(await this.periods.schedule(branchId)),

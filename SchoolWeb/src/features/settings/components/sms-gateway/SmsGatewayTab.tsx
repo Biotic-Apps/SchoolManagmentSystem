@@ -95,8 +95,10 @@ export function SmsGatewayTab({ schoolId }: SmsGatewayTabProps) {
             <Link2 className="size-8 text-fg-muted" />
             <h3 className="text-body font-semibold text-fg">Relay address</h3>
             <p className="text-center text-caption text-fg-muted">
-              The relay phone signs in with a staff account of this school that can view settings, then uses this
-              address: it fetches waiting messages from <code>/pending</code> and confirms each one it sent.
+              The relay phone signs in with its own account of this school whose role has the &quot;SMS relay
+              phone&quot; permission (only Super Admin can grant it, because these messages carry sign-in and reset
+              codes), then uses this address: it fetches waiting messages from <code>/pending</code> and confirms
+              each one it sent.
             </p>
             <div className="flex max-w-full items-center gap-2">
               <code className="block max-w-full overflow-x-auto rounded-input bg-background px-3 py-2 text-caption text-fg">

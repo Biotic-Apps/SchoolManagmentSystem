@@ -5,7 +5,6 @@ import { formatDate } from '../../core/common/dates';
 import { ApiData } from '../../core/common/swagger/api-data.decorator';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import { AuthThrottle } from '../../core/throttling/auth-throttle.decorator';
-import { fullName } from '../students/student.mapper';
 import { CertificateVerificationDto } from './dto/certificate.dto';
 
 const UNKNOWN: CertificateVerificationDto = {
@@ -41,8 +40,21 @@ export class CertificateVerifyController {
     return {
       valid: true,
       type: row.type,
-      studentName: fullName(row.student),
+      studentName: maskedName(row.student),
       issuedOn: formatDate(row.issuedOn),
     };
   }
+}
+
+/**
+ * Public, unauthenticated answer: enough for a verifier holding the paper to
+ * match it ("Ali H."), not a full child's name (audit S16 / D3).
+ */
+export function maskedName(student: {
+  firstName: string;
+  lastName: string | null;
+}): string {
+  const first = student.firstName.trim();
+  const initial = student.lastName?.trim().charAt(0);
+  return initial ? `${first} ${initial.toUpperCase()}.` : first;
 }

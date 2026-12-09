@@ -37,6 +37,8 @@ class ProfileViewModel @Inject constructor(
 
     fun onPhoneChange(value: String) = edit { it.copy(form = it.form.copy(phone = value), phoneError = null) }
 
+    fun onCurrentPasswordChange(value: String) = edit { it.copy(currentPassword = value, currentPasswordError = null) }
+
     fun onSave() {
         val current = _uiState.value
         if (current.isSaving || !current.hasChanges) return
@@ -45,17 +47,22 @@ class ProfileViewModel @Inject constructor(
             _uiState.update { it.copy(nameError = check.name, emailError = check.email, phoneError = check.phone) }
             return
         }
+        if (current.needsCurrentPassword && current.currentPassword.isBlank()) {
+            _uiState.update { it.copy(currentPasswordError = ProfileFieldError.REQUIRED) }
+            return
+        }
         val form = current.form.trimmed()
         val update = ProfileUpdate(
             name = form.name.takeIf { it != current.original.name },
             email = form.email.takeIf { it != current.original.email },
             phone = form.phone.takeIf { it != current.original.phone },
+            currentPassword = current.currentPassword.takeIf { current.needsCurrentPassword },
         )
         _uiState.update { it.copy(isSaving = true, saveError = null, saved = false) }
         viewModelScope.launch {
             when (val result = profileRepository.updateProfile(update)) {
                 is AppResult.Success -> _uiState.update {
-                    it.copy(isSaving = false, saved = true, original = form, form = form)
+                    it.copy(isSaving = false, saved = true, original = form, form = form, currentPassword = "")
                 }
                 is AppResult.Failure -> _uiState.update { it.copy(isSaving = false, saveError = result.error) }
             }

@@ -64,6 +64,15 @@ export function useSessionTransition() {
   });
 }
 
+/** Super admin only: undo a mistaken close (API audit #10). */
+export function useReopenSession() {
+  return useApiMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => http.post(`/sessions/${id}/reopen`, { reason }),
+    invalidate: [sessionKeys.all],
+    success: "Session reopened",
+  });
+}
+
 export function useTerms(sessionId: string | null) {
   return useQuery({
     queryKey: sessionKeys.terms(sessionId ?? ""),

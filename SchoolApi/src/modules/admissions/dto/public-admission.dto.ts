@@ -18,6 +18,15 @@ import { PrimaryGuardianInputDto } from '../../students/dto/guardian-input.dto';
 // ── Input DTOs ──────────────────────────────────────────────
 
 export class PublicApplicationInputDto {
+  /**
+   * Honeypot: hidden in the web form, so people leave it empty; bots that fill every
+   * field are refused.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(0, { message: 'Invalid submission' })
+  website?: string;
+
   @IsUUID()
   branchId!: string;
 
@@ -42,6 +51,14 @@ export class PublicApplicationInputDto {
   @IsString()
   @MaxLength(2000)
   notes?: string;
+
+  /**
+   * One per filled-in form (audit W13): a second submit with the same id
+   * returns the first application instead of creating another.
+   */
+  @IsOptional()
+  @IsUUID()
+  clientRequestId?: string;
 }
 
 /**

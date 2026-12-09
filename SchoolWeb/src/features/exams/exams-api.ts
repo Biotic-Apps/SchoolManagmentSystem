@@ -78,7 +78,7 @@ export function useComputeResults(examId: string) {
   });
 }
 
-/** Sends the results for principal approval (RESULT_PUBLISH); 409 lists sheets not yet accepted. */
+/** Sends the results for approval (RESULT_PUBLISH; the principal, or the Super Admin for a principal's request); 409 lists sheets not yet accepted. */
 export function useApproveResults(examId: string) {
   return useApiMutation({
     mutationFn: async () => (await http.post<{ approvalId?: string }>(`/exams/${examId}/approve-results`)).data,

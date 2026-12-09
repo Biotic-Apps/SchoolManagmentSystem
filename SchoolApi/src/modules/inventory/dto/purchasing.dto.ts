@@ -34,6 +34,8 @@ export class OrderSummaryDto {
   totalMinor!: number;
   /** Σ received quantity × unit price: what a vendor bill may claim. */
   receivedTotalMinor!: number;
+  /** Σ live (not cancelled) vendor bills; received − billed can still be billed. */
+  billedMinor!: number;
   expectedOn!: string | null;
   lines!: OrderSummaryLineDto[];
   @ApiProperty({ enum: PurchaseOrderStatus })
@@ -93,10 +95,12 @@ export class PurchaseOrderDto {
   status!: PurchaseOrderStatus;
   totalMinor!: number;
   receivedTotalMinor!: number;
+  /** Σ live (not cancelled) vendor bills; received − billed can still be billed. */
+  billedMinor!: number;
   expectedOn!: string | null;
   lines!: OrderLineDto[];
   receipts!: GoodsReceiptDto[];
-  /** Vendor bill (expense) once billed. */
+  /** Latest live vendor bill (expense), if any. */
   expenseId!: string | null;
   createdAt!: string;
 }

@@ -7,6 +7,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
 import { currentMonth, PayrollAccess } from '../payroll-access.service';
+import { assertMonthOpen, markRunsStale } from '../runs/run-staleness';
 import {
   deductionsError,
   sortStructures,
@@ -101,21 +102,36 @@ export class SalaryStructureService {
     assertMayChangeStructure(user.activeRole, await this.targetOf(staff));
     const tooMuch = deductionsError(dto);
     if (tooMuch) throw invalid(tooMuch);
-    const row = await this.prisma.salaryStructure.create({
-      data: {
-        schoolId: staff.schoolId,
-        branchId: staff.branchId,
-        staffId,
-        effectiveFrom: dto.effectiveFrom,
-        basicMinor: BigInt(dto.basicMinor),
-        allowances: toJson(dto.allowances),
-        deductions: toJson(dto.deductions),
-        reason: dto.reason?.trim() || null,
-        overtimeRateMinor: dto.overtimeRateMinor
-          ? BigInt(dto.overtimeRateMinor)
-          : null,
-        createdById: user.id,
-      },
+    // audit F-03: a structure change reaches every unapproved run from its
+    // effective month; refused while one is in approval, and calculated or
+    // reviewed runs go back to DRAFT so the old pay cannot be approved.
+    const months = { gte: dto.effectiveFrom };
+    await assertMonthOpen(this.prisma, staff.branchId, months);
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.salaryStructure.create({
+        data: {
+          schoolId: staff.schoolId,
+          branchId: staff.branchId,
+          staffId,
+          effectiveFrom: dto.effectiveFrom,
+          basicMinor: BigInt(dto.basicMinor),
+          allowances: toJson(dto.allowances),
+          deductions: toJson(dto.deductions),
+          reason: dto.reason?.trim() || null,
+          overtimeRateMinor: dto.overtimeRateMinor
+            ? BigInt(dto.overtimeRateMinor)
+            : null,
+          createdById: user.id,
+        },
+      });
+      await markRunsStale(
+        tx,
+        this.audit,
+        staff.branchId,
+        months,
+        `Salary structure changed for ${staff.name}`,
+      );
+      return created;
     });
     this.audit.stage({
       action: 'payroll.structure_set',

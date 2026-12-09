@@ -38,7 +38,8 @@ export class GuardianAccountService {
     id: string,
   ): Promise<GuardianPasswordResetDto> {
     if (!user.permissions.has('users.edit')) throw forbidden();
-    const guardian = await this.access.manage(scope, id);
+    // The whole login is handed over: all its children must be in scope (audit S17).
+    const guardian = await this.access.manageLogin(scope, id);
     const userId = loginOf(guardian.userId);
     if (userId === user.id)
       throw forbidden('Use password change for your own account');

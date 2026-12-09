@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useSession } from "@/features/auth/session-context";
 import { useCan } from "@/features/auth/use-can";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { useAcademicSessions } from "./api";
@@ -15,6 +16,8 @@ export function useSessionsTab(branchId: string | null) {
   const query = useAcademicSessions(branchId);
   const form = useDialogState<AcademicSession>();
   const terms = useDialogState<AcademicSession>();
+  const reopen = useDialogState<AcademicSession>();
+  const isSuperAdmin = useSession().session?.activeRole === "SUPER_ADMIN";
   const [transition, setTransition] = useState<TransitionTarget | null>(null);
 
   const canAdd = can("sessions.add");
@@ -31,8 +34,9 @@ export function useSessionsTab(branchId: string | null) {
         onTerms: terms.show,
         onEdit: canEdit ? form.show : undefined,
         onTransition: canEdit ? onTransition : undefined,
+        onReopen: canEdit && isSuperAdmin ? reopen.show : undefined,
       }),
-    [terms.show, form.show, onTransition, canEdit],
+    [terms.show, form.show, reopen.show, onTransition, canEdit, isSuperAdmin],
   );
 
   return {
@@ -43,6 +47,7 @@ export function useSessionsTab(branchId: string | null) {
     canEdit,
     form,
     terms,
+    reopen,
     transition,
     closeTransition: () => setTransition(null),
   };

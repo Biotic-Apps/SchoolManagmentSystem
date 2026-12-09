@@ -6,7 +6,8 @@ import type {
 } from '../../../generated/prisma/client';
 import { AuditService } from '../../../core/audit/audit.service';
 import { parseDate } from '../../../core/common/dates';
-import { conflict } from '../../../core/common/errors/errors';
+import { conflict, invalid } from '../../../core/common/errors/errors';
+import { today } from '../../../core/common/week';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
@@ -57,8 +58,14 @@ export class PromotionApplyService {
       },
     });
     if (rows.length === 0) throw conflict('No confirmed decisions to apply');
-    const plan = await this.plan(rows);
     const effective = parseDate(dto.effectiveDate);
+    // Audit H7: applying ends the old enrollment at once, so a future date would take
+    // students off every register (old and new) until then. Apply on/after the date.
+    if (effective > today())
+      throw invalid(
+        'Promotions can be applied on or after their effective date, not ahead of it',
+      );
+    const plan = await this.plan(rows, effective);
     const endDate = parseDate(shiftDays(dto.effectiveDate, -1));
     const skipped: SkippedPromotionDto[] = [];
     let applied = 0;
@@ -86,12 +93,20 @@ export class PromotionApplyService {
   }
 
   /** Resolves every target section first; any gap → 409 and nothing applied. */
-  private async plan(rows: PromotionDecision[]): Promise<Planned[]> {
+  private async plan(
+    rows: PromotionDecision[],
+    effective: Date,
+  ): Promise<Planned[]> {
     const sessionIds = [...new Set(rows.map((r) => r.toSessionId))];
     const sessions = await this.prisma.academicSession.findMany({
       where: { id: { in: sessionIds } },
     });
     sessions.forEach(assertSessionOpen);
+    for (const session of sessions)
+      if (effective < session.startDate || effective > session.endDate)
+        throw invalid(
+          `The effective date must fall inside the new session ${session.name}`,
+        );
     const sections = await this.prisma.section.findMany({
       where: {
         OR: [

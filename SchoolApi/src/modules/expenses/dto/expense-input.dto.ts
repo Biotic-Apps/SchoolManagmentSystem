@@ -134,6 +134,23 @@ export class ExpensePaymentInputDto {
 
   @IsDateOnly()
   paidOn!: string;
+
+  /** Idempotency key: a retried or double-clicked POST pays once (audit F-04). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  @MaxLength(100)
+  clientRequestId?: string;
+}
+
+/** Why a recorded expense payment is voided (kept on the payment and in the audit log). */
+export class VoidExpensePaymentDto {
+  @Trim()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(500)
+  reason!: string;
 }
 
 /** Why an approved, unpaid bill is being cancelled (kept on the bill and in the audit log). */

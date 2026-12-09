@@ -1,5 +1,8 @@
 import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { AdmissionApplication } from '../../generated/prisma/client';
+import { isPrismaKnownError } from '../../core/common/errors/prisma-error.mapper';
 import { Public } from '../../core/common/decorators/public.decorator';
 import { invalid, notFound } from '../../core/common/errors/errors';
 import { toJson } from '../../core/common/prisma-json';
@@ -26,6 +29,27 @@ import {
   maskName,
   statusLookupWhere,
 } from './public-status-lookup';
+
+type ApplicationWithClass = AdmissionApplication & {
+  schoolClass: { name: string };
+};
+
+function toApplicationResult(
+  row: ApplicationWithClass,
+): PublicApplicationResultDto {
+  return {
+    applicationNo: row.applicationNo,
+    publicRef: row.publicRef ?? '',
+    childName: row.childName,
+    className: row.schoolClass.name,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return isPrismaKnownError(error) && error.code === 'P2002';
+}
 
 @ApiTags('public-admissions')
 @Public()
@@ -89,6 +113,9 @@ export class PublicAdmissionsController {
   }
 
   @Post('schools/:schoolCode/apply')
+  // Anti-spam (audit S9 follow-up): 20 applications an hour per client IP — enough for a
+  // school office entering forms for parents, far too few for a bot.
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
   async apply(
     @Param('schoolCode') schoolCode: string,
     @Body() dto: PublicApplicationInputDto,
@@ -124,39 +151,66 @@ export class PublicAdmissionsController {
     if (!branch || branch.schoolId !== school.id)
       throw invalid('Invalid branch for this school');
 
+    // Idempotency (audit W13): the same form submitted twice (double Enter,
+    // retry after a timeout) returns the application it already created.
+    const replay = await this.findByClientRequest(
+      school.id,
+      dto.clientRequestId,
+    );
+    if (replay) return replay;
+
     const childFullName = fullName(dto.child);
     const year = new Date().getUTCFullYear();
 
-    const row = await this.prisma.$transaction(async (tx) => {
-      const seq = await this.sequences.next(
-        tx,
-        `application:${dto.branchId}:${year}`,
-      );
-      return tx.admissionApplication.create({
-        data: {
-          schoolId: school.id,
-          branchId: dto.branchId,
-          sessionId: dto.sessionId,
-          classId: dto.classId,
-          applicationNo: formatNumber('APP', year, seq),
-          publicRef: newPublicRef(),
-          childName: childFullName,
-          child: toJson(dto.child),
-          guardians: toJson(dto.guardians),
-          notes: dto.notes,
-        },
-        include: APPLICATION_INCLUDE,
+    let row: ApplicationWithClass;
+    try {
+      row = await this.prisma.$transaction(async (tx) => {
+        const seq = await this.sequences.next(
+          tx,
+          `application:${dto.branchId}:${year}`,
+        );
+        return tx.admissionApplication.create({
+          data: {
+            schoolId: school.id,
+            branchId: dto.branchId,
+            sessionId: dto.sessionId,
+            classId: dto.classId,
+            applicationNo: formatNumber('APP', year, seq),
+            publicRef: newPublicRef(),
+            childName: childFullName,
+            child: toJson(dto.child),
+            guardians: toJson(dto.guardians),
+            notes: dto.notes,
+            clientRequestId: dto.clientRequestId,
+          },
+          include: APPLICATION_INCLUDE,
+        });
       });
-    });
+    } catch (error) {
+      // Two concurrent submits with one id: the loser returns the winner's row.
+      if (isUniqueViolation(error)) {
+        const winner = await this.findByClientRequest(
+          school.id,
+          dto.clientRequestId,
+        );
+        if (winner) return winner;
+      }
+      throw error;
+    }
 
-    return {
-      applicationNo: row.applicationNo,
-      publicRef: row.publicRef ?? '',
-      childName: row.childName,
-      className: row.schoolClass.name,
-      status: row.status,
-      createdAt: row.createdAt.toISOString(),
-    };
+    return toApplicationResult(row);
+  }
+
+  private async findByClientRequest(
+    schoolId: string,
+    clientRequestId: string | undefined,
+  ): Promise<PublicApplicationResultDto | null> {
+    if (!clientRequestId) return null;
+    const existing = await this.prisma.admissionApplication.findUnique({
+      where: { schoolId_clientRequestId: { schoolId, clientRequestId } },
+      include: { schoolClass: { select: { name: true } } },
+    });
+    return existing ? toApplicationResult(existing) : null;
   }
 
   /**

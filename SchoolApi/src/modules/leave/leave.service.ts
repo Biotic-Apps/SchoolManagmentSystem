@@ -3,6 +3,7 @@ import type { Prisma } from '../../generated/prisma/client';
 import { ApprovalService } from '../../core/approvals/approval.service';
 import { AuditService } from '../../core/audit/audit.service';
 import { formatDate, parseDate } from '../../core/common/dates';
+import { today } from '../../core/common/week';
 import {
   conflict,
   forbidden,
@@ -21,6 +22,8 @@ import { StudentPlacementService } from '../school-day/student-placement.service
 import { WorkingDayService } from '../school-day/working-day.service';
 import type { CreateLeaveDto, LeaveDto } from './dto/leave.dto';
 import { LEAVE_INCLUDE, toLeaveDto } from './leave.mapper';
+import { assertLeaveWindow, monthsBetween } from './leave-rules';
+import { assertPayrollOpen } from '../staff-attendance/staff-entry-rules';
 
 /** Student leave (parent) and staff leave (self); decided via LEAVE approvals. */
 @Injectable()
@@ -55,6 +58,7 @@ export class LeaveService {
     const days = (await this.workingDays.between(target.branchId, from, to))
       .length;
     if (days === 0) throw invalid('No working days in the range');
+    await this.assertWindow(target, from, to);
     await this.assertNoOverlap(target, from, to);
 
     const approver =
@@ -183,6 +187,33 @@ export class LeaveService {
       staffId: staff.id,
       name: staff.name,
     };
+  }
+
+  /**
+   * Audit #9 / B4: inside the active session, at most LEAVE_BACKDATE_DAYS
+   * back, and (staff) not in a month whose payroll is already finalised —
+   * checked again at approval, this just tells the requester up front.
+   */
+  private async assertWindow(
+    target: { branchId: string; staffId: string | null },
+    from: Date,
+    to: Date,
+  ) {
+    const session = await this.prisma.academicSession.findFirst({
+      where: { branchId: target.branchId, status: 'ACTIVE' },
+      select: { name: true, startDate: true, endDate: true },
+    });
+    assertLeaveWindow(from, to, today(), session);
+    if (!target.staffId) return;
+    const runs = await this.prisma.payrollRun.findMany({
+      where: {
+        branchId: target.branchId,
+        month: { in: monthsBetween(from, to) },
+      },
+      select: { month: true, status: true },
+    });
+    for (const run of runs)
+      assertPayrollOpen(new Date(`${run.month}-01T00:00:00Z`), run);
   }
 
   private async assertNoOverlap(

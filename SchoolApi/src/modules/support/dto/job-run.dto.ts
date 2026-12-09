@@ -28,10 +28,20 @@ export class JobRunQueryDto extends PaginationQueryDto {
 export class JobRunDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty() queue!: string;
-  @ApiProperty() name!: string;
+  @ApiProperty({ description: 'Job identifier, e.g. fees.generateInvoices' })
+  name!: string;
+  @ApiProperty({ description: 'Readable job name, e.g. "Generate invoices"' })
+  label!: string;
+  @ApiProperty({ description: 'Module the job belongs to, e.g. "Fees"' })
+  category!: string;
   @ApiProperty({ enum: SUPPORT_JOB_STATUSES }) status!: SupportJobStatus;
   @ApiProperty() attempts!: number;
-  @ApiProperty({ nullable: true, type: String }) error!: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Readable reason; raw database/driver text is never returned',
+  })
+  error!: string | null;
   @ApiProperty({ format: 'date-time' }) startedAt!: string;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' })
   finishedAt!: string | null;

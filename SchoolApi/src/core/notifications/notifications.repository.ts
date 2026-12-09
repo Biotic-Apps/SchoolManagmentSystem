@@ -9,6 +9,10 @@ import type { PaginationQueryDto } from '../common/pagination/pagination-query.d
 import { PrismaService } from '../prisma/prisma.service';
 import type { NotifyInput } from './notification-jobs';
 
+export type NotificationWithDeliveries = Prisma.NotificationGetPayload<{
+  include: { deliveries: true };
+}>;
+
 /** Rows whose in-app delivery was switched off by the school stay out of the inbox. */
 const HIDDEN_FROM_INBOX: Prisma.NotificationWhereInput = {
   deliveries: { none: { channel: 'IN_APP', status: 'SKIPPED' } },
@@ -86,11 +90,13 @@ export class NotificationsRepository {
     input: NotifyInput,
     channels: NotificationChannel[],
     inApp = true,
+    dedupeKey?: string,
   ) {
     const now = new Date();
     return this.prisma.notification.create({
       data: {
         userId,
+        dedupeKey,
         category: input.category,
         title: input.title,
         body: input.body,
@@ -107,6 +113,16 @@ export class NotificationsRepository {
       },
       include: { deliveries: true },
     });
+  }
+
+  /** Rows an earlier try of the same send job already created (audit #3), by dedupe key. */
+  async byDedupeKeys(keys: string[]) {
+    if (keys.length === 0) return new Map<string, NotificationWithDeliveries>();
+    const rows = await this.prisma.notification.findMany({
+      where: { dedupeKey: { in: keys } },
+      include: { deliveries: true },
+    });
+    return new Map(rows.map((row) => [row.dedupeKey!, row]));
   }
 
   markDelivery(id: string, error?: string) {

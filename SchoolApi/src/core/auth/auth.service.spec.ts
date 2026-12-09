@@ -96,6 +96,7 @@ function setup() {
     new LockoutService(
       users as unknown as UserAccountRepository,
       audit as unknown as AuditService,
+      new MemoryCacheStore(),
     ),
     access as unknown as AccessCache,
     audit as unknown as AuditService,
@@ -197,10 +198,40 @@ describe('AuthService', () => {
       expect(users.lock).not.toHaveBeenCalled();
     });
 
-    it('locks the account on the fifth failure', async () => {
+    it('locks this source (account + IP) on the fifth failure', async () => {
       const { service, users, hasher } = setup();
-      users.findByIdentifier.mockResolvedValue(user({ failedLoginCount: 4 }));
-      users.incrementFailures.mockResolvedValue(5);
+      users.findByIdentifier.mockResolvedValue(user());
+      let failures = 0;
+      users.incrementFailures.mockImplementation(() =>
+        Promise.resolve(++failures),
+      );
+      hasher.verify.mockResolvedValue(false);
+      const from = (ip: string) =>
+        codeOf(service.login('a@b.c', 'bad', { platform: 'WEB', ip }));
+
+      for (let i = 0; i < 4; i++)
+        expect(await from('203.0.113.1')).toBe(ErrorCode.INVALID_CREDENTIALS);
+      expect(await from('203.0.113.1')).toBe(ErrorCode.ACCOUNT_LOCKED);
+      expect(users.lock).not.toHaveBeenCalled();
+
+      // Audit S14: another address still reaches the password check.
+      hasher.verify.mockResolvedValue(true);
+      expect(
+        await codeOf(
+          service.login('a@b.c', 'right', {
+            platform: 'WEB',
+            ip: '198.51.100.2',
+          }),
+        ),
+      ).toBe('resolved');
+      // The locked address stays locked, even with the right password.
+      expect(await from('203.0.113.1')).toBe(ErrorCode.ACCOUNT_LOCKED);
+    });
+
+    it('locks the whole account at the account-wide threshold', async () => {
+      const { service, users, hasher } = setup();
+      users.findByIdentifier.mockResolvedValue(user({ failedLoginCount: 19 }));
+      users.incrementFailures.mockResolvedValue(20);
       hasher.verify.mockResolvedValue(false);
 
       expect(
@@ -211,20 +242,39 @@ describe('AuthService', () => {
         number,
         Date,
       ];
-      expect(threshold).toBe(5);
+      expect(threshold).toBe(20);
       expect(until.getTime() - Date.now()).toBeGreaterThan(14 * 60_000);
     });
 
-    it('refuses a locked account without checking the password', async () => {
+    it('refuses an account-wide locked account without 2FA, without counting', async () => {
       const { service, users, hasher } = setup();
       users.findByIdentifier.mockResolvedValue(
         user({ lockedUntil: new Date(Date.now() + 60_000) }),
       );
-
+      hasher.verify.mockResolvedValue(true);
       expect(
         await codeOf(service.login('a@b.c', 'right', { platform: 'WEB' })),
       ).toBe(ErrorCode.ACCOUNT_LOCKED);
-      expect(hasher.verify).not.toHaveBeenCalled();
+
+      hasher.verify.mockResolvedValue(false);
+      expect(
+        await codeOf(service.login('a@b.c', 'bad', { platform: 'WEB' })),
+      ).toBe(ErrorCode.ACCOUNT_LOCKED);
+      expect(users.incrementFailures).not.toHaveBeenCalled();
+      expect(users.recordLogin).not.toHaveBeenCalled();
+    });
+
+    it('lets a correct password through an account-wide lock when 2FA is on (audit S14)', async () => {
+      const { service, users, hasher, twoFactor } = setup();
+      users.findByIdentifier.mockResolvedValue(
+        user({ lockedUntil: new Date(Date.now() + 60_000) }),
+      );
+      hasher.verify.mockResolvedValue(true);
+      twoFactor.isEnabled.mockResolvedValue(true);
+
+      expect(
+        await service.login('a@b.c', 'right', { platform: 'WEB' }),
+      ).toEqual({ twoFactorRequired: true, challengeId: 'c1' });
     });
 
     it('hides unknown accounts behind INVALID_CREDENTIALS', async () => {

@@ -26,5 +26,8 @@ export function useProfileForm() {
     },
   });
 
-  return { ...result, dirty: result.form.formState.isDirty };
+  const { dirtyFields } = result.form.formState;
+  // Changing the sign-in email/phone needs the current password.
+  const contactChanged = !!(dirtyFields.email || dirtyFields.phone);
+  return { ...result, dirty: result.form.formState.isDirty, contactChanged };
 }

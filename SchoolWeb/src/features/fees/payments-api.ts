@@ -12,6 +12,8 @@ export interface PaymentInput {
   receivedOn: string;
   allocations?: { invoiceId: string; amountMinor: number }[];
   clientRequestId: string;
+  /** The cashier confirmed the part above the open balance as advance credit. */
+  allowAdvance?: boolean;
 }
 
 export interface RefundInput {

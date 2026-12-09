@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 
 /**
  * Vertical connector for the stacked layout: the line draws in when it scrolls
@@ -29,7 +30,7 @@ export function StackConnector() {
           initial={{ pathLength: reduced ? 1 : 0 }}
           whileInView={{ pathLength: 1 }}
           viewport={{ once: true, margin: "0px 0px -15% 0px" }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          transition={reduced ? { duration: 0 } : { duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         />
         {reduced ? null : (
           <motion.circle

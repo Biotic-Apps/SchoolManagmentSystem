@@ -30,6 +30,7 @@ export class DirectMessageProcessor
     if (input.to) {
       await this.channels.get(input.channel).send({
         userId: input.userId,
+        schoolId: input.schoolId,
         title: input.title,
         body: input.body,
         extras: input.extras,
@@ -43,6 +44,7 @@ export class DirectMessageProcessor
     if (!recipient) return;
     await this.channels.get(input.channel).send({
       userId: recipient.id,
+      schoolId: input.schoolId,
       title: input.title,
       body: input.body,
       extras: input.extras,

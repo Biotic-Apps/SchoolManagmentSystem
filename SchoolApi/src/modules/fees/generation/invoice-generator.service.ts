@@ -4,10 +4,14 @@ import { isPrismaKnownError } from '../../../core/common/errors/prisma-error.map
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { NewInvoiceLine } from '../../finance-core/invoice-ledger.service';
 import { InvoiceLedgerService } from '../../finance-core/invoice-ledger.service';
-import { percentOf, sumMinor } from '../../finance-core/money';
+import { sumMinor } from '../../finance-core/money';
 import { systemFeeHead } from '../../finance-core/system-fee-heads';
 import { ACTIVITY_REF, ActivityFeesService } from './activity-fees.service';
-import { applyConcessions, concessionTotal } from './concession-math';
+import {
+  applyConcessions,
+  concessionTotal,
+  siblingDiscountFor,
+} from './concession-math';
 import { dueItems, invoiceDueDate } from './due-lines';
 import {
   GenerationContextService,
@@ -114,12 +118,11 @@ export class InvoiceGeneratorService {
       const childIndex = siblingIndices.get(student.studentId) ?? 1;
       const siblingPercent =
         discountRules.find((r) => r.childIndex === childIndex)?.percentOff ?? 0;
-      const subtotalAfterConcession =
-        sumMinor(lines.map((l) => l.amountMinor)) - concessionTotal(applied);
-      const siblingDiscount =
-        siblingPercent > 0
-          ? percentOf(subtotalAfterConcession, siblingPercent)
-          : 0n;
+      const siblingDiscount = siblingDiscountFor(
+        sumMinor(lines.map((l) => l.amountMinor)),
+        concessionTotal(applied),
+        siblingPercent,
+      );
       try {
         const invoice = await this.prisma.$transaction((tx) =>
           this.invoices.create(tx, {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import { useInView, useReducedMotion } from "framer-motion";
+import { useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { SectionHeading } from "@/components/site/ui/SectionHeading";
 import { Reveal } from "@/components/site/motion/Reveal";
 import { RoleChips } from "@/components/site/roles/RoleChips";

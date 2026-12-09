@@ -34,13 +34,21 @@ export class SmsChannel extends DevLogChannel {
     if (!message.phone) throw new Error('No phone number for user');
     const to = toE164(message.phone, this.config.get('DEFAULT_PHONE_COUNTRY'));
     if (!to) throw new Error('Phone number is not valid');
-    const { senderId, schoolId } = await this.identity.forUser(message.userId);
+    const { senderId, schoolId } = await this.identity.forUser(
+      message.userId,
+      message.schoolId,
+    );
     const sms: OutgoingSms & { schoolId?: string } = {
       to,
       message: smsText(message),
       senderId,
     };
-    if (this.isAndroidRelay && schoolId) sms.schoolId = schoolId;
+    if (this.isAndroidRelay) {
+      // Only queue on the relay phone of the school the message belongs to.
+      if (!schoolId)
+        throw new Error('No school for this SMS (relay needs one)');
+      sms.schoolId = schoolId;
+    }
     await this.sender.send(sms);
   }
 

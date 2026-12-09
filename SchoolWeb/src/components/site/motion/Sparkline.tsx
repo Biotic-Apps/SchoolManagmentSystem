@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { useId } from "react";
 import { cn } from "@/lib/site/cn";
 
@@ -26,7 +27,7 @@ export function Sparkline({ points, className, delay = 0 }: SparklineProps) {
   const gradientId = useId();
   // pathLength is drawn with a dash offset, which the reduced-motion CSS rule
   // cannot reset — so skip the entrance entirely rather than leave no line.
-  const still = useReducedMotion() ?? false;
+  const still = useReducedMotion();
   const min = Math.min(...points);
   const max = Math.max(...points);
   const span = max - min || 1;

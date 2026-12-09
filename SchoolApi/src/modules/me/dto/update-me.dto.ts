@@ -24,4 +24,13 @@ export class UpdateMeDto {
   @IsOptional()
   @Matches(PHONE_PATTERN, { message: 'phone must be a valid phone number' })
   phone?: string;
+
+  /**
+   * Required when the login email or phone changes (audit S15): a briefly
+   * held session must not be able to redirect password resets to itself.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  currentPassword?: string;
 }

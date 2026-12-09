@@ -17,6 +17,8 @@ function setup(existing: { id: string } | null, row?: object) {
   const prisma = { expenseCategory } as unknown as PrismaService;
   const access = {
     school: jest.fn().mockResolvedValue('s1'),
+    schoolToManage: jest.fn().mockResolvedValue('s1'),
+    assertManageCatalogue: jest.fn().mockResolvedValue(undefined),
   } as unknown as BranchAccess;
   const audit = { stage: jest.fn() } as unknown as AuditService;
   const scope = { assertReadSchool: jest.fn() } as unknown as Scope;

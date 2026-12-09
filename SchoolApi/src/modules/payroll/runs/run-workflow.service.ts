@@ -23,6 +23,7 @@ import { PayrollAccess } from '../payroll-access.service';
 import type { PayrollRunDto } from './dto/run.dto';
 import { payslipMonth } from '../payslips/payslip-pdf';
 import { assertRunMonthEnded } from './run-month';
+import { assertRunFresh } from './run-staleness';
 import { RunViewService } from './run-view.service';
 
 /** calculate (job) → review → … → close. Approval and payments live elsewhere. */
@@ -64,6 +65,9 @@ export class RunWorkflowService {
     if (run.status !== 'CALCULATED') {
       throw conflict('Only a CALCULATED payroll run can be reviewed');
     }
+    // audit F-02/F-03: a mid-month preview or lines older than a later input
+    // change cannot be sent for approval; recalculate first.
+    await assertRunFresh(this.prisma, run);
     await this.transition(run, 'REVIEWED', {
       reviewedById: user.id,
       reviewedAt: new Date(),

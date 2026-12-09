@@ -17,7 +17,11 @@ export type JobRunStatus = "RUNNING" | "DONE" | "FAILED";
 export interface JobRun {
   id: string;
   queue: string;
+  /** Job identifier, e.g. "fees.generateInvoices". */
   name: string;
+  /** Readable name ("Generate invoices") and module ("Fees"); optional for older API versions. */
+  label?: string | null;
+  category?: string | null;
   status: JobRunStatus | string;
   attempts?: number | null;
   error?: string | null;

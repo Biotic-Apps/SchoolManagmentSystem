@@ -3,6 +3,7 @@
     <string name="profile_name">Full name</string>
     <string name="profile_email">Email</string>
     <string name="profile_phone">Phone</string>
+    <string name="profile_current_password">Current password (to change email or phone)</string>
     <string name="profile_save">Save changes</string>
     <string name="profile_saved">Your details were updated.</string>
     <string name="profile_roles_title">Roles</string>

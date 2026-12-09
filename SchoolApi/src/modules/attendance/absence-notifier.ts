@@ -46,7 +46,9 @@ export class AbsenceNotifier {
       });
       if (claimed.count === 0) continue;
       const word = entry.status === 'ABSENT' ? 'absent' : 'late';
-      await this.notifications.notify({
+      // Outbox in the caller's transaction (audit academics-ops #4): the
+      // guardianNotifiedAt claim and the notice commit or roll back together.
+      await this.notifications.notifyInTx(db, {
         userIds: guardians.get(entry.studentId) ?? [],
         category: 'ATTENDANCE',
         title: `${entry.student.firstName} was ${word} ${when}`,

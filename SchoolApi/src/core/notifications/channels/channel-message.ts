@@ -8,6 +8,8 @@ export interface EmailExtras {
 
 export interface ChannelMessage {
   userId?: string;
+  /** School the message is about (no account, e.g. an applicant): picks sender + relay outbox. */
+  schoolId?: string | null;
   title: string;
   body: string;
   data?: Record<string, unknown>;

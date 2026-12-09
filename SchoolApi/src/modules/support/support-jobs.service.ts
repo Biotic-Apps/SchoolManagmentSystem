@@ -17,6 +17,7 @@ import type {
   JobRunQueryDto,
   SupportJobStatus,
 } from './dto/job-run.dto';
+import { jobCategory, jobLabel, readableJobError } from './job-run-display';
 
 const TO_DB: Record<SupportJobStatus, JobRunStatus> = {
   RUNNING: 'RUNNING',
@@ -55,9 +56,12 @@ function toDto(row: RunRow, retryable: boolean): JobRunDto {
     id: row.id,
     queue: row.queue,
     name: row.name,
+    label: jobLabel(row.name),
+    category: jobCategory(row.name, row.queue),
     status: FROM_DB[row.status],
     attempts: row.attempt,
-    error: row.error,
+    // Never raw ORM/SQL text (audit W9); the full message is in the server log.
+    error: readableJobError(row.error),
     startedAt: row.startedAt.toISOString(),
     finishedAt: row.finishedAt?.toISOString() ?? null,
     retriedAt: row.retriedAt?.toISOString() ?? null,

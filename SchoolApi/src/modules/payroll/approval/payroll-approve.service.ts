@@ -12,6 +12,7 @@ import { SchoolPeopleService } from '../../school-day/school-people.service';
 import { PayrollAccess } from '../payroll-access.service';
 import type { PayrollRunDto } from '../runs/dto/run.dto';
 import { assertRunMonthEnded } from '../runs/run-month';
+import { assertRunFresh } from '../runs/run-staleness';
 import { RunViewService } from '../runs/run-view.service';
 import { payslipMonth } from '../payslips/payslip-pdf';
 import { routeLines } from './approval-routing';
@@ -47,6 +48,9 @@ export class PayrollApproveService {
       throw conflict('Payroll run is awaiting super admin approval');
     }
     assertRunMonthEnded(run.month, 'approved');
+    // audit F-02/F-03: lines from before the month's last day, or older than
+    // an adjustment/structure/overtime change, must be recalculated first.
+    await assertRunFresh(this.prisma, run);
     // Super admins may approve their own prepared run (they are often the only
     // admin user). Their own salary line is still routed to another super admin
     // via routeLines(), so self-pay is never silently approved.

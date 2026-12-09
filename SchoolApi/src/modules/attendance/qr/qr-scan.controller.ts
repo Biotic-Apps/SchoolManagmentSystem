@@ -30,7 +30,10 @@ export class QrScanController {
   @Get('qr-scan/logs')
   @RequirePermission('attendance.view')
   @ApiData(QrScanLogDto, { isArray: true })
-  logs(@CurrentScope() scope: Scope): Promise<QrScanLogDto[]> {
-    return this.qrScan.recentLogs(scope);
+  logs(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+  ): Promise<QrScanLogDto[]> {
+    return this.qrScan.recentLogs(user, scope);
   }
 }

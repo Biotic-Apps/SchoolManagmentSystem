@@ -229,7 +229,10 @@ export interface SiblingDiscount {
 
 export interface FinanceDashboard {
   billedMinor: number;
+  /** Received minus refunds paid (audit F-14). */
   collectedMinor: number;
+  collectedGrossMinor?: number;
+  refundedMinor?: number;
   outstandingMinor: number;
   overdueMinor: number;
   collectionRate: number;

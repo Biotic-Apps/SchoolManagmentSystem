@@ -47,6 +47,10 @@ export interface ExpensePayment {
   reference?: string | null;
   paidOn: string;
   paidBy?: PersonRef | null;
+  paidById?: string;
+  /** Set when the payment was voided; it no longer counts towards the bill. */
+  voidedAt?: string | null;
+  voidReason?: string | null;
 }
 
 export interface Expense {
@@ -98,6 +102,8 @@ export interface ExpensePaymentInput {
   method: ExpensePaymentMethod;
   reference?: string;
   paidOn: string;
+  /** One per dialog: a retried submit can never pay twice. */
+  clientRequestId?: string;
 }
 
 /** PATCH body of a DRAFT/REJECTED expense: `null` clears the vendor, due date, bill copy or monthly repeat. */

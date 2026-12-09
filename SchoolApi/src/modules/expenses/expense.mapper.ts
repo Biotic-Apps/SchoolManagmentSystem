@@ -49,6 +49,8 @@ export function toExpenseDto(
       paidOn: formatDate(p.paidOn),
       paidById: p.paidById,
       createdAt: p.createdAt.toISOString(),
+      voidedAt: p.voidedAt?.toISOString() ?? null,
+      voidReason: p.voidReason,
     })),
     createdAt: row.createdAt.toISOString(),
   };

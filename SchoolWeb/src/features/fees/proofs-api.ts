@@ -24,10 +24,19 @@ export function useProofs(params: Query, enabled = true) {
   });
 }
 
+export interface VerifyProofInput {
+  id: string;
+  receivedOn?: string;
+  note?: string;
+  /** Corrected amount (≤ the claimed amount). */
+  amountMinor?: number;
+  /** Verify although the bank reference is already recorded. */
+  confirmDuplicateReference?: boolean;
+}
+
 export function useVerifyProof() {
   return useApiMutation({
-    mutationFn: ({ id, receivedOn, note }: { id: string; receivedOn?: string; note?: string }) =>
-      http.post(`/payment-proofs/${id}/verify`, { receivedOn, note }),
+    mutationFn: ({ id, ...body }: VerifyProofInput) => http.post(`/payment-proofs/${id}/verify`, body),
     invalidate: INVALIDATE,
     success: "Proof verified and payment recorded",
     toastError: false,

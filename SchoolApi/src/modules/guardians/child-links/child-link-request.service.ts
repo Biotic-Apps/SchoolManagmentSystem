@@ -109,6 +109,7 @@ export class ChildLinkRequestService {
       },
     });
     await this.notifications.sendDirect({
+      schoolId: student.schoolId,
       to: { phone },
       channel: 'SMS',
       title: 'eSchool verification code',

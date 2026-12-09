@@ -1,14 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
 import { parseDate } from '../../core/common/dates';
-import { conflict, invalid, notFound } from '../../core/common/errors/errors';
+import {
+  conflict,
+  forbidden,
+  invalid,
+  notFound,
+} from '../../core/common/errors/errors';
 import type { PageResult } from '../../core/common/pagination/page-result';
 import { toPageResult } from '../../core/common/pagination/paginate';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { assertDateRange } from '../../core/common/validation/date-range';
+import { isSuperAdmin } from '../../core/rbac/actor';
 import type { Scope } from '../../core/rbac/scope/scope';
 import type { AcademicSessionDto } from './dto/academic-session.dto';
 import type { CreateSessionDto } from './dto/create-session.dto';
+import type { ReopenSessionDto } from './dto/reopen-session.dto';
 import type { SessionQueryDto } from './dto/session-query.dto';
 import type { UpdateSessionDto } from './dto/update-session.dto';
 import { assertSessionOpen } from './session-lock';
@@ -17,6 +24,34 @@ import { SessionsRepository, type SessionRow } from './sessions.repository';
 
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: string }).code === 'P2002';
+
+/** "3 attendance registers, 2 terms" */
+const describe = (counts: Record<string, number>): string =>
+  Object.entries(counts)
+    .map(([kind, n]) => `${n} ${kind}`)
+    .join(', ');
+
+/** Human-readable reasons a session is not ready to close (empty = ready). */
+export function closeBlockerMessages(blockers: {
+  exams: { name: string; status: string }[];
+  pendingPromotions: number;
+  activeEnrollments: number;
+}): string[] {
+  const reasons: string[] = [];
+  if (blockers.exams.length > 0)
+    reasons.push(
+      `results not published for ${blockers.exams.map((e) => e.name).join(', ')}`,
+    );
+  if (blockers.pendingPromotions > 0)
+    reasons.push(
+      `${blockers.pendingPromotions} promotion decision(s) not applied`,
+    );
+  if (blockers.activeEnrollments > 0)
+    reasons.push(
+      `${blockers.activeEnrollments} student(s) still active without a promotion or leaving decision`,
+    );
+  return reasons;
+}
 
 @Injectable()
 export class SessionsService {
@@ -52,6 +87,7 @@ export class SessionsService {
     const startDate = parseDate(dto.startDate);
     const endDate = parseDate(dto.endDate);
     assertDateRange(startDate, endDate);
+    await this.assertNoOverlap(branch.id, startDate, endDate);
     const row = await this.repository
       .create({
         schoolId: branch.schoolId,
@@ -82,6 +118,22 @@ export class SessionsService {
       : before.startDate;
     const endDate = dto.endDate ? parseDate(dto.endDate) : before.endDate;
     assertDateRange(startDate, endDate);
+    if (
+      startDate.getTime() !== before.startDate.getTime() ||
+      endDate.getTime() !== before.endDate.getTime()
+    ) {
+      await this.assertNoOverlap(before.branchId, startDate, endDate, id);
+      const outside = await this.repository.recordsOutside(
+        id,
+        startDate,
+        endDate,
+      );
+      if (Object.keys(outside).length > 0)
+        throw conflict(
+          `The new dates would leave ${describe(outside)} outside the session`,
+          { reason: 'RECORDS_OUTSIDE_SESSION', outside },
+        );
+    }
     const row = await this.repository.update(id, {
       name: dto.name?.trim(),
       startDate,
@@ -121,11 +173,82 @@ export class SessionsService {
     assertSessionOpen(before);
     if (before.status !== 'ACTIVE')
       throw invalid('Only an ACTIVE session can be closed');
+    // backendFlows §1.3 / audit #10: results published, promotions decided.
+    const blockers = await this.repository.closeBlockers(id);
+    const reasons = closeBlockerMessages(blockers);
+    if (reasons.length > 0)
+      throw conflict(
+        `The session cannot be closed yet: ${reasons.join('; ')}`,
+        {
+          reason: 'SESSION_NOT_READY',
+          ...blockers,
+        },
+      );
     const row = await this.repository.update(id, {
       status: 'CLOSED',
       updatedById: user.id,
     });
     return this.audited('session.close', before, row);
+  }
+
+  /**
+   * Super admin only: undo a mistaken close (audit #10). The session becomes
+   * ACTIVE again, so no other session of the branch may be active.
+   */
+  async reopen(
+    user: AuthUser,
+    scope: Scope,
+    id: string,
+    dto: ReopenSessionDto,
+  ): Promise<AcademicSessionDto> {
+    if (!isSuperAdmin(user))
+      throw forbidden('Only a super admin can reopen a closed session');
+    const reason = dto.reason.trim();
+    if (reason.length < 3) throw invalid('Give a reason for reopening');
+    const before = await this.managed(scope, id);
+    if (before.status !== 'CLOSED')
+      throw invalid('Only a CLOSED session can be reopened');
+    const other = await this.repository.activeInBranch(before.branchId);
+    if (other)
+      throw conflict(
+        `Session ${other.name} is active in this branch; only one session can be active`,
+      );
+    const row = await this.repository
+      .update(id, { status: 'ACTIVE', updatedById: user.id })
+      .catch((error: unknown) => {
+        if (isUniqueViolation(error))
+          throw conflict('Another session is already active in this branch');
+        throw error;
+      });
+    const dtoAfter = toSessionDto(row);
+    this.audit.stage({
+      action: 'session.reopen',
+      entityType: 'AcademicSession',
+      entityId: row.id,
+      schoolId: row.schoolId,
+      branchId: row.branchId,
+      before: toSessionDto(before),
+      after: { ...dtoAfter, reason },
+    });
+    return dtoAfter;
+  }
+
+  private async assertNoOverlap(
+    branchId: string,
+    start: Date,
+    end: Date,
+    excludeId?: string,
+  ) {
+    const clash = await this.repository.overlapping(
+      branchId,
+      start,
+      end,
+      excludeId,
+    );
+    if (clash)
+      throw conflict(`The dates overlap session ${clash.name} of this branch`, {
+        reason: 'SESSION_OVERLAP',
+      });
   }
 
   async managed(scope: Scope, id: string): Promise<SessionRow> {

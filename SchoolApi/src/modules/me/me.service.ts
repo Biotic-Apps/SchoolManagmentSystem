@@ -1,8 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../core/audit/audit.service';
+import { LockoutService } from '../../core/auth/lockout.service';
+import { PasswordHasher } from '../../core/auth/password/password-hasher';
+import { SessionsService } from '../../core/auth/sessions/sessions.service';
 import { UserAuthPolicyService } from '../../core/auth/policy/user-auth-policy.service';
 import { TwoFactorService } from '../../core/auth/two-factor/two-factor.service';
 import { normalizePhone } from '../../core/auth/identifier';
+import { forbidden, invalid } from '../../core/common/errors/errors';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { UrlSigner } from '../../core/files/url-signer';
 import { AccessCache } from '../../core/rbac/access/access-cache';
@@ -21,6 +25,9 @@ export class MeService {
     private readonly audit: AuditService,
     private readonly twoFactor: TwoFactorService,
     private readonly policies: UserAuthPolicyService,
+    private readonly hasher: PasswordHasher,
+    private readonly lockout: LockoutService,
+    private readonly sessions: SessionsService,
   ) {}
 
   async get(user: AuthUser): Promise<MeDto> {
@@ -70,11 +77,24 @@ export class MeService {
 
   async update(user: AuthUser, dto: UpdateMeDto): Promise<MeUserDto> {
     const before = await this.repository.findUser(user.id);
+    const email = dto.email?.toLowerCase();
+    const phone = dto.phone ? normalizePhone(dto.phone) : undefined;
+    const contactChanged =
+      (email !== undefined && email !== before.email) ||
+      (phone !== undefined && phone !== before.phone);
+    if (contactChanged) await this.assertReauthenticated(user, before, dto);
+
     const after = await this.repository.updateUser(user.id, {
       name: dto.name?.trim(),
-      email: dto.email?.toLowerCase(),
-      phone: dto.phone ? normalizePhone(dto.phone) : undefined,
+      email,
+      phone,
     });
+    if (contactChanged) {
+      // Other devices must sign in again with the account's new identifier.
+      await this.sessions.revokeAllForUser(user.id, {
+        exceptFamilyId: user.sessionId,
+      });
+    }
     this.audit.stage({
       action: 'user.update_self',
       entityType: 'User',
@@ -83,5 +103,43 @@ export class MeService {
       after,
     });
     return after;
+  }
+
+  /**
+   * The login email/phone receive password resets, so changing them needs the
+   * current password (audit S15), counted toward the account lockout like
+   * `POST /auth/password/change`; a temporary password is not enough.
+   */
+  private async assertReauthenticated(
+    user: AuthUser,
+    before: { mustChangePassword: boolean },
+    dto: UpdateMeDto,
+  ): Promise<void> {
+    if (before.mustChangePassword) {
+      throw forbidden(
+        'Change your temporary password before changing your email or phone',
+      );
+    }
+    if (!dto.currentPassword) {
+      throw invalid(
+        'Enter your current password to change your email or phone',
+        [
+          {
+            field: 'currentPassword',
+            message: 'Current password is required',
+          },
+        ],
+      );
+    }
+    const account = await this.repository.credentials(user.id);
+    this.lockout.assertNotLocked(account);
+    if (
+      !(await this.hasher.verify(account.passwordHash, dto.currentPassword))
+    ) {
+      await this.lockout.registerFailure(
+        user.id,
+        'Current password is incorrect',
+      );
+    }
   }
 }

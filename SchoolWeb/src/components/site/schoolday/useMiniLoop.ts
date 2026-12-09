@@ -1,6 +1,7 @@
 "use client";
 
-import { useInView, useReducedMotion } from "framer-motion";
+import { useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { useEffect, useRef, useState } from "react";
 
 /**

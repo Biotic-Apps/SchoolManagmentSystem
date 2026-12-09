@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { GraduationCap, Search, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -54,6 +54,31 @@ const RELATION_OPTIONS = [
   { value: "GUARDIAN", label: "Guardian" },
   { value: "OTHER", label: "Other" },
 ];
+
+// Same rules as the API DTOs (PHONE_PATTERN / ID_NUMBER_PATTERN), checked before submit so "abc"
+// is caught on the form instead of coming back as an API error (audit W13).
+const PHONE_PATTERN = /^\+?[0-9][0-9\s()-]{6,19}$/;
+const CNIC_PATTERN = /^\d{5}-?\d{7}-?\d$/;
+
+/**
+ * Today in the school's time zone. `toISOString()` is UTC, so between 00:00 and 05:00 PKT the
+ * date picker refused today's date (audit W13); the API's NotFutureDate also uses school time.
+ */
+function schoolToday(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Karachi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+/** One id per filled-in form: the API returns the first application for a repeated id. */
+function newRequestId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const hex = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20)}`;
+}
 
 // ── Field wrapper ───────────────────────────────────────────
 function Field({
@@ -116,6 +141,12 @@ export default function PublicAdmissionPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; cnic?: string }>({});
+  // A state flag alone lets a fast double Enter submit twice before React re-renders (audit W13).
+  const inFlight = useRef(false);
+  const requestId = useRef<string | null>(null);
+  // Honeypot: hidden from people, so it stays empty; the API refuses it when a bot fills it.
+  const honeypot = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<ApplicationResult | null>(null);
 
   // Status checker
@@ -146,7 +177,19 @@ export default function PublicAdmissionPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlight.current) return;
     setSubmitError("");
+    const errors: { phone?: string; cnic?: string } = {};
+    if (!PHONE_PATTERN.test(guardianPhone.trim())) errors.phone = "Enter a valid phone number, e.g. 03001234567.";
+    const cnic = guardianCnic.trim();
+    if (cnic && !CNIC_PATTERN.test(cnic)) errors.cnic = "CNIC must be 13 digits, e.g. 35202-1234567-1.";
+    setFieldErrors(errors);
+    if (errors.phone || errors.cnic) {
+      document.getElementById(errors.phone ? "adm-phone-number" : "adm-cnic")?.focus();
+      return;
+    }
+    inFlight.current = true;
+    requestId.current ??= newRequestId();
     setSubmitting(true);
     try {
       const data = {
@@ -171,12 +214,18 @@ export default function PublicAdmissionPage() {
           },
         ],
         notes: notes.trim() || undefined,
+        clientRequestId: requestId.current,
+        website: honeypot.current?.value || undefined,
       };
       const res = await submitApplication(schoolCode, data);
       setResult(res);
+      // The next application (another child) is a new form.
+      requestId.current = null;
     } catch (err: unknown) {
+      // Keep the id: a retry after a timeout returns the application if the first try did create it.
       setSubmitError(err instanceof Error ? err.message : "Submission failed");
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -411,6 +460,10 @@ export default function PublicAdmissionPage() {
       {/* ── Application form tab ─────────────────────────── */}
       {tab === "apply" && (
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+            <label htmlFor="website">Leave this field empty</label>
+            <input ref={honeypot} id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+          </div>
           {/* Branch, session, class */}
           <div className="rounded-xl border border-border bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Admission Details</h2>
@@ -496,7 +549,7 @@ export default function PublicAdmissionPage() {
                   id="adm-date-of-birth"
                   type="date"
                   value={dob}
-                  max={new Date().toISOString().slice(0, 10)}
+                  max={schoolToday()}
                   onChange={(e) => setDob(e.target.value)}
                   required
                 />
@@ -556,14 +609,21 @@ export default function PublicAdmissionPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field id="adm-phone-number" label="Phone Number" required>
+              <Field id="adm-phone-number" label="Phone Number" required error={fieldErrors.phone}>
                 <Input
                   id="adm-phone-number"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={guardianPhone}
-                  onChange={(e) => setGuardianPhone(e.target.value)}
+                  onChange={(e) => {
+                    setGuardianPhone(e.target.value);
+                    if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                  }}
                   placeholder="e.g. 03001234567"
                   required
+                  maxLength={20}
+                  aria-invalid={fieldErrors.phone ? true : undefined}
                 />
               </Field>
               <Field id="adm-email" label="Email">
@@ -576,11 +636,16 @@ export default function PublicAdmissionPage() {
                   maxLength={254}
                 />
               </Field>
-              <Field id="adm-cnic" label="CNIC" className="sm:col-span-2">
+              <Field id="adm-cnic" label="CNIC" className="sm:col-span-2" error={fieldErrors.cnic}>
                 <Input
                   id="adm-cnic"
+                  inputMode="numeric"
+                  aria-invalid={fieldErrors.cnic ? true : undefined}
                   value={guardianCnic}
-                  onChange={(e) => setGuardianCnic(e.target.value)}
+                  onChange={(e) => {
+                    setGuardianCnic(e.target.value);
+                    if (fieldErrors.cnic) setFieldErrors((prev) => ({ ...prev, cnic: undefined }));
+                  }}
                   placeholder="e.g. 35202-1234567-1"
                   maxLength={15}
                 />

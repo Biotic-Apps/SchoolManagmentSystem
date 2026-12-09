@@ -95,3 +95,111 @@ describe('OnlinePaymentsService.initiate amount', () => {
     expect(initiate).not.toHaveBeenCalled();
   });
 });
+
+describe('OnlinePaymentsService.callback binding (audit C3)', () => {
+  function callbackSetup(
+    verified: unknown,
+    online: Record<string, unknown> | null,
+  ) {
+    const gateway = {
+      key: 'EASYPAISA',
+      verifyCallback: jest.fn().mockResolvedValue(verified),
+    };
+    const prisma = {
+      onlinePayment: {
+        findUnique: jest.fn().mockResolvedValue(online),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      invoice: { findUnique: jest.fn() },
+      payment: { findUniqueOrThrow: jest.fn() },
+    };
+    const service = new OnlinePaymentsService(
+      prisma as never,
+      { find: () => gateway } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+    const req = { headers: {}, body: {}, query: {} };
+    return { service, prisma, req };
+  }
+
+  it('rejects a callback with no signed order reference', async () => {
+    const { service, req } = callbackSetup(
+      { invoiceId: 'inv1', amountMinor: 5000000n, reference: 'x1' },
+      null,
+    );
+    await expect(service.callback('easypaisa', req)).rejects.toMatchObject({
+      code: ErrorCode.VALIDATION_FAILED,
+    });
+  });
+
+  it('rejects an order reference that was never started', async () => {
+    const { service, prisma, req } = callbackSetup(
+      {
+        invoiceId: 'inv1',
+        amountMinor: 500000n,
+        reference: 'R1',
+        orderRef: 'R1',
+      },
+      null,
+    );
+    await expect(service.callback('easypaisa', req)).rejects.toBeDefined();
+    expect(prisma.invoice.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('rejects an amount that differs from the payment started', async () => {
+    const { service, prisma, req } = callbackSetup(
+      {
+        invoiceId: 'other',
+        amountMinor: 5000000n,
+        reference: 'R1',
+        orderRef: 'R1',
+      },
+      {
+        id: 'op1',
+        gateway: 'EASYPAISA',
+        invoiceId: 'inv1',
+        amountMinor: 500000n,
+        paymentId: null,
+      },
+    );
+    await expect(service.callback('easypaisa', req)).rejects.toBeDefined();
+    const [[updateArgs]] = prisma.onlinePayment.update.mock.calls as [
+      [{ data: { status: string } }],
+    ];
+    expect(updateArgs.data.status).toBe('FAILED');
+    expect(prisma.invoice.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('returns the existing payment for a replayed callback', async () => {
+    const { service, prisma, req } = callbackSetup(
+      {
+        invoiceId: 'inv1',
+        amountMinor: 500000n,
+        reference: 'R1',
+        orderRef: 'R1',
+      },
+      {
+        id: 'op1',
+        gateway: 'EASYPAISA',
+        invoiceId: 'inv1',
+        amountMinor: 500000n,
+        paymentId: 'p1',
+      },
+    );
+    prisma.payment.findUniqueOrThrow.mockResolvedValue({
+      id: 'p1',
+      receiptNo: 'R-1',
+    });
+    await expect(service.callback('easypaisa', req)).resolves.toEqual({
+      received: true,
+      paymentId: 'p1',
+      receiptNo: 'R-1',
+    });
+    expect(prisma.invoice.findUnique).not.toHaveBeenCalled();
+  });
+});

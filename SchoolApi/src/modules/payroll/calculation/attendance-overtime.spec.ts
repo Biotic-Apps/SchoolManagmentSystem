@@ -31,6 +31,7 @@ describe('attendance tally', () => {
       halfDays: 0,
       paidLeave: 1,
       unpaidLeave: 0,
+      notEmployed: 0,
       unmarked: 1,
     });
   });

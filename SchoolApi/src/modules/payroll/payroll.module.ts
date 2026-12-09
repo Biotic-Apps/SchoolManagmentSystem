@@ -16,6 +16,7 @@ import { OvertimeSyncService } from './overtime/overtime-sync.service';
 import { OvertimeController } from './overtime/overtime.controller';
 import { OvertimeService } from './overtime/overtime.service';
 import { PayrollAccess } from './payroll-access.service';
+import { PayrollPaymentVoidService } from './payments/payment-void.service';
 import { PayrollPaymentsService } from './payments/payroll-payments.service';
 import { PayslipRenderer } from './payslips/payslip.renderer';
 import { PayslipsController } from './payslips/payslips.controller';
@@ -60,6 +61,7 @@ import { PayrollStaffService } from './staff-setup/payroll-staff.service';
     PayrollLinesApprovalHandler,
     PayrollPayslipsProcessor,
     PayrollPaymentsService,
+    PayrollPaymentVoidService,
     PayslipsService,
     PayslipRenderer,
     RunPayslipsService,

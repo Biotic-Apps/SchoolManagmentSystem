@@ -77,7 +77,12 @@ export class ProofReviewService {
       : proof.paidOn;
     if (receivedOn > parseDate(schoolDate()))
       throw invalid('receivedOn cannot be in the future');
-    await this.verifier.verify(user, proof, receivedOn, dto.note);
+    await this.verifier.verify(user, proof, receivedOn, {
+      note: dto.note,
+      amountMinor:
+        dto.amountMinor !== undefined ? BigInt(dto.amountMinor) : undefined,
+      confirmDuplicateReference: dto.confirmDuplicateReference === true,
+    });
     return this.reader.dto(id);
   }
 

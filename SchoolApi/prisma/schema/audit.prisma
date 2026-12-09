@@ -185,6 +185,8 @@ model Notification {
   data      Json?
   readAt    DateTime? @map("read_at") @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// "<notify dedupe key>:<userId>": a retried send job skips recipients it already reached (audit #3).
+  dedupeKey String?   @unique @map("dedupe_key")
 
   user       User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
   deliveries NotificationDelivery[]
@@ -226,15 +228,15 @@ model File {
   archivedAt   DateTime?      @map("archived_at") @db.Timestamptz(3)
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  school        School?    @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  uploadedBy    User       @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
-  schoolLogos   School[]   @relation("SchoolLogo")
-  studentPhotos Student[]  @relation("StudentPhoto")
-  staffPhotos   Staff[]    @relation("StaffPhoto")
-  documents     Document[] @relation("DocumentFile")
-  idCards       IdCard[]   @relation("IdCardFile")
+  school        School?       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  uploadedBy    User          @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  schoolLogos   School[]      @relation("SchoolLogo")
+  studentPhotos Student[]     @relation("StudentPhoto")
+  staffPhotos   Staff[]       @relation("StaffPhoto")
+  documents     Document[]    @relation("DocumentFile")
+  idCards       IdCard[]      @relation("IdCardFile")
   staffIdCards  StaffIdCard[] @relation("StaffIdCardFile")
-  hrLetters     HrLetter[]   @relation("HrLetterFile")
+  hrLetters     HrLetter[]    @relation("HrLetterFile")
 
   @@index([schoolId])
   @@index([uploadedById])

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/site/use-reduced-motion";
 import { CountUp } from "@/components/site/motion/CountUp";
 
 const RADIUS = 80;
@@ -44,7 +45,8 @@ export function AttendanceRing({ value, label }: { value: number; label: string 
           initial={{ pathLength: reduced ? share : 0 }}
           whileInView={{ pathLength: share }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 1.6, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          // `reduced` is false while hydrating (use-reduced-motion.ts), so the still ring comes from here.
+          transition={reduced ? { duration: 0 } : { duration: 1.6, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
         />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">

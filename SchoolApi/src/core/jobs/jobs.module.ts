@@ -11,10 +11,11 @@ import { JobProcessorRegistry } from './job-processor.registry';
 import { JobRunner } from './job-runner';
 import { JobScheduler } from './job-scheduler';
 import { jobsDriverFromEnv } from './jobs-driver';
-import { ACTIVE_QUEUES } from './queues';
+import { ACTIVE_QUEUES, LONG_MAINTENANCE_QUEUE } from './queues';
 import { redisOptionsFromUrl } from './redis-connection';
 import { registerQueues } from './register-queues';
 import { DocumentsWorker } from './workers/documents.worker';
+import { LongMaintenanceWorker } from './workers/long-maintenance.worker';
 import { MaintenanceWorker } from './workers/maintenance.worker';
 import { NotificationsWorker } from './workers/notifications.worker';
 import { PayrollWorker } from './workers/payroll.worker';
@@ -50,6 +51,7 @@ export class JobsModule {
           }),
         }),
         registerQueues(...ACTIVE_QUEUES),
+        BullModule.registerQueue({ name: LONG_MAINTENANCE_QUEUE }),
       ],
       providers: [
         ...SHARED,
@@ -61,6 +63,7 @@ export class JobsModule {
         ImportsWorker,
         PayrollWorker,
         MaintenanceWorker,
+        LongMaintenanceWorker,
       ],
       exports: EXPORTS,
     };

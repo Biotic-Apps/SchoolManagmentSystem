@@ -6,6 +6,7 @@ import { DetailList } from "@/components/shared/DetailList";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { formatDateTime, formatNumber, humanize } from "@/lib/format";
+import { jobCategory, jobTitle } from "../../failed-job-columns";
 import type { SupportJobsState } from "../../use-support-jobs";
 
 export function JobDetailDrawer({ section }: { section: SupportJobsState }) {
@@ -17,8 +18,8 @@ export function JobDetailDrawer({ section }: { section: SupportJobsState }) {
     <DetailDrawer
       open={detail.open}
       onOpenChange={detail.onOpenChange}
-      title={humanize(job.name)}
-      description={`${humanize(job.queue)} queue`}
+      title={jobTitle(job)}
+      description={`${jobCategory(job)} · runs on the ${humanize(job.queue).toLowerCase()} queue`}
       actions={
         section.canEdit &&
         job.status === "FAILED" && (
@@ -35,6 +36,7 @@ export function JobDetailDrawer({ section }: { section: SupportJobsState }) {
           { label: "Attempts", value: formatNumber(job.attempts) },
           { label: "Started", value: formatDateTime(job.startedAt ?? job.createdAt) },
           { label: "Finished", value: formatDateTime(job.finishedAt) },
+          { label: "Job", value: <span className="font-mono text-caption">{job.name}</span> },
           { label: "Job ID", value: <span className="font-mono text-caption">{job.id}</span> },
         ]}
       />

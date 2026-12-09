@@ -30,16 +30,35 @@ export class ResultPublishService {
     const exam = await this.access.manage(scope, id);
     if (exam.status !== 'RESULTS_APPROVED')
       throw conflict('Only approved results can be published');
-    const updated = await this.prisma.exam.updateMany({
-      where: { id, status: 'RESULTS_APPROVED' },
-      data: {
-        status: 'PUBLISHED',
-        publishedAt: new Date(),
-        publishedById: user.id,
-        version: { increment: 1 },
-      },
+    const results = await this.prisma.examResult.findMany({
+      where: { examId: id },
+      select: { id: true, examId: true, studentId: true, schoolId: true },
     });
-    if (updated.count === 0) throw conflict('The exam changed; try again');
+    const guardianIds = await this.people.guardianUserIds(
+      results.map((r) => r.studentId),
+    );
+    // Guardians are told through the outbox, written with the status change
+    // and sent after commit: a queue error can no longer fail (500) a publish
+    // that was already saved, and a lost notice is re-sent (audit academics-ops #4).
+    const outboxId = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.exam.updateMany({
+        where: { id, status: 'RESULTS_APPROVED' },
+        data: {
+          status: 'PUBLISHED',
+          publishedAt: new Date(),
+          publishedById: user.id,
+          version: { increment: 1 },
+        },
+      });
+      if (updated.count === 0) throw conflict('The exam changed; try again');
+      return this.notifications.stage(tx, {
+        userIds: guardianIds,
+        category: 'RESULT',
+        title: 'Results published',
+        body: `${exam.name} results are now available.`,
+        data: { examId: id },
+      });
+    });
     this.audit.stage({
       action: 'exam.publish',
       entityType: 'Exam',
@@ -50,10 +69,6 @@ export class ResultPublishService {
       after: { status: 'PUBLISHED' },
     });
 
-    const results = await this.prisma.examResult.findMany({
-      where: { examId: id },
-      select: { id: true, examId: true, studentId: true, schoolId: true },
-    });
     for (const result of results) {
       try {
         await this.reportCards.issue(user, result, user.id, true);
@@ -62,15 +77,7 @@ export class ResultPublishService {
         this.logger.error(`Report card request failed for ${result.id}`, error);
       }
     }
-    await this.notifications.notify({
-      userIds: await this.people.guardianUserIds(
-        results.map((r) => r.studentId),
-      ),
-      category: 'RESULT',
-      title: 'Results published',
-      body: `${exam.name} results are now available.`,
-      data: { examId: id },
-    });
+    await this.notifications.publish([outboxId]);
     return this.mapper.withPapers(id);
   }
 }

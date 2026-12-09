@@ -2,6 +2,8 @@ export interface ProfileInput {
   name: string;
   email: string | null;
   phone: string | null;
+  /** Required by the API when email or phone changes. */
+  currentPassword?: string;
 }
 
 export type NotificationCategory =

@@ -158,6 +158,11 @@ model PayrollPayment {
   reference   String?
   paidOn      DateTime      @map("paid_on") @db.Date
   paidById    String        @map("paid_by_id") @db.Uuid
+  // Voided (wrong amount / double entry, audit F-04): kept for the record but
+  // no longer counted in the line's paidMinor or anywhere money is totalled.
+  voidedAt    DateTime?     @map("voided_at") @db.Timestamptz(3)
+  voidedById  String?       @map("voided_by_id") @db.Uuid
+  voidReason  String?       @map("void_reason")
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   run  PayrollRun  @relation(fields: [runId], references: [id], onDelete: Restrict)

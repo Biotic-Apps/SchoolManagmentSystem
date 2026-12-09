@@ -22,6 +22,7 @@ fun ProfileRoute(
         onNameChange = viewModel::onNameChange,
         onEmailChange = viewModel::onEmailChange,
         onPhoneChange = viewModel::onPhoneChange,
+        onCurrentPasswordChange = viewModel::onCurrentPasswordChange,
         onSave = viewModel::onSave,
         onChangePassword = onChangePassword,
         onDeviceSessions = onDeviceSessions,

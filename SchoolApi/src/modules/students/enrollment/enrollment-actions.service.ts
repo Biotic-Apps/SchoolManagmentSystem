@@ -4,6 +4,7 @@ import { parseDate } from '../../../core/common/dates';
 import { conflict, invalid } from '../../../core/common/errors/errors';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
+import { LeaverInvoicesService } from '../../finance-core/leaver-invoices.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import type {
   ChangeSectionDto,
@@ -23,6 +24,7 @@ export class EnrollmentActionsService {
     private readonly access: StudentAccessService,
     private readonly writer: EnrollmentWriter,
     private readonly audit: AuditService,
+    private readonly leavers: LeaverInvoicesService,
   ) {}
 
   async withdraw(
@@ -41,12 +43,12 @@ export class EnrollmentActionsService {
     });
     if (open > 0) throw conflict('Cancel the open transfer first');
 
-    const row = await this.prisma.$transaction(async (tx) => {
+    const { row, invoices } = await this.prisma.$transaction(async (tx) => {
       await tx.student.update({
         where: { id: studentId },
         data: { status: 'WITHDRAWN', updatedById: user.id },
       });
-      return tx.enrollment.update({
+      const ended = await tx.enrollment.update({
         where: { id: current.id },
         data: {
           status: 'WITHDRAWN',
@@ -56,6 +58,14 @@ export class EnrollmentActionsService {
         },
         include: ENROLLMENT_INCLUDE,
       });
+      // Months after leaving are not owed: drafts cancelled, issued ones listed.
+      const leaver = await this.leavers.afterLeaving(
+        tx,
+        studentId,
+        effective,
+        user.id,
+      );
+      return { row: ended, invoices: leaver };
     });
     this.audit.stage({
       action: 'student.withdraw',
@@ -64,7 +74,12 @@ export class EnrollmentActionsService {
       schoolId: student.schoolId,
       branchId: current.branchId,
       before: { enrollmentStatus: 'ACTIVE' },
-      after: { enrollmentStatus: 'WITHDRAWN', ...dto },
+      after: {
+        enrollmentStatus: 'WITHDRAWN',
+        ...dto,
+        cancelledInvoiceIds: invoices.cancelledIds,
+        openInvoiceIds: invoices.openIds,
+      },
     });
     return toEnrollmentDto(row);
   }

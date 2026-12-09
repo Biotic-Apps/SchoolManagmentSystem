@@ -9,6 +9,13 @@ import { UrlSigner } from '../../../core/files/url-signer';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { today } from '../../../core/common/week';
+import { formatDate } from '../../../core/common/dates';
+import { forbidden, invalid } from '../../../core/common/errors/errors';
+import { schoolTime } from '../../../core/common/school-time';
+import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { WorkingDayService } from '../../school-day/working-day.service';
+import { assertPayrollOpen } from '../../staff-attendance/staff-entry-rules';
+import { RegistersService } from '../registers.service';
 import { fullName } from '../../students/student.mapper';
 import { currentEnrollment } from '../../students/student-scope';
 import type {
@@ -23,6 +30,9 @@ export class QrScanService {
     private readonly prisma: PrismaService,
     private readonly signer: UrlSigner,
     private readonly audit: AuditService,
+    private readonly registers: RegistersService,
+    private readonly people: SchoolPeopleService,
+    private readonly workingDays: WorkingDayService,
   ) {}
 
   async scan(
@@ -77,39 +87,14 @@ export class QrScanService {
       if (existingEntry) {
         result = 'ALREADY_MARKED';
       } else {
-        // Find or create the register for the section, then mark PRESENT
+        // Security (audit H3): go through the normal register save, so the writer
+        // check (class teacher / managed proxy), session, working day and the
+        // register state (submitted / locked) all apply exactly as on the register.
         if (enrollment) {
-          const register = await this.prisma.attendanceRegister.upsert({
-            where: {
-              sectionId_date: {
-                sectionId: enrollment.sectionId,
-                date: dateToday,
-              },
-            },
-            create: {
-              schoolId: student.schoolId,
-              branchId: enrollment.section.branchId,
-              sessionId: enrollment.sessionId,
-              sectionId: enrollment.sectionId,
-              date: dateToday,
-              createdById: user.id,
-              updatedById: user.id,
-            },
-            update: {},
-          });
-          await this.prisma.attendanceEntry.upsert({
-            where: {
-              registerId_studentId: {
-                registerId: register.id,
-                studentId: student.id,
-              },
-            },
-            create: {
-              registerId: register.id,
-              studentId: student.id,
-              status: 'PRESENT',
-            },
-            update: { status: 'PRESENT' },
+          await this.registers.save(user, scope, {
+            sectionId: enrollment.sectionId,
+            date: formatDate(dateToday),
+            entries: [{ studentId: student.id, status: 'PRESENT' }],
           });
           result = 'MARKED';
         } else {
@@ -160,6 +145,32 @@ export class QrScanService {
     });
 
     if (staff) {
+      // Security (audit H3): the same rules as the staff register (PUT /staff-attendance):
+      // attendance.approve on a managed branch, never one's own row, working day,
+      // not before joining, and not in a month whose payroll is finalised.
+      if (!user.permissions.has('attendance.approve'))
+        throw forbidden('You cannot mark staff attendance');
+      scope.assertManageBranch({
+        id: staff.branchId,
+        schoolId: staff.schoolId,
+      });
+      const own = await this.people.staffOfUser(user.id);
+      if (own?.id === staff.id)
+        throw forbidden('You cannot mark your own attendance');
+      if (dateToday < staff.joinDate)
+        throw invalid(`${staff.name} has not joined yet`);
+      await this.workingDays.assertWorkingDay(staff.branchId, dateToday);
+      const payrollRun = await this.prisma.payrollRun.findUnique({
+        where: {
+          branchId_month: {
+            branchId: staff.branchId,
+            month: formatDate(dateToday).slice(0, 7),
+          },
+        },
+        select: { status: true },
+      });
+      assertPayrollOpen(dateToday, payrollRun);
+
       // Check if already marked today
       const existingStaffAtt = await this.prisma.staffAttendance.findFirst({
         where: {
@@ -172,7 +183,7 @@ export class QrScanService {
       if (existingStaffAtt) {
         if (dto.type === 'OUT' && !existingStaffAtt.checkOut) {
           // Mark check-out time
-          const checkOutTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const checkOutTime = schoolTime(now);
           await this.prisma.staffAttendance.update({
             where: { id: existingStaffAtt.id },
             data: { checkOut: checkOutTime },
@@ -182,7 +193,7 @@ export class QrScanService {
           result = 'ALREADY_MARKED';
         }
       } else {
-        const checkInTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const checkInTime = schoolTime(now);
         await this.prisma.staffAttendance.create({
           data: {
             schoolId: staff.schoolId,
@@ -256,11 +267,23 @@ export class QrScanService {
     };
   }
 
-  async recentLogs(scope: Scope, limit = 20): Promise<QrScanLogDto[]> {
+  async recentLogs(
+    user: AuthUser,
+    scope: Scope,
+    limit = 20,
+  ): Promise<QrScanLogDto[]> {
+    // Security (audit H4): parents never see scan logs; staff see their own scans,
+    // school-level managers see the whole school's.
+    if (scope.guardian) return [];
     const logs = await this.prisma.qrScanLog.findMany({
       where: scope.global
         ? {}
-        : { schoolId: { in: [...scope.memberSchoolIds] } },
+        : {
+            OR: [
+              { scannedById: user.id },
+              { schoolId: { in: [...scope.schoolIds] } },
+            ],
+          },
       orderBy: { scannedAt: 'desc' },
       take: limit,
     });

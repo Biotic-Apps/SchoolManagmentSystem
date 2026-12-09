@@ -10,10 +10,12 @@ import {
 } from '../../core/common/pagination/paginate';
 import { assertNotFutureDay } from '../../core/common/time-checks';
 import type { AuthUser } from '../../core/common/types/auth-user';
+import { FileRefService } from '../../core/files/file-ref.service';
 import { UrlSigner } from '../../core/files/url-signer';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { BranchAccess } from '../expenses/branch-access';
+import { FinanceSettingsService } from '../finance-core/settings/finance-settings.service';
 import type {
   CreateIncomeDto,
   IncomeQueryDto,
@@ -29,6 +31,8 @@ export class IncomeService {
     private readonly access: BranchAccess,
     private readonly signer: UrlSigner,
     private readonly audit: AuditService,
+    private readonly files: FileRefService,
+    private readonly finance: FinanceSettingsService,
   ) {}
 
   private view(row: IncomeRow): IncomeDto {
@@ -85,6 +89,14 @@ export class IncomeService {
     assertNotFutureDay(dto.receivedOn, 'receivedOn');
     const branch = await this.access.manage(scope, dto.branchId);
     await this.assertActiveCategory(branch.schoolId, dto.categoryId);
+    await this.finance.assertOpen(
+      branch.id,
+      parseDate(dto.receivedOn),
+      'income',
+    );
+    if (dto.receiptFileId) {
+      await this.assertReceiptFile(branch.schoolId, user.id, dto.receiptFileId);
+    }
     const row = await this.prisma.income.create({
       data: {
         schoolId: branch.schoolId,
@@ -122,6 +134,19 @@ export class IncomeService {
     const before = await this.findManaged(scope, id);
     if (dto.categoryId && dto.categoryId !== before.categoryId) {
       await this.assertActiveCategory(before.schoolId, dto.categoryId);
+    }
+    // Period lock (audit F-12): neither the old nor the new date may be in
+    // closed books.
+    await this.finance.assertOpen(before.branchId, before.receivedOn, 'income');
+    if (dto.receivedOn) {
+      await this.finance.assertOpen(
+        before.branchId,
+        parseDate(dto.receivedOn),
+        'income',
+      );
+    }
+    if (dto.receiptFileId && dto.receiptFileId !== before.receiptFileId) {
+      await this.assertReceiptFile(before.schoolId, user.id, dto.receiptFileId);
     }
     await this.prisma.income.update({
       where: { id },
@@ -163,6 +188,7 @@ export class IncomeService {
     reason: string,
   ): Promise<void> {
     const row = await this.findManaged(scope, id);
+    await this.finance.assertOpen(row.branchId, row.receivedOn, 'income');
     await this.prisma.income.delete({ where: { id } });
     this.audit.stage({
       action: 'income.delete',
@@ -172,6 +198,23 @@ export class IncomeService {
       branchId: row.branchId,
       before: this.view(row),
       after: { reason },
+    });
+  }
+
+  /**
+   * Audit S6: the receipt must be a clean document/attachment the caller
+   * uploaded or that belongs to a school they manage; otherwise the signed
+   * receipt URL would stream any file id.
+   */
+  private async assertReceiptFile(
+    schoolId: string,
+    userId: string,
+    fileId: string,
+  ): Promise<void> {
+    await this.files.assertUsable(fileId, {
+      schoolId,
+      userId,
+      purposes: ['DOCUMENT', 'ATTACHMENT'],
     });
   }
 

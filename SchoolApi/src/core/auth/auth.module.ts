@@ -71,6 +71,7 @@ import { UserAccountRepository } from './user-account.repository';
     { provide: APP_GUARD, useClass: PolicyGuard },
   ],
   exports: [
+    LockoutService,
     PasswordHasher,
     SessionsService,
     AuthStateCache,
