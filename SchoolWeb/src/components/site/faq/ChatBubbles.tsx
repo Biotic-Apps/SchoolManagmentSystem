@@ -33,7 +33,7 @@ export function ChatBubbles() {
       initial="hidden"
       whileInView="shown"
       viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-      className="relative mt-10 hidden max-w-sm overflow-hidden rounded-[1.4rem] bg-surface p-5 shadow-[0_24px_50px_-30px_rgb(42_31_107/0.5)] ring-1 ring-line sm:block"
+      className="relative mt-10 hidden max-w-sm overflow-hidden rounded-[1.4rem] bg-surface p-5 shadow-[0_24px_50px_-30px_rgb(46_37_112/0.5)] ring-1 ring-line sm:block"
     >
       <div className="pointer-events-none absolute -right-10 -top-10 size-32 rounded-full bg-brand-300/30 blur-2xl" />
 

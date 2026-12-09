@@ -49,7 +49,7 @@ export function Hero() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <MagneticLink
                 href={SIGN_IN_URL}
-                className="gradient-button text-white shadow-[0_14px_30px_-12px_rgb(123_104_238/0.7)] hover:shadow-[0_18px_38px_-12px_rgb(236_72_153/0.55)]"
+                className="gradient-button text-white shadow-[0_14px_30px_-12px_rgb(97_77_222/0.7)] hover:shadow-[0_18px_38px_-12px_rgb(117_99_227/0.55)]"
               >
                 {HERO_COPY.signIn}
                 <ArrowRight

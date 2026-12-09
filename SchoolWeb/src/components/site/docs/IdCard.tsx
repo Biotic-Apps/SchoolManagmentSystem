@@ -17,7 +17,7 @@ export function IdCard() {
       className="rounded-[12px]"
     >
       <div className="flex h-full flex-col">
-        <div className="relative h-[92px] bg-[linear-gradient(150deg,#7b68ee,#4c3d99)] px-3 pt-3 text-white">
+        <div className="relative h-[92px] bg-[linear-gradient(150deg,#614dde,#43369c)] px-3 pt-3 text-white">
           <div className="absolute -right-6 -top-8 size-24 rounded-full bg-white/10" />
           <div className="relative flex items-center gap-1.5">
             <Crest size={20} className="ring-white/30" />
@@ -29,7 +29,7 @@ export function IdCard() {
         </div>
 
         <div className="relative -mt-9 flex justify-center">
-          <div className="flex size-[66px] items-center justify-center rounded-[14px] bg-[linear-gradient(160deg,#fce7f3,#ede9fe)] text-[20px] font-bold text-brand-700 ring-[3px] ring-white">
+          <div className="flex size-[66px] items-center justify-center rounded-[14px] bg-[linear-gradient(160deg,#ebe8fc,#ebe8fc)] text-[20px] font-bold text-brand-700 ring-[3px] ring-white">
             AF
           </div>
         </div>

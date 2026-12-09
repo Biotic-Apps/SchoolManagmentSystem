@@ -53,9 +53,9 @@ export function BentoCard({ children, index, className }: BentoCardProps) {
         onPointerLeave={onLeave}
         className={cn(
           "group relative h-full overflow-hidden rounded-[1.4rem] border border-line bg-surface p-5 sm:p-6",
-          "shadow-[0_1px_2px_rgb(42_31_107/0.04),0_18px_40px_-28px_rgb(42_31_107/0.35)]",
+          "shadow-[0_1px_2px_rgb(46_37_112/0.04),0_18px_40px_-28px_rgb(46_37_112/0.35)]",
           "transition-[transform,box-shadow,border-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          "hover:border-brand-200 hover:shadow-[0_1px_2px_rgb(42_31_107/0.05),0_28px_50px_-26px_rgb(123_104_238/0.45)]",
+          "hover:border-brand-200 hover:shadow-[0_1px_2px_rgb(46_37_112/0.05),0_28px_50px_-26px_rgb(97_77_222/0.45)]",
         )}
       >
         {/* A soft light that follows the cursor across the card. */}
@@ -64,7 +64,7 @@ export function BentoCard({ children, index, className }: BentoCardProps) {
           className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
           style={{
             background:
-              "radial-gradient(420px circle at var(--glow-x, 50%) var(--glow-y, 0%), rgb(123 104 238 / 0.09), transparent 60%)",
+              "radial-gradient(420px circle at var(--glow-x, 50%) var(--glow-y, 0%), rgb(97 77 222 / 0.09), transparent 60%)",
           }}
         />
         <div className="relative h-full">{children}</div>

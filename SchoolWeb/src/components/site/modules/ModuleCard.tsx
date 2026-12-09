@@ -9,7 +9,7 @@ import { MODULE_ICONS, TONE_GRADIENTS } from "@/components/site/modules/moduleIc
 /* The glow ring: a radial gradient at the cursor, masked down to a 1px frame. */
 const RING_STYLE: CSSProperties = {
   background:
-    "radial-gradient(260px circle at var(--spot-x, -999px) var(--spot-y, -999px), rgb(123 104 238 / 0.95), rgb(236 72 153 / 0.45) 40%, transparent 70%)",
+    "radial-gradient(260px circle at var(--spot-x, -999px) var(--spot-y, -999px), rgb(97 77 222 / 0.95), rgb(117 99 227 / 0.45) 40%, transparent 70%)",
   WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
   WebkitMaskComposite: "xor",
   mask: "linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)",
@@ -19,7 +19,7 @@ const RING_STYLE: CSSProperties = {
 /* The soft light inside the card that follows the cursor. */
 const GLOW_STYLE: CSSProperties = {
   background:
-    "radial-gradient(340px circle at var(--spot-x, -999px) var(--spot-y, -999px), rgb(123 104 238 / 0.13), transparent 65%)",
+    "radial-gradient(340px circle at var(--spot-x, -999px) var(--spot-y, -999px), rgb(97 77 222 / 0.13), transparent 65%)",
 };
 
 type ModuleCardProps = { entry: ModuleEntry; wide: boolean };
@@ -46,7 +46,7 @@ export const ModuleCard = forwardRef<HTMLElement, ModuleCardProps>(function Modu
       transition={{ type: "spring", stiffness: 260, damping: 30, mass: 0.9 }}
       className={cn(
         "group relative isolate overflow-hidden rounded-[1.35rem] bg-surface p-6 ring-1 ring-inset ring-line",
-        "shadow-[0_1px_2px_rgb(42_31_107/0.04),0_14px_30px_-22px_rgb(42_31_107/0.35)]",
+        "shadow-[0_1px_2px_rgb(46_37_112/0.04),0_14px_30px_-22px_rgb(46_37_112/0.35)]",
         wide && "sm:col-span-2",
       )}
     >

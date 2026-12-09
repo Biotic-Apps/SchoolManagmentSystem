@@ -88,7 +88,7 @@ export function FeeChallan() {
     >
       <div className="grid h-full grid-cols-3">
         {CHALLAN.copies.map((t, i) => (
-          <div key={t} className={i > 0 ? "border-l border-dashed border-[#c4b5fd]" : undefined}>
+          <div key={t} className={i > 0 ? "border-l border-dashed border-[#bbb0f2]" : undefined}>
             <Copy title={t} />
           </div>
         ))}

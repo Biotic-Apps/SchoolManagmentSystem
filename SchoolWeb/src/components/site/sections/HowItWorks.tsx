@@ -44,7 +44,7 @@ export function HowItWorks() {
         >
           <div
             ref={fillRef}
-            className="h-full origin-top rounded-full bg-gradient-to-b from-brand-500 via-brand-400 to-accent-500 shadow-[0_0_14px_rgb(123_104_238/0.55)]"
+            className="h-full origin-top rounded-full bg-gradient-to-b from-brand-500 via-brand-400 to-accent-500 shadow-[0_0_14px_rgb(97_77_222/0.55)]"
           />
         </div>
 

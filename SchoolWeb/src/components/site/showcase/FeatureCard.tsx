@@ -40,7 +40,7 @@ export function FeatureCard({
         ref.current = node;
         cardRef(node);
       }}
-      className="relative h-full origin-top overflow-hidden rounded-[32px] border border-brand-200/70 bg-surface shadow-[0_30px_80px_-40px_rgb(42_31_107/0.45)] will-change-transform"
+      className="relative h-full origin-top overflow-hidden rounded-[32px] border border-brand-200/70 bg-surface shadow-[0_30px_80px_-40px_rgb(46_37_112/0.45)] will-change-transform"
     >
       <div
         aria-hidden

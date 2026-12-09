@@ -47,7 +47,7 @@ export function CompareSlider() {
         </span>
 
         <motion.div className="pointer-events-none absolute inset-y-0 w-0" style={{ left: handleLeft }}>
-          <span className="absolute inset-y-0 -left-px w-0.5 bg-white shadow-[0_0_0_1px_rgb(42_31_107/0.15)]" />
+          <span className="absolute inset-y-0 -left-px w-0.5 bg-white shadow-[0_0_0_1px_rgb(46_37_112/0.15)]" />
           <span
             role="slider"
             tabIndex={0}

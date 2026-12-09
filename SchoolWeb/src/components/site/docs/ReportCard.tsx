@@ -96,7 +96,7 @@ export function ReportCard() {
               </div>
             ))}
           </div>
-          <div className="flex flex-col items-center justify-center rounded-[3px] bg-[linear-gradient(150deg,#7b68ee,#4c3d99)] text-white">
+          <div className="flex flex-col items-center justify-center rounded-[3px] bg-[linear-gradient(150deg,#614dde,#43369c)] text-white">
             <p className="text-[5.5px] uppercase tracking-[0.14em] text-brand-100">Overall grade</p>
             <p className="text-[22px] font-bold leading-none">{REPORT_SUMMARY.grade}</p>
             <p className="mt-0.5 text-brand-100">{REPORT_SUMMARY.percent} · Position {REPORT_SUMMARY.position}</p>

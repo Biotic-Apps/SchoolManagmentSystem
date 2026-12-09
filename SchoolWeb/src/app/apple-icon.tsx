@@ -17,7 +17,7 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          backgroundImage: "linear-gradient(140deg, #9B8BF4, #7B68EE 55%, #6A5ACD)",
+          backgroundImage: "linear-gradient(140deg, #8B7CE8, #614DDE 55%, #5242C4)",
         }}
       >
         {/* lucide GraduationCap, inlined: satori cannot render a React component. */}

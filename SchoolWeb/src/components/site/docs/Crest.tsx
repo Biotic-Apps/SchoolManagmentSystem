@@ -7,7 +7,7 @@ export function Crest({ size = 26, className }: { size?: number; className?: str
     <span
       style={{ width: size, height: size }}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-[30%] bg-[linear-gradient(150deg,#7b68ee,#4c3d99)] text-white ring-2 ring-brand-100",
+        "inline-flex shrink-0 items-center justify-center rounded-[30%] bg-[linear-gradient(150deg,#614dde,#43369c)] text-white ring-2 ring-brand-100",
         className,
       )}
     >

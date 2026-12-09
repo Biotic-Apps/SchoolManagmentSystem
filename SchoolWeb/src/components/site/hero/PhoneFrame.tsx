@@ -43,7 +43,7 @@ export function PhoneFrame({
     <div
       className={cn(
         "relative aspect-[9/18.5] rounded-[18px] bg-[#1d1838] p-[4px] sm:rounded-[32px] sm:p-[6px]",
-        "shadow-[0_2px_6px_rgb(42_31_107/0.12),0_36px_60px_-22px_rgb(42_31_107/0.55)]",
+        "shadow-[0_2px_6px_rgb(46_37_112/0.12),0_36px_60px_-22px_rgb(46_37_112/0.55)]",
         className,
       )}
     >

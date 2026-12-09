@@ -63,7 +63,7 @@ const PILL_TONES: Record<PillTone, string> = {
   ok: "bg-brand-50 text-brand-700",
   warn: "bg-amber-50 text-amber-700",
   danger: "bg-rose-50 text-rose-600",
-  info: "bg-sky-50 text-sky-700",
+  info: "bg-brand-50 text-brand-800",
   neutral: "bg-slate-100 text-slate-600",
 };
 

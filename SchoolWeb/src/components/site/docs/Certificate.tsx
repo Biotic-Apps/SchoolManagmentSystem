@@ -15,7 +15,7 @@ function Seal() {
         <span className={`${TAIL} rotate-[14deg] bg-brand-700`} />
         <span className={`${TAIL} -rotate-[14deg] bg-brand-500`} />
       </div>
-      <div className="relative flex size-[52px] items-center justify-center rounded-full bg-[conic-gradient(#7b68ee,#4c3d99,#7b68ee,#4c3d99,#7b68ee)] shadow-[0_3px_8px_-2px_rgb(42_31_107/0.5)]">
+      <div className="relative flex size-[52px] items-center justify-center rounded-full bg-[conic-gradient(#614dde,#43369c,#614dde,#43369c,#614dde)] shadow-[0_3px_8px_-2px_rgb(46_37_112/0.5)]">
         <div className="flex size-[40px] flex-col items-center justify-center rounded-full border border-dashed border-white/60 bg-brand-600 text-white">
           <Star className="size-3 fill-white" strokeWidth={0} />
           <span className="mt-[1px] text-[4.5px] font-bold uppercase tracking-[0.12em]">First</span>
@@ -47,7 +47,7 @@ export function Certificate() {
         <p className="mt-2.5 font-serif text-[21px] font-semibold leading-tight tracking-[-0.01em] text-brand-900">
           {CERTIFICATE.title}
         </p>
-        <span className="mt-1.5 h-px w-24 bg-[linear-gradient(90deg,transparent,#7b68ee,transparent)]" />
+        <span className="mt-1.5 h-px w-24 bg-[linear-gradient(90deg,transparent,#614dde,transparent)]" />
         <p className="mt-2.5 text-[7px] text-[#5b6070]">{CERTIFICATE.lead}</p>
         <p className="mt-1 font-[cursive] text-[22px] leading-tight text-brand-800">{DEMO_STUDENT.name}</p>
         <p className="mt-0.5 text-[6.5px] text-[#8b8fa3]">

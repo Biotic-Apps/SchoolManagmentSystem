@@ -20,7 +20,7 @@ export function Logo({
           "grid size-9 shrink-0 place-items-center rounded-[0.75rem] text-white",
           onDark
             ? "bg-white/15 ring-1 ring-white/25"
-            : "bg-[linear-gradient(140deg,#9B8BF4,#7B68EE_55%,#6A5ACD)] shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_2px_6px_-2px_rgb(123_104_238/0.55)]",
+            : "bg-[linear-gradient(140deg,#9B8BF4,#614dde_55%,#5242c4)] shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_2px_6px_-2px_rgb(97_77_222/0.55)]",
         )}
       >
         <GraduationCap aria-hidden className="size-5" strokeWidth={2} />

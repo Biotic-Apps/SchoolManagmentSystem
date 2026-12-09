@@ -13,7 +13,7 @@ import { NAV_COPY, SITE } from "@/lib/site/content";
  */
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-[linear-gradient(180deg,#1E1650,#2A1F6B)] text-white">
+    <footer className="relative overflow-hidden bg-[linear-gradient(180deg,#1E1650,#2e2570)] text-white">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"

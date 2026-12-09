@@ -12,7 +12,6 @@ import { ReadOnlyNotice } from "../ReadOnlyNotice";
 import { SettingsFormActions } from "../SettingsFormActions";
 import { BrandPreview } from "./BrandPreview";
 import { FooterField } from "./FooterField";
-import { PrimaryColorField } from "./PrimaryColorField";
 import { SchoolLogoSetting } from "./SchoolLogoSetting";
 
 interface SchoolSettingsFormProps {
@@ -36,9 +35,6 @@ export function SchoolSettingsForm({ schoolId, settings, canEdit }: SchoolSettin
                 <SchoolLogoSetting logo={school.logo} />
                 <TextField name="displayName" label="Display name" required maxLength={120} />
               </FormSection>
-              <FormSection title="Brand colour" description="Used for buttons and highlights on the login screen and top bar.">
-                <PrimaryColorField color={school.color} />
-              </FormSection>
               <FormSection title="Printed footers">
                 <FooterField name="receiptFooter" label="Receipt footer" hint="Printed at the bottom of fee receipts." />
                 <FooterField name="reportCardFooter" label="Report card footer" hint="Printed at the bottom of report cards." />
@@ -58,14 +54,13 @@ export function SchoolSettingsForm({ schoolId, settings, canEdit }: SchoolSettin
                 dirty={school.dirty}
                 submitting={school.submitting}
                 onDiscard={school.discard}
-                blocked={!school.color.passes}
               />
             )}
           </CardContent>
         </Card>
         <BrandPreview
-          color={school.color.value}
-          passes={school.color.passes}
+          color=""
+          passes
           name={school.displayName?.trim() || settings.displayName}
           logoUrl={school.logo.previewUrl}
           className="lg:sticky lg:top-6"

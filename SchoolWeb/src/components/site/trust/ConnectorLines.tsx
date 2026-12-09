@@ -45,9 +45,9 @@ export function ConnectorLines({
           x2={w}
           y2="0"
         >
-          <stop offset="0%" stopColor="#ec4899" />
-          <stop offset="50%" stopColor="#7b68ee" />
-          <stop offset="100%" stopColor="#ec4899" />
+          <stop offset="0%" stopColor="#7563e3" />
+          <stop offset="50%" stopColor="#614dde" />
+          <stop offset="100%" stopColor="#7563e3" />
         </linearGradient>
       </defs>
       {lines.map((line, i) => {
@@ -84,7 +84,7 @@ export function ConnectorLines({
               cx={line.end.x}
               cy={line.end.y}
               r={on ? 5 : 3}
-              fill={on ? "#ec4899" : "#a78bfa"}
+              fill={on ? "#7563e3" : "#8b7ce8"}
               initial={{ opacity: 0 }}
               animate={drawn ? { opacity: 1 } : undefined}
               transition={{ delay: 1.2 + i * 0.12 }}

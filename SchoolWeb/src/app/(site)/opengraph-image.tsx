@@ -42,7 +42,7 @@ export default function OpengraphImage() {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              backgroundImage: "linear-gradient(140deg, #9B8BF4, #7B68EE 55%, #6A5ACD)",
+              backgroundImage: "linear-gradient(140deg, #9B8BF4, #614dde 55%, #5242c4)",
             }}
           >
             {/* lucide GraduationCap, inlined: satori cannot render a React component. */}
@@ -89,7 +89,7 @@ export default function OpengraphImage() {
           {POINTS.map((item) => (
             <span key={item} style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span
-                style={{ width: 8, height: 8, borderRadius: 99, backgroundColor: "#7B68EE" }}
+                style={{ width: 8, height: 8, borderRadius: 99, backgroundColor: "#614dde" }}
               />
               <span style={{ fontSize: 22, color: "#5b5670" }}>{item}</span>
             </span>

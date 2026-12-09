@@ -39,7 +39,7 @@ function Ring({ riders, className }: { riders: Rider[]; className: string }) {
             style={{ transform: `translate(-50%, -50%) rotate(${-angle}deg)` }}
           >
             <div className="hero-orbit-upright">
-              <span className="grid size-10 place-items-center rounded-full border border-white/80 bg-white/95 shadow-[0_8px_20px_-8px_rgb(42_31_107/0.35)]">
+              <span className="grid size-10 place-items-center rounded-full border border-white/80 bg-white/95 shadow-[0_8px_20px_-8px_rgb(46_37_112/0.35)]">
                 <Icon className={cn("size-[1.15rem]", tone)} strokeWidth={2.1} />
               </span>
             </div>

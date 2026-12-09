@@ -37,17 +37,17 @@ export function ShieldLock({ className }: { className?: string }) {
       />
       <svg
         viewBox="0 0 200 230"
-        className="relative h-auto w-full drop-shadow-[0_30px_40px_rgb(42_31_107/0.35)]"
+        className="relative h-auto w-full drop-shadow-[0_30px_40px_rgb(46_37_112/0.35)]"
       >
         <defs>
           <linearGradient id={fillId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#8f7cf3" />
-            <stop offset="55%" stopColor="#5b4bc7" />
-            <stop offset="100%" stopColor="#2a1f6b" />
+            <stop offset="55%" stopColor="#5242c4" />
+            <stop offset="100%" stopColor="#2e2570" />
           </linearGradient>
           <linearGradient id={edgeId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#c4b5fd" />
-            <stop offset="100%" stopColor="#f472b6" />
+            <stop offset="0%" stopColor="#bbb0f2" />
+            <stop offset="100%" stopColor="#8b7ce8" />
           </linearGradient>
         </defs>
 
@@ -93,8 +93,8 @@ export function ShieldLock({ className }: { className?: string }) {
           transition={{ delay: 0.55, duration: 0.5, ease: EASE }}
         >
           <rect x="66" y="108" width="68" height="56" rx="12" fill="#fff" />
-          <circle cx="100" cy="130" r="7" fill="#5b4bc7" />
-          <rect x="97" y="132" width="6" height="16" rx="3" fill="#5b4bc7" />
+          <circle cx="100" cy="130" r="7" fill="#5242c4" />
+          <rect x="97" y="132" width="6" height="16" rx="3" fill="#5242c4" />
         </motion.g>
       </svg>
     </div>

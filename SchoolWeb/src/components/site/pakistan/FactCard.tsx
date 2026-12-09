@@ -57,7 +57,7 @@ export function FactCard({ fact }: { fact: Fact }) {
       {/* A soft glow that wakes up behind the icon on hover. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-[radial-gradient(closest-side,rgb(236_72_153/0.3),transparent)] opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        className="pointer-events-none absolute -right-10 -top-10 size-48 rounded-full bg-[radial-gradient(closest-side,rgb(117_99_227/0.3),transparent)] opacity-0 transition-opacity duration-500 group-hover:opacity-100"
       />
       <div className="relative flex items-start justify-between gap-4">
         <p className="bg-gradient-to-br from-white to-brand-200 bg-clip-text text-[2.2rem] font-semibold leading-none tracking-[-0.04em] text-transparent">

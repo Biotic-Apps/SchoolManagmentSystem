@@ -14,12 +14,12 @@ export function BuiltForPakistan() {
   return (
     <section
       id="built-for-pakistan"
-      className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#1e1650_0%,#2a1f6b_45%,#3b2d8f_100%)] py-24 text-white sm:py-28 lg:py-32"
+      className="relative isolate overflow-hidden bg-[linear-gradient(160deg,#1e1650_0%,#2e2570_45%,#3b2d8f_100%)] py-24 text-white sm:py-28 lg:py-32"
     >
       {/* Ambient light and a faint dot grid, all static and behind the content. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -left-60 -top-40 size-[48rem] rounded-full bg-[radial-gradient(closest-side,rgb(123_104_238/0.32),transparent)]" />
-        <div className="absolute -bottom-40 -right-52 size-[44rem] rounded-full bg-[radial-gradient(closest-side,rgb(236_72_153/0.22),transparent)]" />
+        <div className="absolute -left-60 -top-40 size-[48rem] rounded-full bg-[radial-gradient(closest-side,rgb(97_77_222/0.32),transparent)]" />
+        <div className="absolute -bottom-40 -right-52 size-[44rem] rounded-full bg-[radial-gradient(closest-side,rgb(117_99_227/0.22),transparent)]" />
         <div className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:linear-gradient(180deg,black,transparent_85%)]" />
       </div>
 

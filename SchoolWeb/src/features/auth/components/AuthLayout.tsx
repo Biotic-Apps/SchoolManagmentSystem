@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useBranding } from "@/features/branding/api";
-import { brandStyle } from "@/features/branding/brand-style";
 import { useInitialBranding } from "@/features/branding/initial-branding";
 import { BrandLogo } from "@/features/branding/components/BrandLogo";
 import "@/app/styles/auth.css";
@@ -17,7 +16,7 @@ interface AuthLayoutProps {
   children: ReactNode;
 }
 
-/** Shell for the sign-in, forgot-password and reset-password pages, in the school's branding. */
+/** Shell for the sign-in, forgot-password and reset-password pages, with the school's name and logo (colour is always the eSchool purple). */
 export function AuthLayout({ title, description, footer, children }: AuthLayoutProps) {
   // Seeded from the (auth) layout's server fetch, so the first paint already has the school colour.
   const { data: branding } = useBranding(null, useInitialBranding());
@@ -25,7 +24,6 @@ export function AuthLayout({ title, description, footer, children }: AuthLayoutP
 
   return (
     <main
-      style={brandStyle(branding?.primaryColor)}
       className="grid min-h-dvh grid-cols-1 overflow-x-hidden bg-surface lg:h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:overflow-hidden"
     >
       <AuthBrandPanel schoolName={schoolName} logoUrl={branding?.logoUrl} />

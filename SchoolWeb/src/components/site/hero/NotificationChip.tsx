@@ -40,7 +40,7 @@ export function NotificationChip({
       transition={{ delay, type: "spring", stiffness: 260, damping: 18 }}
     >
       <div className={cn("hero-bob", late && "hero-bob--late")}>
-        <div className="flex items-center gap-2.5 rounded-2xl border border-white/70 bg-white/95 py-2 pl-2 pr-3.5 shadow-[0_14px_34px_-14px_rgb(42_31_107/0.45)]">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-white/70 bg-white/95 py-2 pl-2 pr-3.5 shadow-[0_14px_34px_-14px_rgb(46_37_112/0.45)]">
           <span
             className={cn(
               "grid size-8 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white",

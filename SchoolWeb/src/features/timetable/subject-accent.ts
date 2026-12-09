@@ -1,15 +1,14 @@
 import type { CSSProperties } from "react";
 
-// Quiet, distinguishable hues from the token set (no raw hex), one per subject.
+// Shades of the one brand purple (owner, 2026-12-09), one per subject; the subject name tells them apart.
 const ACCENTS = [
-  "var(--chart-1)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--accent-cyan)",
-  "var(--accent-pink)",
-  "var(--accent-green)",
-  "var(--info)",
-  "var(--chart-5)",
+  "var(--brand-600)",
+  "var(--brand-300)",
+  "var(--brand-800)",
+  "var(--brand-500)",
+  "var(--brand-200)",
+  "var(--brand-900)",
+  "var(--brand-700)",
 ];
 
 /** Stable accent colour for a subject (same subject, same colour on every grid). */

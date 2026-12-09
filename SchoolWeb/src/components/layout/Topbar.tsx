@@ -8,7 +8,6 @@ import { useSignOut } from "@/features/auth/use-sign-out";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { TopbarBrand } from "./TopbarBrand";
-import { useTopbarBrandStyle } from "./use-topbar-brand-style";
 import { UserMenu } from "./UserMenu";
 
 interface TopbarProps {
@@ -18,13 +17,11 @@ interface TopbarProps {
 export function Topbar({ onOpenMenu }: TopbarProps) {
   const { session, switchRole, activeChildId, selectChild } = useSession();
   const signOut = useSignOut();
-  const brandStyle = useTopbarBrandStyle();
   if (!session) return null;
   const isParent = session.activeRole === "PARENT";
 
   return (
     <header
-      style={brandStyle}
       className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface px-2 sm:h-15 sm:gap-3 sm:px-6">
       <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu" onClick={onOpenMenu}>
         <Menu />

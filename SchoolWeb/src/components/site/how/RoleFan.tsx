@@ -14,9 +14,9 @@ import { useLoopStep } from "./useLoopStep";
 const ICONS: LucideIcon[] = [School, GraduationCap, Calculator, UserRound];
 const TONES = [
   "from-brand-500 to-brand-700",
-  "from-sky-400 to-indigo-500",
+  "from-brand-300 to-brand-600",
   "from-violet-400 to-brand-600",
-  "from-accent-400 to-accent-600",
+  "from-brand-600 to-brand-900",
 ];
 /** Where each avatar lands when the fan opens: an offset from centre (in container
  *  width units, so it fits at 360px and at 1440px) a drop that

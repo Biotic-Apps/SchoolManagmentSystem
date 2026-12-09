@@ -36,7 +36,7 @@ export function FaqItem({ q, a, open, onToggle, baseId, index }: FaqItemProps) {
         "relative overflow-hidden rounded-2xl bg-surface ring-1 ring-inset transition-[box-shadow] duration-300",
         open
           ? "shadow-[0_18px_40px_-22px_rgb(91_75_199/0.55)] ring-brand-200"
-          : "shadow-[0_1px_2px_rgb(42_31_107/0.04)] ring-line hover:ring-brand-200",
+          : "shadow-[0_1px_2px_rgb(46_37_112/0.04)] ring-line hover:ring-brand-200",
       )}
     >
       <span

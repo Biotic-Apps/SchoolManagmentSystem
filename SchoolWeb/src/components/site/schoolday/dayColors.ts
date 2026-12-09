@@ -6,12 +6,12 @@
 export const DAY_STOPS = [
   "#f5a524",
   "#fb8a3c",
-  "#f472b6",
-  "#ec4899",
-  "#a78bfa",
-  "#7b68ee",
-  "#5b4bc7",
-  "#2a1f6b",
+  "#8b7ce8",
+  "#7563e3",
+  "#8b7ce8",
+  "#614dde",
+  "#5242c4",
+  "#2e2570",
 ] as const;
 
 /** The whole day as one CSS gradient, morning on the left (or top). */

@@ -22,8 +22,8 @@ export function AttendanceRing({ value, label }: { value: number; label: string 
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="size-full -rotate-90" aria-hidden>
         <defs>
           <linearGradient id="attendance-ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#7b68ee" />
-            <stop offset="100%" stopColor="#ec4899" />
+            <stop offset="0%" stopColor="#614dde" />
+            <stop offset="100%" stopColor="#7563e3" />
           </linearGradient>
         </defs>
         <circle
@@ -31,7 +31,7 @@ export function AttendanceRing({ value, label }: { value: number; label: string 
           cy={SIZE / 2}
           r={RADIUS}
           fill="none"
-          stroke="rgb(123 104 238 / 0.12)"
+          stroke="rgb(97 77 222 / 0.12)"
           strokeWidth={STROKE}
         />
         <motion.circle

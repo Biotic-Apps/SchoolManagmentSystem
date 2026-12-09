@@ -1,28 +1,28 @@
 /*
  * Marketing-site tokens (src/app/(site)/** and src/components/site/** only).
  * Ported from the AuditWithUS site, recoloured to eSchool purple: `brand-*` is the purple ramp around
- * the app's primary #7B68EE. The portal uses none of these class names, so adding them changes no
+ * the app's primary #614DDE. The portal uses none of these class names, so adding them changes no
  * portal screen. `background`, `surface` and `info` already exist in globals.css and are reused.
  */
 @theme {
-  --color-brand-50: #f5f3ff;
-  --color-brand-100: #ede9fe;
-  --color-brand-200: #ddd6fe;
-  --color-brand-300: #c4b5fd;
-  --color-brand-400: #a78bfa;
-  --color-brand-500: #7b68ee;
-  --color-brand-600: #6a5acd;
-  --color-brand-700: #5b4bc7;
-  --color-brand-800: #4c3d99;
-  --color-brand-900: #2a1f6b;
+  --color-brand-50: #f4f2fd;
+  --color-brand-100: #ebe8fc;
+  --color-brand-200: #d8d2f8;
+  --color-brand-300: #bbb0f2;
+  --color-brand-400: #8b7ce8;
+  --color-brand-500: #614dde;
+  --color-brand-600: #5242c4;
+  --color-brand-700: #4a3bb0;
+  --color-brand-800: #43369c;
+  --color-brand-900: #2e2570;
 
-  --color-accent-50: #fdf2f8;
-  --color-accent-100: #fce7f3;
-  --color-accent-200: #fbcfe8;
-  --color-accent-400: #f472b6;
-  --color-accent-500: #ec4899;
-  --color-accent-600: #db2777;
-  --color-accent-700: #be185d;
+  --color-accent-50: #f4f2fd;
+  --color-accent-100: #ebe8fc;
+  --color-accent-200: #d8d2f8;
+  --color-accent-400: #8b7ce8;
+  --color-accent-500: #7563e3;
+  --color-accent-600: #614dde;
+  --color-accent-700: #5242c4;
 
   --color-ink-50: #f8fafc;
   --color-ink-100: #f1f5f9;
@@ -36,12 +36,12 @@
   --color-ink-900: #0f172a;
   --color-ink-950: #020617;
 
-  --color-tile-green: #7b68ee;
-  --color-tile-indigo: #6366f1;
-  --color-tile-rose: #f43f5e;
-  --color-tile-blue: #3b82f6;
-  --color-tile-sky: #0ea5e9;
-  --color-tile-violet: #8b5cf6;
+  --color-tile-green: #614dde;
+  --color-tile-indigo: #5242c4;
+  --color-tile-rose: #7563e3;
+  --color-tile-blue: #43369c;
+  --color-tile-sky: #8b7ce8;
+  --color-tile-violet: #614dde;
 
   --color-surface-sunken: #f7f5ff;
   --color-foreground: #1f2037;
@@ -52,7 +52,7 @@
   --color-field: #f3f0ff;
 
   --radius-panel: 1.15rem;
-  --shadow-soft: 0 1px 2px rgb(42 31 107 / 0.04), 0 1px 3px rgb(42 31 107 / 0.06);
-  --shadow-lift: 0 1px 2px rgb(42 31 107 / 0.05), 0 12px 28px -14px rgb(42 31 107 / 0.22);
-  --shadow-glow: 0 0 0 4px rgb(123 104 238 / 0.14);
+  --shadow-soft: 0 1px 2px rgb(46 37 112 / 0.04), 0 1px 3px rgb(46 37 112 / 0.06);
+  --shadow-lift: 0 1px 2px rgb(46 37 112 / 0.05), 0 12px 28px -14px rgb(46 37 112 / 0.22);
+  --shadow-glow: 0 0 0 4px rgb(97 77 222 / 0.14);
 }

@@ -14,7 +14,7 @@ export function AndroidApp() {
     <section id="android-app" className="relative isolate overflow-hidden bg-brand-900">
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(90%_80%_at_85%_40%,var(--color-brand-600),transparent_60%),radial-gradient(70%_60%_at_0%_100%,rgb(236_72_153/0.22),transparent_60%),linear-gradient(160deg,var(--color-brand-800),var(--color-brand-900))]"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(90%_80%_at_85%_40%,var(--color-brand-600),transparent_60%),radial-gradient(70%_60%_at_0%_100%,rgb(117_99_227/0.22),transparent_60%),linear-gradient(160deg,var(--color-brand-800),var(--color-brand-900))]"
       />
       <div
         aria-hidden

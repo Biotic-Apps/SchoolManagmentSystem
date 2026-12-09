@@ -28,7 +28,7 @@ export function DocFan() {
           className="absolute left-1/2 top-0 origin-top"
           style={{ width: FAN_STAGE.w, height: FAN_STAGE.h, transform: `translateX(-50%) scale(${scale})` }}
         >
-          <div aria-hidden className="absolute inset-x-[12%] bottom-[6%] top-[14%] rounded-full bg-[radial-gradient(closest-side,rgb(123_104_238/0.16),transparent)]" />
+          <div aria-hidden className="absolute inset-x-[12%] bottom-[6%] top-[14%] rounded-full bg-[radial-gradient(closest-side,rgb(97_77_222/0.16),transparent)]" />
           {DOCS.map(({ id, w, h, Doc, fan, stack }, i) => {
             const on = active === id;
             const pose = spread ? fan : stack;

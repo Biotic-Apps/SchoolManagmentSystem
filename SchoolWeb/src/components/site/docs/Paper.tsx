@@ -23,7 +23,7 @@ export function Paper({ width, height, children, className, label }: PaperProps)
       aria-label={label}
       style={style}
       className={cn(
-        "relative overflow-hidden rounded-[4px] bg-white text-[#1f2037] shadow-[0_1px_1px_rgb(42_31_107/0.06),0_2px_6px_rgb(42_31_107/0.06),0_18px_40px_-18px_rgb(42_31_107/0.35)] ring-1 ring-black/[0.04]",
+        "relative overflow-hidden rounded-[4px] bg-white text-[#1f2037] shadow-[0_1px_1px_rgb(46_37_112/0.06),0_2px_6px_rgb(46_37_112/0.06),0_18px_40px_-18px_rgb(46_37_112/0.35)] ring-1 ring-black/[0.04]",
         className,
       )}
     >

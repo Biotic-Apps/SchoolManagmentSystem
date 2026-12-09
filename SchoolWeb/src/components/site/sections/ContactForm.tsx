@@ -236,7 +236,7 @@ export function ContactForm() {
       <button
         type="submit"
         disabled={status === "sending"}
-        className="gradient-button inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[0.95rem] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(123_104_238/0.6)] transition-[transform,box-shadow] hover:-translate-y-0.5 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+        className="gradient-button inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 text-[0.95rem] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(97_77_222/0.6)] transition-[transform,box-shadow] hover:-translate-y-0.5 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
       >
         {status === "sending" ? (
           <>

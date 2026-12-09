@@ -27,7 +27,7 @@ function grade(pct: number) {
 const GRADE_TONE: Record<string, string> = {
   "A+": "bg-brand-600 text-white",
   A: "bg-brand-100 text-brand-800",
-  B: "bg-sky-50 text-sky-700",
+  B: "bg-brand-50 text-brand-700",
   C: "bg-amber-50 text-amber-700",
   D: "bg-rose-50 text-rose-600",
   F: "bg-rose-500 text-white",

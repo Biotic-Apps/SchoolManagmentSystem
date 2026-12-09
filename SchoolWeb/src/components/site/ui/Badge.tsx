@@ -46,7 +46,7 @@ export function EyebrowPill({
         "inline-flex items-center gap-2 rounded-full px-3 py-1 text-[0.7rem] font-semibold uppercase tracking-[0.14em] ring-1 ring-inset",
         onDark
           ? "bg-white/10 text-white ring-white/20 backdrop-blur-sm"
-          : "bg-surface text-brand-700 ring-brand-200 shadow-[0_6px_18px_-10px_rgb(123_104_238/0.6)]",
+          : "bg-surface text-brand-700 ring-brand-200 shadow-[0_6px_18px_-10px_rgb(97_77_222/0.6)]",
         className,
       )}
     >

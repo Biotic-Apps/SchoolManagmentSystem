@@ -66,7 +66,7 @@ export function useTimelineScroll(
           .to(dot, {
             scale: 1,
             color: "#ffffff",
-            backgroundColor: "#7b68ee",
+            backgroundColor: "#614dde",
             duration: 0.4,
             ease: "back.out(3)",
           })

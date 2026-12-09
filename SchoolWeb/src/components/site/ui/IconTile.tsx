@@ -9,9 +9,9 @@ export type TileTone = "purple" | "indigo" | "rose" | "blue" | "sky" | "violet";
 // Written out in full because Tailwind only keeps classes it can see. These are
 // the six fills the dashboard itself uses on its stat cards, each with a glow
 // of its own colour so the tile sits on the card rather than being pasted on.
-// `purple` is the brand fill itself (#7B68EE).
+// `purple` is the brand fill itself (#614dde).
 const TONES: Record<TileTone, string> = {
-  purple: "bg-brand-500 shadow-[0_8px_16px_-8px_rgb(123_104_238/0.55)]",
+  purple: "bg-brand-500 shadow-[0_8px_16px_-8px_rgb(97_77_222/0.55)]",
   indigo: "bg-tile-indigo shadow-[0_8px_16px_-8px_rgb(99_102_241/0.55)]",
   rose: "bg-tile-rose shadow-[0_8px_16px_-8px_rgb(244_63_94/0.55)]",
   blue: "bg-tile-blue shadow-[0_8px_16px_-8px_rgb(59_130_246/0.55)]",

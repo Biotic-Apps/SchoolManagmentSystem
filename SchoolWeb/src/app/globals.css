@@ -54,9 +54,10 @@
   --error-border: #FECDCA;
   /* Error text on dark surfaces (camera box, dark overlays): #DC2626 is only 3.7:1 there. */
   --error-on-dark: #FCA5A5;
-  --info: #2563EB;
-  --info-soft: #EFF6FF;
-  --info-border: #BFDBFE;
+  /* Info uses the brand purple: one accent colour across the product (owner, 2026-12-09). */
+  --info: var(--brand-700);
+  --info-soft: var(--brand-50);
+  --info-border: var(--brand-200);
   --neutral: #475467;
   --neutral-soft: #F2F4F7;
   --neutral-border: #E4E7EC;
