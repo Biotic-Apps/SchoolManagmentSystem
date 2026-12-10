@@ -10,6 +10,12 @@ function routeOf(item: AppNotification): string | null {
   return typeof route === "string" && route.startsWith("/") && !route.startsWith("//") ? route : null;
 }
 
+/** The child a notification is about, when the data names one. */
+function childOf(item: AppNotification): string | null {
+  const id = item.data?.studentId;
+  return typeof id === "string" ? id : null;
+}
+
 /**
  * Ids already listed when the panel first showed its items. Only items that arrive later (while it is
  * open) get an entrance; reopening or a refetch with the same items shows them still.
@@ -22,7 +28,7 @@ function useFreshItems(open: boolean, items: AppNotification[] | undefined) {
 }
 
 export function useNotificationBell() {
-  const { status } = useSession();
+  const { status, session, activeChildId, selectChild } = useSession();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const live = status === "authenticated";
@@ -47,6 +53,12 @@ export function useNotificationBell() {
     onItemSelect: (item: AppNotification) => {
       if (!item.readAt) markRead.mutate(item.id);
       const route = routeOf(item);
+      // A parent opening another child's notification switches to that child first (live QA: the
+      // leave-approved link opened Requests for the selected sibling, which showed nothing).
+      const child = childOf(item);
+      if (route && child && child !== activeChildId && session?.children.some((c) => c.id === child)) {
+        selectChild(child);
+      }
       if (route) {
         setOpen(false);
         router.push(route);

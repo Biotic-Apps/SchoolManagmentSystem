@@ -19,7 +19,7 @@ export function useNoticeForm(
 
   const server = useServerForm<NoticeFormValues, Notice>({
     schema: noticeSchema,
-    defaultValues: noticeDefaults(notice, context.branchId),
+    defaultValues: noticeDefaults(notice),
     onSubmit: (values) => save.mutateAsync({ id: notice?.id, input: toNoticeInput(values, context.schoolId) }),
     onSuccess: async (saved) => {
       onDone();

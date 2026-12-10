@@ -16,7 +16,8 @@ function totals(rows: SectionAttendanceRow[]) {
     leave,
     total,
     unmarked: Math.max(0, total - marked),
-    percent: marked ? Math.round(((present + late) / marked) * 100) : null,
+    // Leave is left out of the percent (same rule as the API, register and dashboard).
+    percent: marked - leave ? Math.round(((present + late) / (marked - leave)) * 100) : null,
   };
 }
 

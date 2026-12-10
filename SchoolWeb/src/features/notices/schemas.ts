@@ -22,11 +22,13 @@ export const noticeSchema = z
   );
 export type NoticeFormValues = z.infer<typeof noticeSchema>;
 
-export const noticeDefaults = (notice: Notice | null, branchId: string | null): NoticeFormValues => ({
+export const noticeDefaults = (notice: Notice | null): NoticeFormValues => ({
   title: notice?.title ?? "",
   body: notice?.body ?? "",
   schoolWide: notice?.audience.schoolWide ?? false,
-  branchIds: notice?.audience.branchIds ?? (branchId ? [branchId] : []),
+  // Nothing pre-ticked (live QA): recipients add up, so a pre-ticked branch sent a
+  // "Grade 1" notice to the whole branch.
+  branchIds: notice?.audience.branchIds ?? [],
   classIds: notice?.audience.classIds ?? [],
   sectionIds: notice?.audience.sectionIds ?? [],
   staffOnly: notice?.audience.staffOnly ?? false,

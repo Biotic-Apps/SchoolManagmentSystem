@@ -10,6 +10,7 @@ import { formatMoney } from "@/lib/format";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/Table";
 import { formatDate } from "@/lib/format";
+import { cn } from "@/lib/cn";
 import { NUMERIC_COLUMN } from "@/lib/table";
 import { useFormContext } from "react-hook-form";
 import type { PaymentFormValues } from "../../payment-schemas";
@@ -49,16 +50,22 @@ export function PaymentAllocationPreview({ payment }: { payment: PaymentForm }) 
               <TableRow className="hover:bg-transparent">
                 <TableHead>Invoice</TableHead>
                 <TableHead className="hidden sm:table-cell">Due date</TableHead>
-                <TableHead className={NUMERIC_COLUMN}>Balance</TableHead>
+                <TableHead className={cn(NUMERIC_COLUMN, "hidden sm:table-cell")}>Balance</TableHead>
                 <TableHead className={NUMERIC_COLUMN}>Allocated</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {preview.rows.map((row, index) => (
                 <TableRow key={row.invoice.id}>
-                  <TableCell className="whitespace-nowrap font-medium">{row.invoice.invoiceNo}</TableCell>
+                  <TableCell className="font-medium">
+                    <span className="break-all sm:whitespace-nowrap">{row.invoice.invoiceNo}</span>
+                    {/* Phones: the balance sits under the invoice number so Allocated stays on screen. */}
+                    <span className="block text-caption font-normal text-fg-muted sm:hidden">
+                      Balance <MoneyText amountMinor={row.invoice.balanceMinor} />
+                    </span>
+                  </TableCell>
                   <TableCell className="hidden whitespace-nowrap sm:table-cell">{formatDate(row.invoice.dueDate)}</TableCell>
-                  <TableCell className={NUMERIC_COLUMN}>
+                  <TableCell className={cn(NUMERIC_COLUMN, "hidden sm:table-cell")}>
                     <MoneyText amountMinor={row.invoice.balanceMinor} />
                   </TableCell>
                   <TableCell className={NUMERIC_COLUMN}>

@@ -176,12 +176,24 @@ export class ApprovalService {
       await this.runHandler(id, next.status, tx);
       // Outbox: sent only if the decision commits, re-sent if the queue was
       // down; never fails the saved decision (audit academics-ops #4).
+      // A child's request (student leave) names the child, so a parent's app
+      // and web open it with that child selected (live phone QA).
+      const leave =
+        request.entityType === 'LeaveRequest'
+          ? await tx.leaveRequest.findUnique({
+              where: { id: request.entityId },
+              select: { studentId: true },
+            })
+          : null;
       return this.notifications.stage(tx, {
         userIds: [request.requestedById],
         category: 'APPROVAL',
         title: `${request.title}: ${next.status.toLowerCase()}`,
         body: dto.comment ?? `Your request was ${dto.decision.toLowerCase()}.`,
-        data: { approvalId: id },
+        data: {
+          approvalId: id,
+          ...(leave?.studentId && { studentId: leave.studentId }),
+        },
       });
     });
 

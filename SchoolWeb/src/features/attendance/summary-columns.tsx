@@ -7,9 +7,9 @@ import type { SectionAttendanceRow } from "./types";
 
 const NUMBER = "whitespace-nowrap text-right tabular-nums";
 
-/** Present share of marked students; late counts as present. */
+/** Present share of marked students; late counts as present and leave is left out. */
 export function rowPercent(row: SectionAttendanceRow): number | null {
-  const marked = row.present + row.absent + row.late + row.leave;
+  const marked = row.present + row.absent + row.late;
   return marked ? Math.round(((row.present + row.late) / marked) * 100) : null;
 }
 
