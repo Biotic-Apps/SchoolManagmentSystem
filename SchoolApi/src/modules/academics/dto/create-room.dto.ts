@@ -1,3 +1,4 @@
+import { Trim } from '../../../core/common/validation/trim';
 import {
   IsInt,
   IsOptional,
@@ -13,6 +14,7 @@ export class CreateRoomDto {
   @IsUUID()
   branchId!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(60)

@@ -1,4 +1,4 @@
-import { useRef, useState, type BaseSyntheticEvent } from "react";
+import { useEffect, useRef, useState, type BaseSyntheticEvent } from "react";
 import { useForm, type DefaultValues, type FieldValues, type Path, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ZodType } from "zod";
@@ -14,6 +14,8 @@ interface ServerFormOptions<T extends FieldValues, R> {
   conflictField?: Path<T>;
 }
 
+const CHECK_FIELDS = "Some fields need attention. Check the highlighted fields.";
+
 /** react-hook-form + zod, with API VALIDATION_FAILED/CONFLICT errors mapped onto fields. */
 export function useServerForm<T extends FieldValues, R = unknown>({
   schema,
@@ -28,6 +30,11 @@ export function useServerForm<T extends FieldValues, R = unknown>({
     defaultValues,
   });
   const [formError, setFormError] = useState<string | null>(null);
+  // Live QA: the "fields need attention" banner stayed after the field was fixed.
+  useEffect(() => {
+    const sub = form.watch(() => setFormError((current) => (current === CHECK_FIELDS ? null : current)));
+    return () => sub.unsubscribe();
+  }, [form]);
   // Set synchronously, so a double click or Enter pressed again before the re-render is ignored.
   const inFlight = useRef(false);
 
@@ -52,7 +59,7 @@ export function useServerForm<T extends FieldValues, R = unknown>({
           }
         },
         () => {
-          setFormError("Some fields need attention. Check the highlighted fields.");
+          setFormError(CHECK_FIELDS);
           focusFirstInvalid(formElement);
         },
       )(event)

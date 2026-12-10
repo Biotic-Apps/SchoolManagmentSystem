@@ -77,6 +77,7 @@ export interface SectionAttendanceRow {
   absent: number;
   late: number;
   leave: number;
+  halfDay: number;
   total: number;
 }
 

@@ -28,10 +28,10 @@ export function useExamForm(exam: Exam | null, scope: ExamFormScope, onDone: (sa
     onSuccess: onDone,
   });
 
-  const schemeOptions: Option[] = (schemes.data ?? []).map((scheme) => ({
-    id: scheme.id,
-    name: scheme.status === "APPROVED" ? scheme.name : `${scheme.name} (not approved)`,
-  }));
+  // Only approved schemes can grade an exam (the API refuses drafts).
+  const schemeOptions: Option[] = (schemes.data ?? [])
+    .filter((scheme) => scheme.status === "APPROVED")
+    .map((scheme) => ({ id: scheme.id, name: scheme.name }));
   const noSchemes = schemes.isSuccess && schemeOptions.length === 0;
   const termOptions: Option[] = (terms.data ?? []).map((term) => ({ id: term.id, name: term.name }));
 

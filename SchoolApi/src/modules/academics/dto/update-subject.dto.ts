@@ -1,3 +1,4 @@
+import { Trim } from '../../../core/common/validation/trim';
 import {
   IsOptional,
   IsString,
@@ -13,6 +14,7 @@ export class UpdateSubjectDto {
   })
   code?: string;
 
+  @Trim()
   @IsOptional()
   @IsString()
   @MinLength(2)

@@ -32,5 +32,5 @@ export const DASHBOARD_STATS: StatDefinition[] = [
   { key: "staff", label: "Teachers & helpers", icon: IdCard, permission: "staff.view", link: "staff" },
   { key: "pendingAdmissions", label: "Pending admissions", icon: ClipboardList, permission: "admissions.view", link: "admissions" },
   { key: "pendingChildLinks", label: "Child link requests", icon: Link2, permission: "guardians.view", link: "guardians" },
-  { key: "pendingApprovals", label: "Pending approvals", icon: CircleCheck, permission: "approvals.view", link: "approvals" },
+  { key: "pendingApprovals", label: "Awaiting your decision", icon: CircleCheck, permission: "approvals.view", link: "approvals" },
 ];

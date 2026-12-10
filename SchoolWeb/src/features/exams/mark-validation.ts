@@ -11,6 +11,7 @@ export function parseMarks(text: string): number | null {
 export function marksError(text: string, maxMarks: number): string | null {
   const value = text.trim();
   if (!value) return null;
+  if (value.startsWith("-")) return "Marks cannot be negative";
   if (!MARKS_PATTERN.test(value)) return "Use a number with up to 2 decimals";
   if (Number(value) > maxMarks) return `At most ${maxMarks}`;
   return null;

@@ -20,6 +20,9 @@ export class ExamRefsService {
     });
     if (!scheme || scheme.sessionId !== sessionId)
       throw invalid('Grading scheme not found in this session');
+    // Live QA: a draft scheme was accepted here and only failed at Compute.
+    if (scheme.status !== 'APPROVED')
+      throw invalid('Approve this grading scheme before using it for an exam');
   }
 
   async classes(ids: string[], schoolId: string) {

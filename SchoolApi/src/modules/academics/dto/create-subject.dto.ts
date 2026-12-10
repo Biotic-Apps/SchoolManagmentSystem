@@ -1,3 +1,4 @@
+import { Trim } from '../../../core/common/validation/trim';
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -24,6 +25,7 @@ export class CreateSubjectDto {
   })
   code?: string;
 
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(80)

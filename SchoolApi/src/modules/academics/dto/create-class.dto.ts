@@ -1,3 +1,4 @@
+import { Trim } from '../../../core/common/validation/trim';
 import {
   IsInt,
   IsString,
@@ -12,6 +13,7 @@ export class CreateClassDto {
   @IsUUID()
   schoolId!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(40)

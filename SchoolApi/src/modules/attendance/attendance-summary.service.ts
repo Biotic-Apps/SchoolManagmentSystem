@@ -26,7 +26,7 @@ export class AttendanceSummaryService {
     const sections = await this.sections(scope, branchId, day);
     const registers = await this.prisma.attendanceRegister.findMany({
       where: { sectionId: { in: sections.map((s) => s.id) }, date: day },
-      include: { entries: { select: { status: true } } },
+      include: { entries: { select: { status: true, studentId: true } } },
     });
     const bySection = new Map(registers.map((r) => [r.sectionId, r]));
     return sections.map((section) => {
@@ -43,7 +43,12 @@ export class AttendanceSummaryService {
         late: count('LATE'),
         leave: count('LEAVE'),
         halfDay: count('HALF_DAY'),
-        total: section._count.enrollments,
+        // Live QA: pupils moved to another section after being marked still
+        // belong to that day's register, so they count here too.
+        total: new Set([
+          ...section.enrollments.map((e) => e.studentId),
+          ...(register?.entries.map((e) => e.studentId) ?? []),
+        ]).size,
       };
     });
   }
@@ -87,12 +92,9 @@ export class AttendanceSummaryService {
       include: {
         schoolClass: { select: { name: true } },
         // Students enrolled after the day are not on that day's register.
-        _count: {
-          select: {
-            enrollments: {
-              where: { status: 'ACTIVE', startDate: { lte: day } },
-            },
-          },
+        enrollments: {
+          where: { status: 'ACTIVE', startDate: { lte: day } },
+          select: { studentId: true },
         },
       },
     });

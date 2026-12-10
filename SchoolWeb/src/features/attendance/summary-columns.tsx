@@ -7,10 +7,11 @@ import type { SectionAttendanceRow } from "./types";
 
 const NUMBER = "whitespace-nowrap text-right tabular-nums";
 
-/** Present share of marked students; late counts as present and leave is left out. */
+/** Present share of marked students; late and half day count as present, leave is left out. */
 export function rowPercent(row: SectionAttendanceRow): number | null {
-  const marked = row.present + row.absent + row.late;
-  return marked ? Math.round(((row.present + row.late) / marked) * 100) : null;
+  const attended = row.present + row.late + (row.halfDay ?? 0);
+  const marked = attended + row.absent;
+  return marked ? Math.round((attended / marked) * 100) : null;
 }
 
 export const summaryColumns: DataTableColumn<SectionAttendanceRow>[] = [
@@ -24,6 +25,7 @@ export const summaryColumns: DataTableColumn<SectionAttendanceRow>[] = [
   { id: "present", header: "Present", className: NUMBER, cell: (row) => row.present },
   { id: "absent", header: "Absent", className: NUMBER, cell: (row) => row.absent },
   { id: "late", header: "Late", className: NUMBER, cell: (row) => row.late },
+  { id: "halfDay", header: "Half day", className: NUMBER, cell: (row) => row.halfDay ?? 0 },
   { id: "leave", header: "Leave", className: NUMBER, cell: (row) => row.leave },
   { id: "total", header: "Students", className: NUMBER, cell: (row) => row.total },
   {

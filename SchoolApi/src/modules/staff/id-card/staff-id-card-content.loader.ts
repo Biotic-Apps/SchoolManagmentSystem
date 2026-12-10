@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { StorageDriver } from '../../../core/files/storage/storage-driver';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { StaffIdCardContent } from './staff-id-card-pdf';
+import { designationLabel } from '../designation-label';
 
 const PHOTO_TYPES = new Set(['image/jpeg', 'image/png']);
 
@@ -42,7 +43,7 @@ export class StaffIdCardContentLoader {
       branchContact: staff.branch.phone ?? null,
       staffName: staff.name,
       employeeNo: staff.employeeNo ?? '',
-      designation: staff.designation,
+      designation: designationLabel(staff.designation),
       publicId: staff.id,
       version,
       photo,

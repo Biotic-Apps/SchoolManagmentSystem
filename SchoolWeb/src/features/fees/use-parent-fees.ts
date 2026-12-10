@@ -24,7 +24,8 @@ export function useParentFees() {
   const detail = useDialogState<Invoice>();
   const upload = useDialogState<string>();
 
-  const rows = invoices.data ?? [];
+  // Live QA: cancelled Rs 0.00 invoices cluttered the parent's list.
+  const rows = (invoices.data ?? []).filter((invoice) => invoice.status !== "CANCELLED");
   // Unpaid invoices a parent can settle, oldest due date first.
   const payable = rows
     .filter((invoice) => invoice.balanceMinor > 0 && invoice.status !== "CANCELLED" && invoice.status !== "DRAFT")

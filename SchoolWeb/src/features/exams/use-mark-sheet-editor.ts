@@ -76,7 +76,7 @@ export function useMarkSheetEditor(sheet: MarkSheet | undefined) {
   return {
     rows,
     input,
-    counts: { total: rows.length, entered: rows.length - pending - absent, pending, absent },
+    counts: { total: rows.length, entered: rows.filter((row) => !row.pending && !row.absent && !row.error).length, pending, absent },
     pendingIds: rows.filter((row) => row.pending).map((row) => row.studentId),
     hasErrors: rows.some((row) => !!row.error),
     dirty: Object.keys(edits).length > 0,

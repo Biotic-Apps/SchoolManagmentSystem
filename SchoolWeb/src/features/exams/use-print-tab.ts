@@ -44,7 +44,8 @@ export function usePrintTab(exam: Exam) {
   const [cardsTarget, setCardsTarget] = useState("all");
   const [cardsTemplateId, setCardsTemplateId] = useState("");
   const [sheetTarget, setSheetTarget] = useState("all");
-  const [awardTarget, setAwardTarget] = useState(sections[0] ? `section:${sections[0].id}` : "all");
+  // Live QA: the picker showed "All classes" while the first section was printed.
+  const [awardTarget, setAwardTarget] = useState("all");
   const [awardSubject, setAwardSubject] = useState(ALL_SUBJECTS);
   const cardsJob = usePrintJob(exam.id, "REPORT_CARDS");
   const sheetJob = usePrintJob(exam.id, "DATE_SHEET");

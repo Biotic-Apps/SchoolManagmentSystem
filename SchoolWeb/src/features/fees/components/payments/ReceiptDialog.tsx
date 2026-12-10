@@ -20,7 +20,7 @@ export function ReceiptDialog({ payment, open, onOpenChange }: ReceiptDialogProp
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Receipt {payment?.receiptNo}</DialogTitle>
-          <DialogDescription>Choose A4 (school and student copies) or an 80 mm thermal slip. The PDF opens in a new tab.</DialogDescription>
+          <DialogDescription>Choose A4 (school and student copies) or an 80 mm thermal slip. The PDF opens in a new tab (on phones it may download instead).</DialogDescription>
         </DialogHeader>
         {payment && (
           <>

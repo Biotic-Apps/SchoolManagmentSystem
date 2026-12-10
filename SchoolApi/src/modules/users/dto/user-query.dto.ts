@@ -1,4 +1,5 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { UserStatus } from '../../../generated/prisma/client';
 import { ListQueryDto } from '../../../core/common/pagination/list-query.dto';
 
 export class UserQueryDto extends ListQueryDto {
@@ -10,4 +11,8 @@ export class UserQueryDto extends ListQueryDto {
   @IsOptional()
   @IsUUID()
   branchId?: string;
+
+  @IsOptional()
+  @IsIn(Object.values(UserStatus))
+  declare status?: UserStatus;
 }

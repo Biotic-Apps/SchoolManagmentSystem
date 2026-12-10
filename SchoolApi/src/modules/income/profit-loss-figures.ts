@@ -113,7 +113,8 @@ export function buildProfitLoss(inputs: ProfitLossInputs): ProfitLossFigures {
 /**
  * Expense payments as P&L movements in `from`..`to` (audit F-04): +amount in
  * the month it was paid, −amount in the month (school time) it was voided.
- * A payment paid and voided inside the range nets to zero.
+ * A payment paid and voided inside the range nets to zero; a void made
+ * before the payment date is booked on the payment date.
  */
 export function expensePaymentMovements(
   payments: readonly {
@@ -129,9 +130,13 @@ export function expensePaymentMovements(
   const moves: { key: string; amountMinor: bigint }[] = [];
   for (const p of payments) {
     const key = p.expense.categoryId;
-    if (inRange(formatDate(p.paidOn)))
-      moves.push({ key, amountMinor: p.amountMinor });
-    if (p.voidedAt && inRange(schoolDate(p.voidedAt)))
+    const paidDay = formatDate(p.paidOn);
+    if (inRange(paidDay)) moves.push({ key, amountMinor: p.amountMinor });
+    if (!p.voidedAt) continue;
+    // A payment dated in the future but voided before that date never
+    // happened: its void lands on the payment date, so the two net to zero.
+    const voidDay = schoolDate(p.voidedAt);
+    if (inRange(voidDay > paidDay ? voidDay : paidDay))
       moves.push({ key, amountMinor: -p.amountMinor });
   }
   return moves;

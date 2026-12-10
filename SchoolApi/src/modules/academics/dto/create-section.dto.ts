@@ -1,3 +1,4 @@
+import { Trim } from '../../../core/common/validation/trim';
 import {
   IsInt,
   IsOptional,
@@ -19,6 +20,7 @@ export class CreateSectionDto {
   @IsUUID()
   classId!: string;
 
+  @Trim()
   @IsString()
   @MinLength(1)
   @MaxLength(20)

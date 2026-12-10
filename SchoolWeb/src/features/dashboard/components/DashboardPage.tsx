@@ -8,6 +8,7 @@ import { useTodayGreeting } from "../use-today-greeting";
 import { AttendanceTodayCard } from "./AttendanceTodayCard";
 import { ParentHomePanel } from "./parent/ParentHomePanel";
 import { DashboardScopeBar } from "./DashboardScopeBar";
+import { FinanceTodayCard } from "./FinanceTodayCard";
 import { PendingPanel } from "./PendingPanel";
 import { SummaryStats } from "./SummaryStats";
 import { TeacherTodayPanel } from "./TeacherTodayPanel";
@@ -27,6 +28,9 @@ export function DashboardPage() {
   const { date, greeting } = useTodayGreeting();
   const isParent = dashboard.view === "parent";
   const firstName = dashboard.greetingName.split(" ")[0] || dashboard.greetingName;
+  // Fees are per branch: the chosen branch, or the only one the role has.
+  const { scope } = dashboard;
+  const financeBranch = scope.scope.branchId ?? (scope.branches.length === 1 ? scope.branches[0].id : null);
   const description = [date, isParent ? null : scopeLabel(dashboard)].filter(Boolean).join(" · ");
 
   return (
@@ -47,6 +51,7 @@ export function DashboardPage() {
           {dashboard.attendanceToday && (
             <AttendanceTodayCard counts={dashboard.attendanceToday} linked={dashboard.canOpenAttendance} />
           )}
+          {dashboard.showFinance && financeBranch && <FinanceTodayCard branchId={financeBranch} href={dashboard.financeHref} />}
           <SummaryStats dashboard={dashboard} />
         </>
       )}

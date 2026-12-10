@@ -23,11 +23,15 @@ export function SummaryStats({ dashboard }: { dashboard: DashboardState }) {
     <section aria-labelledby="dashboard-overview" className="flex flex-col gap-3">
       <SectionHeading id="dashboard-overview" title="Overview" level={2} />
       <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <Link key={stat.key} href={stat.href} className={cn("block h-full rounded-card", focusRing)}>
-            <StatCard label={stat.label} icon={stat.icon} value={stat.value} loading={loading} interactive />
-          </Link>
-        ))}
+        {stats.map((stat) =>
+          stat.href ? (
+            <Link key={stat.key} href={stat.href} className={cn("block h-full rounded-card", focusRing)}>
+              <StatCard label={stat.label} icon={stat.icon} value={stat.value} loading={loading} interactive />
+            </Link>
+          ) : (
+            <StatCard key={stat.key} label={stat.label} icon={stat.icon} value={stat.value} loading={loading} />
+          ),
+        )}
       </div>
     </section>
   );

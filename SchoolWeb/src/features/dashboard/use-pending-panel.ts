@@ -16,7 +16,7 @@ export function usePendingPanel(branchId: string | null) {
       PENDING_TILES.filter((tile) => menu.has(tile.link)).map((tile) => ({
         ...tile,
         count: counts?.[tile.key],
-        href: navItem(tile.link).route,
+        href: tile.tab ? `${navItem(tile.link).route}?tab=${tile.tab}` : navItem(tile.link).route,
       })),
     [menu, counts],
   );

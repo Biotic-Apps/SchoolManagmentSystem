@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useIsParent } from "@/features/auth/use-active-child";
 import { useSession } from "@/features/auth/session-context";
 import { useCan } from "@/features/auth/use-can";
@@ -33,7 +34,9 @@ export function useAttendancePage() {
     leave: role !== "HELPER",
   };
   const fallback: AttendanceTabId = supervisor ? "summary" : "register";
-  const [chosen, setTab] = useState<AttendanceTabId | null>(null);
+  // `?tab=leave|staff|…` (dashboard tiles) opens that tab when the role has it.
+  const params = useSearchParams();
+  const [chosen, setTab] = useState<AttendanceTabId | null>(() => params.get("tab") as AttendanceTabId | null);
   const tab = chosen && tabs[chosen] ? chosen : fallback;
 
   const openRegister = (sectionId: string) => {

@@ -1,6 +1,8 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { FormDialog } from "@/components/shared/FormDialog";
 import { SelectField } from "@/components/shared/form/SelectField";
 import { TextField } from "@/components/shared/form/TextField";
@@ -10,6 +12,7 @@ import { useSectionScope } from "@/features/classes/use-section-scope";
 import { useClassSubjectOptions } from "@/features/classes/api";
 import { useCreateHomework } from "../api";
 import { errorMessage } from "@/lib/error-messages";
+import { isoDate, requiredText } from "@/lib/validation";
 
 interface AssignHomeworkDialogProps {
   open: boolean;
@@ -17,14 +20,18 @@ interface AssignHomeworkDialogProps {
   sectionId: string;
 }
 
-interface FormValues {
-  subjectId: string;
-  title: string;
-  description: string;
-  dueDate: string;
-  maxMarks: string;
-  attachmentFileIds: string[];
-}
+const homeworkSchema = z.object({
+  subjectId: z.string().min(1, "Choose a subject"),
+  title: requiredText("Title", 500),
+  description: requiredText("Description", 4000),
+  dueDate: isoDate,
+  maxMarks: z.string().refine((value) => !value || (Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 1000), {
+    message: "Enter a whole number from 0 to 1000",
+  }),
+  attachmentFileIds: z.array(z.string()),
+});
+
+type FormValues = z.infer<typeof homeworkSchema>;
 
 export function AssignHomeworkDialog({ open, onOpenChange, sectionId }: AssignHomeworkDialogProps) {
   const scope = useSectionScope();
@@ -33,6 +40,7 @@ export function AssignHomeworkDialog({ open, onOpenChange, sectionId }: AssignHo
   const create = useCreateHomework();
 
   const form = useForm<FormValues>({
+    resolver: zodResolver(homeworkSchema),
     defaultValues: {
       subjectId: "",
       title: "",

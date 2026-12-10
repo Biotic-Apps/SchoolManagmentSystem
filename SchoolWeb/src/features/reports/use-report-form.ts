@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useBranchPicker } from "@/features/branches/use-branch-picker";
 import { toast } from "@/lib/toast";
@@ -31,6 +31,12 @@ export function useReportForm(report: Report, onDone: () => void) {
   const branchParam = report.params.find((param) => param.type === "branch")?.name;
   const sessionParam = report.params.find((param) => param.type === "session")?.name;
   const values = useWatch({ control: form.control });
+  // Live QA: the first dialog opened before branches loaded kept an empty Branch.
+  const pickedBranch = picker.branchId;
+  const { getValues, setValue } = form;
+  useEffect(() => {
+    if (branchParam && pickedBranch && !getValues(branchParam)) setValue(branchParam, pickedBranch);
+  }, [branchParam, pickedBranch, getValues, setValue]);
   const branchId = (branchParam ? values[branchParam] : null) || picker.branchId;
   const sessionId = (sessionParam ? values[sessionParam] : null) || null;
   const optionsFor = useReportParamOptions(report, branchId, sessionId);

@@ -58,10 +58,10 @@ export function ExamFormDialog({ exam, scope, onClose, onSaved }: ExamFormDialog
           label="Grading scheme"
           options={form.schemeOptions}
           required
-          placeholder={form.noSchemes ? "No grading scheme yet" : "Select grading scheme"}
+          placeholder={form.noSchemes ? "No approved grading scheme yet" : "Select grading scheme"}
           hint={
             form.noSchemes
-              ? "No grading scheme yet — add one in the Grading schemes tab"
+              ? "No approved grading scheme yet — add or approve one in the Grading schemes tab"
               : "Turns marks into grades (A, B, C…) and sets the pass mark"
           }
         />

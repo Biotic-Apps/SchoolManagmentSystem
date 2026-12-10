@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useId, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/Popover";
 import { fieldBase } from "@/components/ui/styles";
@@ -34,6 +34,9 @@ interface PickerInputProps extends PickerInputBaseProps {
   /** Panel content; closing it (onOpenChange(false)) returns focus to the field. */
   children: ReactNode;
 }
+
+const noSubscribe = () => () => {};
+const isCoarsePointer = () => window.matchMedia("(pointer: coarse)").matches;
 
 function assignRef<T>(ref: Ref<T> | undefined, value: T) {
   if (typeof ref === "function") ref(value);
@@ -69,6 +72,9 @@ export function PickerInput({
   const anchor = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement | null>(null);
   const panelId = useId();
+  // Phones (live QA): the on-screen keyboard pushed the clock off the top of the
+  // screen, so AM/PM could not be reached. Touch devices pick from the panel only.
+  const touch = useSyncExternalStore(noSubscribe, isCoarsePointer, () => false);
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -82,6 +88,7 @@ export function PickerInput({
             id={id}
             type="text"
             autoComplete="off"
+            inputMode={touch ? "none" : undefined}
             spellCheck={false}
             role="combobox"
             aria-expanded={open}

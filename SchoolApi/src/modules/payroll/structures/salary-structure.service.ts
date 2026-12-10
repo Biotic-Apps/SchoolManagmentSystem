@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../../core/audit/audit.service';
-import { forbidden, invalid } from '../../../core/common/errors/errors';
+import { conflict, forbidden, invalid } from '../../../core/common/errors/errors';
 import { toJson } from '../../../core/common/prisma-json';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
@@ -8,6 +8,7 @@ import type { Scope } from '../../../core/rbac/scope/scope';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
 import { currentMonth, PayrollAccess } from '../payroll-access.service';
 import { assertMonthOpen, markRunsStale } from '../runs/run-staleness';
+import { APPROVED_STATUSES } from '../runs/run-status';
 import {
   deductionsError,
   sortStructures,
@@ -107,6 +108,23 @@ export class SalaryStructureService {
     // reviewed runs go back to DRAFT so the old pay cannot be approved.
     const months = { gte: dto.effectiveFrom };
     await assertMonthOpen(this.prisma, staff.branchId, months);
+    // Live QA: a change dated into an approved/paid/closed month rewrote
+    // history (that month was already paid at the old rate).
+    const frozen = await this.prisma.payrollRun.findFirst({
+      where: {
+        branchId: staff.branchId,
+        month: months,
+        status: { in: APPROVED_STATUSES },
+      },
+      orderBy: { month: 'desc' },
+      select: { month: true },
+    });
+    if (frozen) {
+      throw conflict(
+        `Payroll for ${frozen.month} is already approved. Choose a month after ${frozen.month}.`,
+        { reason: 'RUN_APPROVED' },
+      );
+    }
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.salaryStructure.create({
         data: {

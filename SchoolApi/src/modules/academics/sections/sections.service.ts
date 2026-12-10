@@ -102,7 +102,7 @@ export class SectionsService {
     return this.audited('section.update', before, row);
   }
 
-  /** 409 SECTION_IN_USE with enrolled students; ends assignments and drops the draft. */
+  /** 409 SECTION_IN_USE with enrolled students; ends assignments and drops its timetable lessons. */
   async archive(user: AuthUser, scope: Scope, id: string): Promise<SectionDto> {
     const before = await this.managed(scope, id);
     const students = before._count.enrollments;
@@ -118,8 +118,10 @@ export class SectionsService {
     });
     const row = await this.prisma.$transaction(async (tx) => {
       await this.ender.end(tx, assignments);
+      // Published lessons go too (live QA: an archived section's lessons stayed
+      // in teachers' weeks and the missing-diary list with no way to remove them).
       await tx.timetableSlot.deleteMany({
-        where: { published: false, timetable: { sectionId: id } },
+        where: { timetable: { sectionId: id } },
       });
       return this.repository.update(
         id,

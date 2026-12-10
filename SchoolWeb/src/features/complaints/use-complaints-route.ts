@@ -20,10 +20,11 @@ export function useComplaintsRoute() {
   if (role !== "PARENT") boxes.push("assigned");
   if (can("complaints.view") && BRANCH_WIDE_ROLES.has(role)) boxes.push("all");
 
-  const [box, setBox] = useState<ComplaintBox>("mine");
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  // `?tab=all` (dashboard tiles) opens the branch-wide list when the role has it.
+  const [box, setBox] = useState<ComplaintBox>(() => (params.get("tab") as ComplaintBox | null) ?? "mine");
   const activeBox = boxes.includes(box) ? box : "mine";
   // `?open=<complaintId>` (notification deep link) opens that complaint.
   const [open, setOpen] = useState<OpenComplaint | null>(() => {

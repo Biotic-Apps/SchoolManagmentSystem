@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { moneyText, toMinor } from "@/lib/money";
 import { isPeriod } from "@/lib/period";
-import { blankToUndefined, isoDate, optionalText, requiredText } from "@/lib/validation";
+import { blankToUndefined, isoDate, optionalText, pastIsoDate, requiredText } from "@/lib/validation";
 import type {
   AdjustmentInput,
   AdjustmentKind,
@@ -92,7 +92,7 @@ export function toAdjustmentInput(values: AdjustmentValues): AdjustmentInput {
 
 export const overtimeSchema = z.object({
   staffId: z.string().min(1, "Choose a staff member"),
-  date: isoDate,
+  date: pastIsoDate,
   hours: z
     .string()
     .trim()

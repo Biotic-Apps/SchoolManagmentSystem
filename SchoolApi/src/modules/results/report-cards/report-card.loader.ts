@@ -72,6 +72,30 @@ export class ReportCardLoader {
     private readonly logos: SchoolLogoReader,
   ) {}
 
+  /** Present (late and half day count as present) and absent days; leave is left out. */
+  private async attendanceSummary(
+    studentId: string,
+    from: Date,
+    to: Date,
+  ): Promise<ReportCardContent['attendanceSummary']> {
+    const rows = await this.prisma.attendanceEntry.groupBy({
+      by: ['status'],
+      where: {
+        studentId,
+        register: {
+          date: { gte: from, lte: to },
+          status: { in: ['SUBMITTED', 'LOCKED'] },
+        },
+      },
+      _count: { _all: true },
+    });
+    const count = (status: string) =>
+      rows.find((row) => row.status === status)?._count._all ?? 0;
+    const present = count('PRESENT') + count('LATE') + count('HALF_DAY');
+    const absent = count('ABSENT');
+    return { present, absent, total: present + absent };
+  }
+
   async load(
     resultId: string,
     templateId?: string,
@@ -125,10 +149,15 @@ export class ReportCardLoader {
       result.schoolId,
     );
 
-    // TODO: When template.showAttendance is true, load attendance summary
-    // from the attendance table. Skipped for now since attendance module
-    // integration is complex.
-    const attendanceSummary: ReportCardContent['attendanceSummary'] = null;
+    // Live QA: "Show attendance" printed nothing. Days marked in submitted
+    // registers from the session start to when results were computed.
+    const attendanceSummary = template?.showAttendance
+      ? await this.attendanceSummary(
+          result.studentId,
+          session.startDate,
+          result.exam.computedAt ?? new Date(),
+        )
+      : null;
 
     const layout = (template?.layout ?? {}) as Record<string, unknown>;
     const header = (template?.header ?? {}) as Record<string, unknown>;

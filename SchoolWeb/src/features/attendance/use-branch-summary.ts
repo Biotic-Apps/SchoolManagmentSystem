@@ -1,13 +1,20 @@
 import { useAttendanceSummary, useUnmarkedSections } from "./summary-api";
 import type { SectionAttendanceRow } from "./types";
 
+const isSubmitted = (row: SectionAttendanceRow) => row.status === "SUBMITTED" || row.status === "LOCKED";
+
+/**
+ * Branch totals, same rule as the dashboard card: only submitted registers
+ * count (a draft is still unmarked) and a half day counts as present.
+ */
 function totals(rows: SectionAttendanceRow[]) {
-  const sum = (pick: (row: SectionAttendanceRow) => number) => rows.reduce((acc, row) => acc + pick(row), 0);
-  const present = sum((row) => row.present);
+  const sum = (pick: (row: SectionAttendanceRow) => number) =>
+    rows.reduce((acc, row) => acc + (isSubmitted(row) ? pick(row) : 0), 0);
+  const present = sum((row) => row.present + (row.halfDay ?? 0));
   const absent = sum((row) => row.absent);
   const late = sum((row) => row.late);
   const leave = sum((row) => row.leave);
-  const total = sum((row) => row.total);
+  const total = rows.reduce((acc, row) => acc + row.total, 0);
   const marked = present + absent + late + leave;
   return {
     present,
@@ -31,6 +38,6 @@ export function useBranchSummary(branchId: string | null, date: string) {
     unmarked,
     rows,
     totals: totals(rows),
-    submittedCount: rows.filter((row) => row.status === "SUBMITTED" || row.status === "LOCKED").length,
+    submittedCount: rows.filter(isSubmitted).length,
   };
 }

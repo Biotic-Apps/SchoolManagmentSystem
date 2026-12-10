@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AttachmentList } from "@/components/shared/AttachmentList";
 import { useHomeworkSubmissions, useReturnSubmission } from "../api";
+import { formatDateTime } from "@/lib/format";
 import { GradeDialog } from "./GradeDialog";
 import type { Homework, HomeworkSubmission } from "../types";
 
@@ -93,7 +94,7 @@ function SubmissionCard({
         <div>
           <p className="font-semibold text-fg">{submission.student.name}</p>
           <p className="text-caption text-fg-muted">
-            Submitted {new Date(submission.submittedAt).toLocaleDateString()}
+            Submitted {formatDateTime(submission.submittedAt)}
           </p>
         </div>
         <StatusBadge status={submission.status} />

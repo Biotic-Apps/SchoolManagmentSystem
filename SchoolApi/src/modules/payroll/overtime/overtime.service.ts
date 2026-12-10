@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../../core/audit/audit.service';
 import { formatDate, parseDate } from '../../../core/common/dates';
+import { today } from '../../../core/common/week';
 import {
   conflict,
   forbidden,
@@ -108,6 +109,9 @@ export class OvertimeService {
     if (staff.userId === user.id) {
       throw forbidden('You cannot add overtime for yourself');
     }
+    // Live QA: overtime was accepted for a day not yet worked.
+    if (parseDate(dto.date) > today())
+      throw invalid('Overtime can only be added for today or an earlier day');
     const month = periodOf(parseDate(dto.date));
     await this.assertOpen(staff.branchId, month);
     const existing = await this.prisma.payrollOvertime.findUnique({

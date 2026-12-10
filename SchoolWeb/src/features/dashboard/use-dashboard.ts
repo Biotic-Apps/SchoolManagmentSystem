@@ -31,9 +31,10 @@ export function useDashboard() {
         .map((stat) => ({
           ...stat,
           value: summary ? formatNumber(countOf(summary, stat.key)) : undefined,
-          href: navItem(stat.link).route,
+          // Live QA: a tile must not open a page the role cannot see.
+          href: menu.has(stat.link) ? navItem(stat.link).route : undefined,
         })),
-    [session, summary],
+    [session, summary, menu],
   );
 
   return {
@@ -44,6 +45,8 @@ export function useDashboard() {
     stats,
     attendanceToday: summary?.attendanceToday,
     canOpenAttendance: menu.has("attendance"),
+    showFinance: view !== "parent" && can(session, "fees.view"),
+    financeHref: menu.has("fees") ? navItem("fees").route : undefined,
     showPending: view === "leader" && can(session, "dashboard.view"),
     showNoticesFeed: view !== "parent" && can(session, "notices.view") && !menu.has("notices"),
     loading: query.isLoading,

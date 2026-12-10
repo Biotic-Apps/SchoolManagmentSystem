@@ -26,7 +26,7 @@ export function MarkGrid({ editor, editable, flagged }: MarkGridProps) {
             <TableHead>Student</TableHead>
             <TableHead className={NUMERIC_COLUMN}>Marks</TableHead>
             <TableHead>Absent</TableHead>
-            <TableHead>Remark</TableHead>
+            <TableHead className="hidden sm:table-cell">Remark</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

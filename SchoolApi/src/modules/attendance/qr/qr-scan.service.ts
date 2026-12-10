@@ -25,6 +25,15 @@ import type {
   QrScanResultDto,
 } from './qr-scan.dto';
 
+/** Minutes after opening before a scanned-in pupil counts as late. */
+export const LATE_GRACE_MINUTES = 15;
+
+const addMinutes = (hhmm: string, minutes: number): string => {
+  const [h, m] = hhmm.split(':').map(Number);
+  const total = Math.min(h * 60 + m + minutes, 23 * 60 + 59);
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+};
+
 @Injectable()
 export class QrScanService {
   constructor(
@@ -98,13 +107,17 @@ export class QrScanService {
             resolvedType: 'STUDENT' as const,
             resolvedId: student.id,
           };
-          await this.loggingRefusal(user.id, target, () =>
-            this.registers.save(user, scope, {
+          await this.loggingRefusal(user.id, target, async () => {
+            const status = await this.arrivalStatus(
+              enrollment.section.branchId,
+              now,
+            );
+            return this.registers.save(user, scope, {
               sectionId: enrollment.sectionId,
               date: formatDate(dateToday),
-              entries: [{ studentId: student.id, status: 'PRESENT' }],
-            }),
-          );
+              entries: [{ studentId: student.id, status }],
+            });
+          });
           result = 'MARKED';
         } else {
           result = 'NOT_FOUND';
@@ -375,6 +388,31 @@ export class QrScanService {
       result = 'MARKED';
     }
     return result;
+  }
+
+  /**
+   * Live QA: a scan at 17:14 marked a pupil PRESENT. After the students' day
+   * ends a scan is refused; more than {@link LATE_GRACE_MINUTES} after it
+   * opens the pupil is marked LATE. Branches without timings keep PRESENT.
+   */
+  private async arrivalStatus(
+    branchId: string,
+    now: Date,
+  ): Promise<'PRESENT' | 'LATE'> {
+    const branch = await this.prisma.branch.findUnique({
+      where: { id: branchId },
+      select: { timings: true },
+    });
+    const timings = branch?.timings as { opensAt?: string; closesAt?: string } | null;
+    if (!timings?.opensAt || !timings.closesAt) return 'PRESENT';
+    const time = schoolTime(now);
+    if (time >= timings.closesAt)
+      throw invalid(
+        `The school day has ended (closes at ${timings.closesAt}); mark attendance on the register instead`,
+      );
+    return time > addMinutes(timings.opensAt, LATE_GRACE_MINUTES)
+      ? 'LATE'
+      : 'PRESENT';
   }
 
   /**

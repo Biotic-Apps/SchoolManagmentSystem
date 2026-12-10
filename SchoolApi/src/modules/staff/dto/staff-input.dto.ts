@@ -19,6 +19,7 @@ import {
   IsDateOnly,
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
+import { Trim } from '../../../core/common/validation/trim';
 import { PHONE_PATTERN } from '../../me/dto/update-me.dto';
 import { ID_NUMBER_PATTERN } from '../../students/dto/child-input.dto';
 
@@ -49,10 +50,15 @@ export class StaffQueryDto extends ListQueryDto {
   @IsOptional()
   @IsIn(DESIGNATIONS)
   designation?: Designation;
+
+  @IsOptional()
+  @IsIn(Object.values(StaffStatus))
+  declare status?: StaffStatus;
 }
 
 export class UpdateStaffDto {
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(100)
@@ -95,6 +101,7 @@ export class UpdateStaffDto {
 }
 
 export class CreateStaffDto {
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(100)
@@ -152,6 +159,7 @@ export class StaffStatusDto {
   @IsDateOnly()
   effectiveDate!: string;
 
+  @Trim()
   @IsString()
   @MinLength(3)
   @MaxLength(500)

@@ -19,6 +19,7 @@ import {
   PayrollOvertimeStatus,
 } from '../../../../generated/prisma/client';
 import { IdNameDto } from '../../../../core/common/dto/id-name.dto';
+import { Trim } from '../../../../core/common/validation/trim';
 import { IsDateOnly } from '../../../../core/common/validation/is-date-only';
 import { PERIOD_PATTERN } from '../../structures/dto/salary-structure.dto';
 
@@ -62,6 +63,7 @@ export class CreateOvertimeDto {
   minutes!: number;
 
   @ApiProperty({ example: 'Stayed for the annual function' })
+  @Trim()
   @IsString()
   @MinLength(3)
   @MaxLength(300)
