@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, StaffStatus } from '../../generated/prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { toSkipTake } from '../../core/common/pagination/paginate';
 import { containsInsensitive } from '../../core/common/search';
 import { PrismaService } from '../../core/prisma/prisma.service';
@@ -54,7 +54,7 @@ export class StaffRepository {
         {
           branchId: query.branchId,
           designation: query.designation,
-          status: query.status as StaffStatus | undefined,
+          status: query.status,
         },
         search
           ? {

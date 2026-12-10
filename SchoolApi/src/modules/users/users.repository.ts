@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, UserStatus } from '../../generated/prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { toSkipTake } from '../../core/common/pagination/paginate';
 import { containsInsensitive } from '../../core/common/search';
 import { PrismaService } from '../../core/prisma/prisma.service';
@@ -101,7 +101,7 @@ export class UsersRepository {
     const where: Prisma.UserWhereInput = {
       AND: [
         this.visibleWhere(scope),
-        { status: query.status as UserStatus | undefined },
+        { status: query.status },
         search
           ? { OR: [{ name: search }, { email: search }, { phone: search }] }
           : {},

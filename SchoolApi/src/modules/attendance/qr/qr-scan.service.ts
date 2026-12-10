@@ -403,7 +403,10 @@ export class QrScanService {
       where: { id: branchId },
       select: { timings: true },
     });
-    const timings = branch?.timings as { opensAt?: string; closesAt?: string } | null;
+    const timings = branch?.timings as {
+      opensAt?: string;
+      closesAt?: string;
+    } | null;
     if (!timings?.opensAt || !timings.closesAt) return 'PRESENT';
     const time = schoolTime(now);
     if (time >= timings.closesAt)

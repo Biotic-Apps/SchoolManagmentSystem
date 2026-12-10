@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, StudentStatus } from '../../generated/prisma/client';
+import type { Prisma } from '../../generated/prisma/client';
 import { toSkipTake } from '../../core/common/pagination/paginate';
 import { everyWordMatches } from '../../core/common/search';
 import { PrismaService } from '../../core/prisma/prisma.service';
@@ -46,7 +46,7 @@ export class StudentsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(scope: Scope, query: StudentQueryDto) {
-    const status = (query.status as StudentStatus | undefined) ?? 'ACTIVE';
+    const status = query.status ?? 'ACTIVE';
     const search = everyWordMatches(query.search, (word) => [
       { firstName: word },
       { lastName: word },

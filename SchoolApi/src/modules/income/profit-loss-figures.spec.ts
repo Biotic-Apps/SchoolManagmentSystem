@@ -97,7 +97,9 @@ describe('expensePaymentMovements (audit F-04/F-12)', () => {
   it('books a void made before a future payment date on that date', () => {
     // Dated 5-Jan-2027, voided 9-Dec-2026: neither month shows the payment.
     const p = payment('2027-01-05', new Date('2026-12-09T06:00:00Z'));
-    expect(expensePaymentMovements([p], '2026-12-01', '2026-12-31')).toEqual([]);
+    expect(expensePaymentMovements([p], '2026-12-01', '2026-12-31')).toEqual(
+      [],
+    );
     const jan = expensePaymentMovements([p], '2027-01-01', '2027-01-31');
     expect(jan.reduce((t, m) => t + m.amountMinor, 0n)).toBe(0n);
   });

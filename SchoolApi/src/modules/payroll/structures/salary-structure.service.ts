@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../../core/audit/audit.service';
-import { conflict, forbidden, invalid } from '../../../core/common/errors/errors';
+import {
+  conflict,
+  forbidden,
+  invalid,
+} from '../../../core/common/errors/errors';
 import { toJson } from '../../../core/common/prisma-json';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
