@@ -130,9 +130,10 @@ export const ROLE_MENUS: Record<RoleKey, readonly NavId[]> = {
   // Owner decision 2026-10-09: coordinators manage branch payroll too.
   COORDINATOR: [...SUPERVISOR_MENU.slice(0, -2), "question_bank", "payroll", "my_salary", "profile"],
   HEAD_TEACHER: SUPERVISOR_MENU,
+  // Live QA: class teachers report incidents and approve early leave for their sections.
   TEACHER: [
     "dashboard", "classes", "timetable", "attendance", "diary", "homework", "activities", "notices", "exams",
-    "question_bank", "progress", "messages", "meetings", "complaints", "my_salary", "profile",
+    "question_bank", "progress", "health", "pickup", "messages", "meetings", "complaints", "my_salary", "profile",
   ],
   // C12: every staff role reads the notices addressed to it; writing stays with notices.add holders.
   HELPER: ["dashboard", "classes", "attendance", "diary", "activities", "notices", "complaints", "my_salary", "profile"],

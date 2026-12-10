@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { Guardian, Prisma } from '../../../generated/prisma/client';
 import { AccountProvisioner } from '../../../core/accounts/account-provisioner';
 import { normalizePhone } from '../../../core/auth/identifier';
+import { phoneForms } from '../../../core/common/phone';
+import { AppConfigService } from '../../../config/app-config.service';
 import { RoleKey } from '../../../core/rbac/role-key.enum';
 import type { ParentLoginDto } from '../dto/parent-login.dto';
 
@@ -14,7 +16,10 @@ type Db = Prisma.TransactionClient;
  */
 @Injectable()
 export class ParentLoginWriter {
-  constructor(private readonly accounts: AccountProvisioner) {}
+  constructor(
+    private readonly accounts: AccountProvisioner,
+    private readonly config: AppConfigService,
+  ) {}
 
   async ensure(
     tx: Db,
@@ -79,7 +84,16 @@ export class ParentLoginWriter {
     phone: string,
   ): Promise<string | null> {
     const users = await tx.user.findMany({
-      where: { OR: [...(email ? [{ email }] : []), { phone }] },
+      where: {
+        OR: [
+          ...(email ? [{ email }] : []),
+          {
+            phone: {
+              in: phoneForms(phone, this.config.get('DEFAULT_PHONE_COUNTRY')),
+            },
+          },
+        ],
+      },
       select: { id: true },
     });
     if (users.length > 1)

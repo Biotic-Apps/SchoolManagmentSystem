@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { useSession } from "@/features/auth/session-context";
 import { useCan, useCurrentUserId } from "@/features/auth/use-can";
 import { useClassOptions } from "@/features/classes/api";
 import { useSessionOptions } from "@/features/sessions/api";
 import { useDialogState } from "@/lib/use-dialog-state";
-import { useApproveFeePlan, useFeeHeads, useFeePlans } from "./structure-api";
+import { useApproveFeePlan, useArchiveFeePlan, useFeeHeads, useFeePlans } from "./structure-api";
 import type { FeePlan } from "./types";
 import { useFeeHeadOptions } from "./use-fee-head-options";
 
@@ -15,6 +16,7 @@ interface StructureScope {
 /** Fee heads of the branch's school and fee plans of one session. */
 export function useFeeStructureTab({ branchId, schoolId }: StructureScope) {
   const can = useCan();
+  const { session } = useSession();
   const currentUserId = useCurrentUserId();
   const sessions = useSessionOptions(branchId);
   const [chosenSessionId, setSessionId] = useState<string | null>(null);
@@ -26,6 +28,8 @@ export function useFeeStructureTab({ branchId, schoolId }: StructureScope) {
   const approve = useApproveFeePlan();
   const headDialog = useDialogState<null>();
   const planDialog = useDialogState<FeePlan>();
+  const archiveDialog = useDialogState<FeePlan>();
+  const archive = useArchiveFeePlan();
 
   const headOptions = useFeeHeadOptions(schoolId);
   const classNames = new Map(classes.options.map((option) => [option.id, option.name]));
@@ -44,10 +48,18 @@ export function useFeeStructureTab({ branchId, schoolId }: StructureScope) {
     className: (plan: FeePlan) => plan.className ?? classNames.get(plan.classId) ?? "",
     canAdd: can("fees.add"),
     canEdit: can("fees.edit"),
+    // Sibling rules are school-wide (owner decision E3): school or global scope only.
+    manageSchool: (session?.assignments ?? []).some(
+      (a) =>
+        a.role === session?.activeRole &&
+        (a.scopeType === "GLOBAL" || (a.scopeType === "SCHOOL" && a.schoolId === schoolId)),
+    ),
     canApprove: can("fees.approve"),
     currentUserId,
     headDialog,
     planDialog,
+    archiveDialog,
+    archive,
     approvingId: approve.isPending ? approve.variables : undefined,
     approvePlan: (plan: FeePlan) => approve.mutate(plan.id),
   };

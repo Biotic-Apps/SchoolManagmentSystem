@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { OptionSelect } from "@/components/shared/OptionSelect";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -17,7 +18,9 @@ export function FeePlansSection({ tab }: { tab: FeeStructureTab }) {
     approvingId: tab.approvingId,
     onEdit: (plan) => tab.planDialog.show(plan),
     onApprove: tab.approvePlan,
+    onArchive: (plan) => tab.archiveDialog.show(plan),
   });
+  const archiving = tab.archiveDialog.item;
 
   return (
     <section className="flex flex-col gap-3">
@@ -51,6 +54,18 @@ export function FeePlansSection({ tab }: { tab: FeeStructureTab }) {
           tab.sessionId
             ? "Create a plan per class. Invoices are generated only from approved plans."
             : "Create an academic session for this branch first."
+        }
+      />
+      <ConfirmDialog
+        open={tab.archiveDialog.open}
+        onOpenChange={(open) => !open && tab.archiveDialog.close()}
+        title="Archive this fee plan?"
+        description={`${archiving?.name ?? "This plan"} will no longer be used for new invoices. Invoices already made stay as they are.`}
+        confirmLabel="Archive"
+        tone="danger"
+        loading={tab.archive.isPending}
+        onConfirm={() =>
+          archiving && tab.archive.mutate(archiving.id, { onSuccess: () => tab.archiveDialog.close() })
         }
       />
     </section>

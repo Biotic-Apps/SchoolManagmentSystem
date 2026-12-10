@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { http, type Query } from "@/lib/http";
 import { useApiMutation } from "@/lib/use-api-mutation";
 import { hrLetterKeys } from "./keys";
-import type { GenerateHrLetterInput, HrLetter, HrLetterTemplate } from "./types";
+import type { GenerateHrLetterInput, HrLetter, HrLetterTemplate, HrLetterTemplateInput } from "./types";
 
 // ── Templates ──
 
@@ -17,7 +17,7 @@ export function useHrLetterTemplates(params: Query, enabled = true) {
 
 export function useCreateHrLetterTemplate() {
   return useApiMutation({
-    mutationFn: async (input: { schoolId: string; type: string; title: string; bodyTemplate: string }) =>
+    mutationFn: async (input: HrLetterTemplateInput & { schoolId: string }) =>
       (await http.post<HrLetterTemplate>("/hr-letter-templates", input)).data,
     invalidate: [hrLetterKeys.all],
     success: "Template created",
@@ -25,21 +25,22 @@ export function useCreateHrLetterTemplate() {
   });
 }
 
-export function useUpdateHrLetterTemplate(id: string) {
+export function useUpdateHrLetterTemplate() {
   return useApiMutation({
-    mutationFn: async (input: { title?: string; bodyTemplate?: string; status?: string }) =>
+    mutationFn: async ({ id, ...input }: Partial<Omit<HrLetterTemplateInput, "type">> & { id: string }) =>
       (await http.patch<HrLetterTemplate>(`/hr-letter-templates/${id}`, input)).data,
     invalidate: [hrLetterKeys.all],
-    success: "Template updated",
+    success: "Template saved",
     toastError: false,
   });
 }
 
-export function useDeleteHrLetterTemplate(id: string) {
+export function useArchiveHrLetterTemplate() {
   return useApiMutation({
-    mutationFn: () => http.delete(`/hr-letter-templates/${id}`),
+    mutationFn: (id: string) => http.delete(`/hr-letter-templates/${id}`),
     invalidate: [hrLetterKeys.all],
     success: "Template archived",
+    toastError: false,
   });
 }
 

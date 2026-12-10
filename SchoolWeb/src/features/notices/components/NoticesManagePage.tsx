@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { BarChart3, Building2, Plus } from "lucide-react";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -26,6 +27,7 @@ export function NoticesManagePage() {
     onEdit: composer.show,
     onPublish: page.publish,
     onReads: reads.show,
+    onWithdraw: page.withdrawDialog.show,
     nameOf: audience.nameOf,
   });
 
@@ -70,6 +72,19 @@ export function NoticesManagePage() {
           emptyDescription="Compose a notice to reach parents and staff."
         />
       )}
+      <ConfirmDialog
+        open={page.withdrawDialog.open}
+        onOpenChange={(open) => !open && page.withdrawDialog.close()}
+        title="Withdraw this notice?"
+        description="It disappears from every parent's and staff member's notices today. This cannot be undone."
+        confirmLabel="Withdraw"
+        tone="danger"
+        loading={page.withdraw.isPending}
+        onConfirm={() => {
+          const notice = page.withdrawDialog.item;
+          if (notice) page.withdraw.mutate(notice.id, { onSuccess: () => page.withdrawDialog.close() });
+        }}
+      />
       {composer.open && (
         <NoticeComposeDialog
           notice={composer.item}

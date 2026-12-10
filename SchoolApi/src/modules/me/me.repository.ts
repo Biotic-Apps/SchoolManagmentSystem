@@ -28,10 +28,15 @@ export class MeRepository {
     });
   }
 
-  /** Children through VERIFIED guardian links, with the current enrollment. */
+  /**
+   * Current children through VERIFIED guardian links, with the current
+   * enrollment. Live QA: a withdrawn child stayed in the switcher and the
+   * parent home page showed "Not found".
+   */
   children(userId: string) {
     return this.prisma.student.findMany({
       where: {
+        status: 'ACTIVE',
         guardianLinks: {
           some: { status: 'VERIFIED', guardian: { userId, status: 'ACTIVE' } },
         },

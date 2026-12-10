@@ -82,6 +82,18 @@ export class NoticesController {
     return this.workflow.publish(user, scope, id);
   }
 
+  @Post(':id/withdraw')
+  @HttpCode(200)
+  @RequirePermission('notices.view')
+  @ApiData(NoticeDto)
+  withdraw(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<NoticeDto> {
+    return this.notices.withdraw(user, scope, id);
+  }
+
   @Post(':id/read')
   @HttpCode(200)
   @RequirePermission('notices.view')

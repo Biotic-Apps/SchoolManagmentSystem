@@ -105,22 +105,24 @@ export class InvoiceGeneratorService {
         : [];
       const lines = [...planLines, ...activityLines];
       if (lines.length === 0) continue;
-      const applied = applyConcessions(
-        planLines,
-        (concessions.get(student.studentId) ?? []).map((c) => ({
-          id: c.id,
-          feeHeadId: c.feeHeadId,
-          type: c.type,
-          value: c.value,
-        })),
-      );
-      // Compute sibling discount
+      const rules = (concessions.get(student.studentId) ?? []).map((c) => ({
+        id: c.id,
+        feeHeadId: c.feeHeadId,
+        type: c.type,
+        value: c.value,
+      }));
+      const applied = applyConcessions(planLines, rules);
+      // Sibling discount: monthly fees only, never trips, activities or
+      // yearly / one-time charges (owner decision F-16, live QA H1).
       const childIndex = siblingIndices.get(student.studentId) ?? 1;
       const siblingPercent =
         discountRules.find((r) => r.childIndex === childIndex)?.percentOff ?? 0;
+      const monthlyLines = planLines.filter(
+        (_, i) => items[i].frequency === 'MONTHLY',
+      );
       const siblingDiscount = siblingDiscountFor(
-        sumMinor(lines.map((l) => l.amountMinor)),
-        concessionTotal(applied),
+        sumMinor(monthlyLines.map((l) => l.amountMinor)),
+        concessionTotal(applyConcessions(monthlyLines, rules)),
         siblingPercent,
       );
       try {

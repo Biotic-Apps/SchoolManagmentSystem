@@ -22,8 +22,9 @@ export function ForgotPasswordPanel() {
       {sent ? (
         <div className="flex flex-col gap-5">
           <InlineNotice>
-            If an account exists for that email or phone, we have sent instructions to reset the password. The code
-            expires soon, so use it right away.
+            If an account exists for that email or phone, we are sending instructions to reset the password. The code
+            expires soon, so use it right away. Nothing after a few minutes? Ask the school office to reset your
+            password for you.
           </InlineNotice>
           <Button asChild size="lg" className="w-full">
             <Link href="/reset-password">I have a reset code</Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, Settings2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -10,6 +10,7 @@ import { useSession } from "@/features/auth/session-context";
 import { useStaffHrLetters, useHrLetterTemplates } from "../api";
 import { GenerateLetterDialog } from "./GenerateLetterDialog";
 import { HrLetterCard } from "./HrLetterCard";
+import { TemplatesDialog } from "./TemplatesDialog";
 
 interface HrLettersTabProps {
   staffId: string;
@@ -19,6 +20,7 @@ interface HrLettersTabProps {
 export function HrLettersTab({ staffId, canGenerate }: HrLettersTabProps) {
   const { session } = useSession();
   const [showDialog, setShowDialog] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   // Derive schoolId from the active assignment.
   const schoolId = useMemo(() => {
@@ -40,45 +42,28 @@ export function HrLettersTab({ staffId, canGenerate }: HrLettersTabProps) {
     setShowDialog(false);
   };
 
-  const generateButton = canGenerate && templates.length > 0 && (
-    <Button onClick={() => setShowDialog(true)}>
-      <Plus className="h-4 w-4" />
-      Generate letter
-    </Button>
+  const noTemplates = !templatesQuery.isLoading && templates.length === 0;
+
+  // Without a template there is nothing to generate from: the button opens the template screen instead.
+  const actions = canGenerate && (
+    <div className="flex flex-wrap gap-2">
+      {schoolId && (
+        <Button variant="secondary" onClick={() => setShowTemplates(true)}>
+          <Settings2 className="h-4 w-4" />
+          {noTemplates ? "Create a template" : "Templates"}
+        </Button>
+      )}
+      {templates.length > 0 && (
+        <Button onClick={() => setShowDialog(true)}>
+          <Plus className="h-4 w-4" />
+          Generate letter
+        </Button>
+      )}
+    </div>
   );
 
-  if (letters.length === 0) {
-    return (
-      <>
-        <EmptyState
-          icon={FileText}
-          title="No HR letters yet"
-          description={canGenerate ? "Generate experience, salary or relieving letters for this staff member." : "No HR letters have been issued yet."}
-          action={generateButton}
-        />
-        {showDialog && (
-          <GenerateLetterDialog
-            staffId={staffId}
-            templates={templates}
-            onClose={() => setShowDialog(false)}
-            onSaved={handleSaved}
-          />
-        )}
-      </>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-body font-medium text-fg">HR Letters ({letters.length})</h3>
-        {generateButton}
-      </div>
-      <div className="flex flex-col gap-3">
-        {letters.map((letter) => (
-          <HrLetterCard key={letter.id} letter={letter} />
-        ))}
-      </div>
+  const dialogs = (
+    <>
       {showDialog && (
         <GenerateLetterDialog
           staffId={staffId}
@@ -87,6 +72,42 @@ export function HrLettersTab({ staffId, canGenerate }: HrLettersTabProps) {
           onSaved={handleSaved}
         />
       )}
+      {showTemplates && schoolId && <TemplatesDialog schoolId={schoolId} onClose={() => setShowTemplates(false)} />}
+    </>
+  );
+
+  if (letters.length === 0) {
+    return (
+      <>
+        <EmptyState
+          icon={FileText}
+          title="No HR letters yet"
+          description={
+            !canGenerate
+              ? "No HR letters have been issued yet."
+              : noTemplates
+                ? "Create a letter template first (experience, salary or relieving), then generate letters from it."
+                : "Generate experience, salary or relieving letters for this staff member."
+          }
+          action={actions}
+        />
+        {dialogs}
+      </>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-body font-medium text-fg">HR Letters ({letters.length})</h3>
+        {actions}
+      </div>
+      <div className="flex flex-col gap-3">
+        {letters.map((letter) => (
+          <HrLetterCard key={letter.id} letter={letter} />
+        ))}
+      </div>
+      {dialogs}
     </div>
   );
 }

@@ -13,6 +13,12 @@ export interface HrLetterTemplate {
   updatedAt: string;
 }
 
+export interface HrLetterTemplateInput {
+  type: HrLetterType;
+  title: string;
+  bodyTemplate: string;
+}
+
 export interface HrLetterStaff {
   id: string;
   name: string;

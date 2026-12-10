@@ -169,6 +169,9 @@ export class ChallanSource {
       }),
     ]);
     const byId = new Map(rows.map((row) => [row.id, row]));
+    // Live QA (family challan): an invoice printed as its own challan in this
+    // run is not also listed as arrears on another one (it was billed twice).
+    const printed = new Set(rows.map((row) => row.id));
     return invoiceIds.flatMap((id) => {
       const row = byId.get(id);
       if (!row) return [];
@@ -176,7 +179,7 @@ export class ChallanSource {
         .filter(
           (o) =>
             o.studentId === row.studentId &&
-            o.id !== row.id &&
+            !printed.has(o.id) &&
             (o.dueDate < row.dueDate ||
               (o.dueDate.getTime() === row.dueDate.getTime() &&
                 o.invoiceNo < row.invoiceNo)),

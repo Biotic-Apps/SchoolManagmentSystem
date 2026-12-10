@@ -8,6 +8,7 @@ import {
 } from 'class-validator';
 import { HrLetterType } from '../../generated/prisma/client';
 import { IsOptionalDateOnly } from '../../core/common/validation/is-date-only';
+import { Trim } from '../../core/common/validation/trim';
 
 // ── Input DTOs ──
 
@@ -18,6 +19,7 @@ export class GenerateHrLetterDto {
 
   @ApiPropertyOptional({ description: 'Override subject line' })
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(200)

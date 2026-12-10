@@ -21,6 +21,18 @@ export function toE164(raw: string, defaultCountry: string): string | null {
   return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null;
 }
 
+/**
+ * Every stored form that means the same number as `raw` (live QA: a parent
+ * typed as 0300-… was not matched to the one saved as +92300…).
+ */
+export function phoneForms(raw: string, defaultCountry: string): string[] {
+  const compact = raw.trim().replace(/[\s()-]/g, '');
+  const e164 = toE164(raw, defaultCountry);
+  return [
+    ...new Set([compact, ...(e164 ? phoneVariants(e164, defaultCountry) : [])]),
+  ];
+}
+
 /** Forms a number may have been stored in by older screens and imports. */
 export function phoneVariants(e164: string, defaultCountry: string): string[] {
   if (!e164.startsWith(defaultCountry)) return [e164];

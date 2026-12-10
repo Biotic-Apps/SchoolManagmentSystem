@@ -59,6 +59,14 @@ export function useSaveFeePlan() {
   });
 }
 
+export function useArchiveFeePlan() {
+  return useApiMutation({
+    mutationFn: (id: string) => http.post(`/fee-plans/${id}/archive`, {}),
+    invalidate: [feesKeys.all],
+    success: "Fee plan archived",
+  });
+}
+
 export function useApproveFeePlan() {
   return useApiMutation({
     mutationFn: (id: string) => http.post(`/fee-plans/${id}/approve`),

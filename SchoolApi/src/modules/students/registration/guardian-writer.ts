@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/client';
 import { normalizePhone } from '../../../core/auth/identifier';
 import { invalid } from '../../../core/common/errors/errors';
+import { phoneForms } from '../../../core/common/phone';
+import { AppConfigService } from '../../../config/app-config.service';
 import type {
   GuardianInputDto,
   PrimaryGuardianInputDto,
@@ -35,7 +37,10 @@ export function assertOnePrimary(
 /** Finds guardians by phone within the school (siblings) or creates them. */
 @Injectable()
 export class GuardianWriter {
-  constructor(private readonly logins: ParentLoginWriter) {}
+  constructor(
+    private readonly logins: ParentLoginWriter,
+    private readonly config: AppConfigService,
+  ) {}
 
   async findOrCreate(
     tx: Prisma.TransactionClient,
@@ -44,8 +49,9 @@ export class GuardianWriter {
     actorId: string,
   ) {
     const phone = normalizePhone(input.phone);
+    const forms = phoneForms(phone, this.config.get('DEFAULT_PHONE_COUNTRY'));
     const existing = await tx.guardian.findFirst({
-      where: { schoolId, phone, status: 'ACTIVE' },
+      where: { schoolId, phone: { in: forms }, status: 'ACTIVE' },
       orderBy: { createdAt: 'asc' },
     });
     if (existing) return existing;

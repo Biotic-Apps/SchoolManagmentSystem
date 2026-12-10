@@ -1,17 +1,24 @@
-import { schoolDate } from '../../core/common/school-time';
+import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
-import { invalid, notFound } from '../../core/common/errors/errors';
+import {
+  forbiddenScope,
+  invalid,
+  notFound,
+} from '../../core/common/errors/errors';
+import { schoolDate } from '../../core/common/school-time';
 import type { PageResult } from '../../core/common/pagination/page-result';
 import {
   toPageResult,
   toSkipTake,
 } from '../../core/common/pagination/paginate';
 import type { AuthUser } from '../../core/common/types/auth-user';
+import { StorageDriver } from '../../core/files/storage/storage-driver';
 import { UrlSigner } from '../../core/files/url-signer';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
+import { designationLabel } from '../staff/designation-label';
 import { StaffAccessService } from '../staff/staff-access.service';
 import type {
   CreateHrLetterTemplateDto,
@@ -20,16 +27,19 @@ import type {
   UpdateHrLetterTemplateDto,
 } from './hr-letter-template.dto';
 import type { GenerateHrLetterDto, HrLetterDto } from './hr-letter.dto';
+import { renderHrLetterPdf } from './hr-letter-pdf';
+import {
+  fillPlaceholders,
+  HR_LETTER_PLACEHOLDERS,
+  letterDate,
+  salaryText,
+  unknownPlaceholders,
+  type HrLetterValues,
+} from './hr-letter-text';
 
 const LETTER_INCLUDE = {
   staff: { select: { id: true, name: true, designation: true } },
 } satisfies Prisma.HrLetterInclude;
-
-function formatDate(date: Date | string | null | undefined): string {
-  if (!date) return '';
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toISOString().slice(0, 10);
-}
 
 @Injectable()
 export class HrLettersService {
@@ -38,6 +48,7 @@ export class HrLettersService {
     private readonly staffAccess: StaffAccessService,
     private readonly signer: UrlSigner,
     private readonly audit: AuditService,
+    private readonly storage: StorageDriver,
   ) {}
 
   // ── Template CRUD ──
@@ -47,13 +58,14 @@ export class HrLettersService {
     scope: Scope,
     dto: CreateHrLetterTemplateDto,
   ): Promise<HrLetterTemplateDto> {
-    scope.assertManageSchool(dto.schoolId);
+    await this.assertManageTemplates(scope, dto.schoolId);
+    this.assertKnownPlaceholders(dto.bodyTemplate);
     const row = await this.prisma.hrLetterTemplate.create({
       data: {
         schoolId: dto.schoolId,
         type: dto.type,
         title: dto.title.trim(),
-        bodyTemplate: dto.bodyTemplate,
+        bodyTemplate: dto.bodyTemplate.trim(),
         createdById: user.id,
       },
     });
@@ -102,12 +114,15 @@ export class HrLettersService {
       where: { id },
     });
     if (!existing) throw notFound('HR letter template');
-    scope.assertManageSchool(existing.schoolId);
+    await this.assertManageTemplates(scope, existing.schoolId);
+    if (dto.bodyTemplate !== undefined) {
+      this.assertKnownPlaceholders(dto.bodyTemplate);
+    }
     const row = await this.prisma.hrLetterTemplate.update({
       where: { id },
       data: {
         title: dto.title?.trim(),
-        bodyTemplate: dto.bodyTemplate,
+        bodyTemplate: dto.bodyTemplate?.trim(),
         status: dto.status,
       },
     });
@@ -130,7 +145,7 @@ export class HrLettersService {
       where: { id },
     });
     if (!existing) throw notFound('HR letter template');
-    scope.assertManageSchool(existing.schoolId);
+    await this.assertManageTemplates(scope, existing.schoolId);
     // Soft delete by archiving.
     await this.prisma.hrLetterTemplate.update({
       where: { id },
@@ -164,48 +179,93 @@ export class HrLettersService {
     }
 
     // Gather placeholder values.
-    const school = await this.prisma.school.findUniqueOrThrow({
-      where: { id: staff.schoolId },
-      select: { name: true },
-    });
-    const branch = await this.prisma.branch.findUniqueOrThrow({
-      where: { id: staff.branchId },
-      select: { name: true },
-    });
-    const salary = await this.prisma.salaryStructure.findFirst({
-      where: { staffId },
-      orderBy: { effectiveFrom: 'desc' },
-      select: { basicMinor: true, allowances: true },
-    });
+    const [school, branch, salaries] = await Promise.all([
+      this.prisma.school.findUniqueOrThrow({
+        where: { id: staff.schoolId },
+        select: { name: true },
+      }),
+      this.prisma.branch.findUniqueOrThrow({
+        where: { id: staff.branchId },
+        select: { name: true, address: true, phone: true },
+      }),
+      this.prisma.salaryStructure.findMany({
+        where: { staffId },
+        select: {
+          effectiveFrom: true,
+          createdAt: true,
+          basicMinor: true,
+          allowances: true,
+        },
+      }),
+    ]);
 
-    const totalSalary = this.computeGrossSalary(salary);
-    const effectiveDate = dto.effectiveDate ?? schoolDate();
-
-    const values: Record<string, string> = {
+    const today = schoolDate();
+    const effectiveDate = dto.effectiveDate ?? today;
+    const designation = designationLabel(staff.designation);
+    const values: HrLetterValues = {
       staffName: staff.name,
-      designation: staff.designation,
-      joiningDate: formatDate(staff.joinDate),
-      salary: totalSalary,
+      designation,
+      employeeNo: staff.employeeNo ?? '',
+      joiningDate: letterDate(staff.joinDate),
+      salary: salaryText(salaries, effectiveDate.slice(0, 7)),
       schoolName: school.name,
       branchName: branch.name,
-      today: schoolDate(),
-      effectiveDate,
+      today: letterDate(today),
+      effectiveDate: letterDate(effectiveDate),
     };
 
-    const body = this.replacePlaceholders(template.bodyTemplate, values);
+    const body = fillPlaceholders(template.bodyTemplate, values);
     const subject = dto.subject?.trim() || `${template.title} - ${staff.name}`;
 
-    const letter = await this.prisma.hrLetter.create({
-      data: {
-        schoolId: staff.schoolId,
-        staffId,
-        templateId: template.id,
-        type: template.type,
-        subject,
-        body,
-        issuedById: user.id,
-      },
-      include: LETTER_INCLUDE,
+    const pdf = await renderHrLetterPdf({
+      schoolName: school.name,
+      branchLine: [branch.name, branch.address, branch.phone]
+        .filter(Boolean)
+        .join(' · '),
+      title: template.title,
+      subject,
+      body,
+      issueDate: values.today,
+      staffName: staff.name,
+      designation,
+      employeeNo: values.employeeNo,
+    });
+    const letterId = randomUUID();
+    const storageKey = `hr-letters/${today.slice(0, 4)}/${letterId}.pdf`;
+    await this.storage.put(storageKey, pdf, 'application/pdf');
+    const who = (staff.employeeNo ?? staff.id.slice(0, 8)).replace(
+      /[^A-Za-z0-9-]/g,
+      '',
+    );
+
+    const letter = await this.prisma.$transaction(async (tx) => {
+      const file = await tx.file.create({
+        data: {
+          schoolId: staff.schoolId,
+          purpose: 'DOCUMENT',
+          storageKey,
+          originalName: `hr-letter-${template.type.toLowerCase()}-${who}.pdf`,
+          mime: 'application/pdf',
+          size: pdf.length,
+          sha256: createHash('sha256').update(pdf).digest('hex'),
+          uploadedById: user.id,
+          scanStatus: 'CLEAN',
+        },
+      });
+      return tx.hrLetter.create({
+        data: {
+          id: letterId,
+          schoolId: staff.schoolId,
+          staffId,
+          templateId: template.id,
+          type: template.type,
+          subject,
+          body,
+          fileId: file.id,
+          issuedById: user.id,
+        },
+        include: LETTER_INCLUDE,
+      });
     });
 
     this.audit.stage({
@@ -254,30 +314,38 @@ export class HrLettersService {
 
   // ── Helpers ──
 
-  private replacePlaceholders(
-    template: string,
-    values: Record<string, string>,
-  ): string {
-    return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) => {
-      if (key in values) return values[key];
-      return match; // Leave unrecognized placeholders as-is.
-    });
+  /**
+   * Templates are school-wide; like other school-wide data (classes,
+   * subjects) whoever manages the school or one of its branches may edit
+   * them — the principal generates the letters, so they keep the wording.
+   */
+  private async assertManageTemplates(
+    scope: Scope,
+    schoolId: string,
+  ): Promise<void> {
+    if (scope.canManageSchool(schoolId)) return;
+    if (scope.branchIds.size > 0) {
+      const branches = await this.prisma.branch.count({
+        where: { schoolId, id: { in: [...scope.branchIds] } },
+      });
+      if (branches > 0) return;
+    }
+    throw forbiddenScope();
   }
 
-  private computeGrossSalary(
-    salary: { basicMinor: bigint; allowances: unknown } | null,
-  ): string {
-    if (!salary) return '0';
-    let total = Number(salary.basicMinor);
-    const allowances = salary.allowances;
-    if (Array.isArray(allowances)) {
-      for (const a of allowances) {
-        if (a && typeof a === 'object' && 'amountMinor' in a) {
-          total += Number((a as { amountMinor: unknown }).amountMinor);
-        }
-      }
-    }
-    return String(total / 100);
+  private assertKnownPlaceholders(body: string): void {
+    const unknown = unknownPlaceholders(body);
+    if (unknown.length === 0) return;
+    const names = unknown.map((name) => `{{${name}}}`).join(', ');
+    const allowed = Object.keys(HR_LETTER_PLACEHOLDERS)
+      .map((name) => `{{${name}}}`)
+      .join(', ');
+    throw invalid(`Unknown placeholders: ${names}. You can use ${allowed}.`, [
+      {
+        field: 'bodyTemplate',
+        message: `Unknown placeholders: ${names}`,
+      },
+    ]);
   }
 
   private mapTemplate(row: {

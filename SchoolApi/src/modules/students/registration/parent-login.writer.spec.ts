@@ -1,3 +1,4 @@
+import type { AppConfigService } from '../../../config/app-config.service';
 import type { Guardian, Prisma } from '../../../generated/prisma/client';
 import type { AccountProvisioner } from '../../../core/accounts/account-provisioner';
 import { ParentLoginWriter } from './parent-login.writer';
@@ -35,6 +36,7 @@ function setup() {
   };
   const writer = new ParentLoginWriter(
     accounts as unknown as AccountProvisioner,
+    { get: () => '+92' } as unknown as AppConfigService,
   );
   const db = tx as unknown as Prisma.TransactionClient;
   return { writer, tx, db, accounts };

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormDialog } from "@/components/shared/FormDialog";
+import { DateField } from "@/components/shared/form/DateField";
 import { SelectField } from "@/components/shared/form/SelectField";
 import { TextField } from "@/components/shared/form/TextField";
 import type { Option } from "@/components/shared/OptionSelect";
@@ -32,7 +33,7 @@ export function GenerateLetterDialog({ staffId, templates, onClose, onSaved }: G
     >
       <SelectField name="templateId" label="Template" options={templateOptions} required />
       <TextField name="subject" label="Subject (optional)" maxLength={200} placeholder="Auto-generated if left blank" />
-      <TextField name="effectiveDate" label="Effective date (optional)" placeholder="YYYY-MM-DD" />
+      <DateField name="effectiveDate" label="Effective date (optional)" hint="Fills {{effectiveDate}}; today when left empty." />
     </FormDialog>
   );
 }

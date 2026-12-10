@@ -12,6 +12,7 @@ import {
   HrLetterType,
 } from '../../generated/prisma/client';
 import { PaginationQueryDto } from '../../core/common/pagination/pagination-query.dto';
+import { Trim } from '../../core/common/validation/trim';
 
 // ── Input DTOs ──
 
@@ -25,12 +26,14 @@ export class CreateHrLetterTemplateDto {
   type!: HrLetterType;
 
   @ApiProperty()
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(200)
   title!: string;
 
   @ApiProperty({ description: 'Letter body with {{placeholders}}' })
+  @Trim()
   @IsString()
   @MinLength(10)
   @MaxLength(10000)
@@ -40,6 +43,7 @@ export class CreateHrLetterTemplateDto {
 export class UpdateHrLetterTemplateDto {
   @ApiPropertyOptional()
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(2)
   @MaxLength(200)
@@ -47,6 +51,7 @@ export class UpdateHrLetterTemplateDto {
 
   @ApiPropertyOptional({ description: 'Letter body with {{placeholders}}' })
   @IsOptional()
+  @Trim()
   @IsString()
   @MinLength(10)
   @MaxLength(10000)

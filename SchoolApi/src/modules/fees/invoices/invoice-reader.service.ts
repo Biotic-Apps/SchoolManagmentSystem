@@ -44,9 +44,17 @@ export class InvoiceReader {
         { student: { admissionNo: word } },
       ],
     );
+    // Live QA: one-off invoices have no billing month, so they never showed
+    // in a month's list. They belong to the month of their due date.
+    const month = query.period ? monthRange(query.period) : null;
     const filters: Prisma.InvoiceWhereInput = {
       branchId: query.branchId,
-      period: query.period,
+      ...(month && {
+        OR: [
+          { period: query.period },
+          { period: null, dueDate: { gte: month.from, lt: month.to } },
+        ],
+      }),
       classId: query.classId,
       studentId: query.studentId,
       status: query.status,
@@ -120,4 +128,13 @@ export class InvoiceReader {
     }
     return scope.branchFilter();
   }
+}
+
+/** `YYYY-MM` → [first day, first day of next month) as UTC dates. */
+function monthRange(period: string): { from: Date; to: Date } {
+  const [year, month] = period.split('-').map(Number);
+  return {
+    from: new Date(Date.UTC(year, month - 1, 1)),
+    to: new Date(Date.UTC(year, month, 1)),
+  };
 }

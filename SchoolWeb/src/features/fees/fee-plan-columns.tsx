@@ -1,4 +1,4 @@
-import { CheckCircle2, Pencil } from "lucide-react";
+import { Archive, CheckCircle2, Pencil } from "lucide-react";
 import type { DataTableColumn } from "@/components/shared/DataTable";
 import { MoneyText } from "@/components/shared/MoneyText";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -17,10 +17,12 @@ interface FeePlanHandlers {
   approvingId?: string;
   onEdit: (plan: FeePlan) => void;
   onApprove: (plan: FeePlan) => void;
+  /** Live QA: "archive it first" had no button. */
+  onArchive?: (plan: FeePlan) => void;
 }
 
 export function feePlanColumns(handlers: FeePlanHandlers): DataTableColumn<FeePlan>[] {
-  const { className, canEdit, canApprove, currentUserId, approvingId, onEdit, onApprove } = handlers;
+  const { className, canEdit, canApprove, currentUserId, approvingId, onEdit, onApprove, onArchive } = handlers;
   return [
     { id: "class", header: "Class", className: "whitespace-nowrap font-medium", cell: (row) => className(row) || EMPTY_VALUE },
     { id: "name", header: "Plan", className: "min-w-40", cell: (row) => row.name },
@@ -72,6 +74,12 @@ export function feePlanColumns(handlers: FeePlanHandlers): DataTableColumn<FeePl
             >
               <CheckCircle2 />
               Approve
+            </Button>
+          )}
+          {onArchive && canEdit && canApprove && row.status !== "ARCHIVED" && (
+            <Button variant="secondary" size="sm" onClick={() => onArchive(row)}>
+              <Archive />
+              Archive
             </Button>
           )}
         </span>

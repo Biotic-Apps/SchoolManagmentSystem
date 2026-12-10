@@ -154,6 +154,37 @@ export class NoticesService {
     });
   }
 
+  /**
+   * Live QA: a published notice could not be taken back. Withdrawing ends it
+   * today (EXPIRED), so it leaves every feed; the author or a principal /
+   * super admin of its branch may do it.
+   */
+  async withdraw(user: AuthUser, scope: Scope, id: string): Promise<NoticeDto> {
+    const notice = await this.load(user, id);
+    const leader = ['SUPER_ADMIN', 'PRINCIPAL'].includes(user.activeRole);
+    if (notice.authorId !== user.id) {
+      if (!leader)
+        throw forbidden(
+          'Only the author or the principal can withdraw this notice',
+        );
+      if (notice.branchId)
+        scope.assertReadBranch({
+          id: notice.branchId,
+          schoolId: notice.schoolId,
+        });
+      else scope.assertManageSchool(notice.schoolId);
+    }
+    if (notice.status !== 'PUBLISHED')
+      throw conflict(
+        `Notice is ${notice.status}; only a published notice can be withdrawn`,
+      );
+    await this.prisma.notice.update({
+      where: { id },
+      data: { status: 'EXPIRED', expiresOn: new Date(), pinned: false },
+    });
+    return this.done(user, 'notice.withdraw', id, { status: notice.status });
+  }
+
   async markRead(user: AuthUser, id: string): Promise<OkDto> {
     const row = await this.prisma.noticeRecipient.findUnique({
       where: { noticeId_userId: { noticeId: id, userId: user.id } },

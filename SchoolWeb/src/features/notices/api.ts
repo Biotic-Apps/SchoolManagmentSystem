@@ -60,6 +60,14 @@ export function usePublishNotice() {
   });
 }
 
+export function useWithdrawNotice() {
+  return useApiMutation({
+    mutationFn: async (id: string) => (await http.post<Notice>(`/notices/${id}/withdraw`)).data,
+    invalidate: [noticeKeys.all],
+    success: "Notice withdrawn",
+  });
+}
+
 export function useMarkNoticeRead() {
   return useApiMutation({
     mutationFn: (id: string) => http.post(`/notices/${id}/read`),

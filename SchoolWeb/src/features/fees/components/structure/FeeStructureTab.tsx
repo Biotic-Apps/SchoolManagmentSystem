@@ -22,7 +22,11 @@ export function FeeStructureTab({ branchId, schoolId }: FeeStructureTabProps) {
     <div className="flex flex-col gap-6">
       <FeeHeadsSection tab={tab} />
       <FeePlansSection tab={tab} />
-      <SiblingDiscountsSection schoolId={schoolId} canAdd={tab.canAdd} canEdit={tab.canEdit} />
+      <SiblingDiscountsSection
+        schoolId={schoolId}
+        canAdd={tab.canAdd && tab.manageSchool}
+        canEdit={tab.canEdit && tab.manageSchool}
+      />
       {tab.headDialog.open && <FeeHeadDialog schoolId={schoolId} onClose={tab.headDialog.close} />}
       {tab.planDialog.open && tab.sessionId && (
         <FeePlanDialog

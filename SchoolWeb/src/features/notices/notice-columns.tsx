@@ -1,4 +1,4 @@
-import { BarChart3, Pencil, Pin, Send } from "lucide-react";
+import { BarChart3, Pencil, Pin, Send, Undo2 } from "lucide-react";
 import type { DataTableColumn } from "@/components/shared/DataTable";
 import { RowActions } from "@/components/shared/RowActions";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -12,10 +12,12 @@ interface NoticeRowHandlers {
   onEdit: (notice: Notice) => void;
   onPublish: (notice: Notice) => void;
   onReads: (notice: Notice) => void;
+  /** Live QA: a published notice could not be taken back. */
+  onWithdraw?: (notice: Notice) => void;
   nameOf?: (id: string) => string | undefined;
 }
 
-export function noticeColumns({ canPublish, onEdit, onPublish, onReads, nameOf }: NoticeRowHandlers): DataTableColumn<Notice>[] {
+export function noticeColumns({ canPublish, onEdit, onPublish, onReads, onWithdraw, nameOf }: NoticeRowHandlers): DataTableColumn<Notice>[] {
   return [
     {
       id: "title",
@@ -81,6 +83,13 @@ export function noticeColumns({ canPublish, onEdit, onPublish, onReads, nameOf }
               icon: BarChart3,
               onSelect: () => onReads(row),
               hidden: row.status !== "PUBLISHED" && row.status !== "EXPIRED",
+            },
+            {
+              id: "withdraw",
+              label: "Withdraw",
+              icon: Undo2,
+              onSelect: () => onWithdraw?.(row),
+              hidden: !onWithdraw || row.status !== "PUBLISHED",
             },
           ]}
         />

@@ -4,7 +4,7 @@ import { paginationFrom } from "@/lib/pagination";
 import { notifyActionResult } from "@/lib/probation";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { useListState } from "@/lib/use-list-state";
-import { useNotices, usePublishNotice } from "./api";
+import { useNotices, usePublishNotice, useWithdrawNotice } from "./api";
 import type { Notice } from "./types";
 
 /** Management list (notices.add): branch-scoped, filtered by status. */
@@ -17,6 +17,8 @@ export function useNoticesPage() {
   const reads = useDialogState<Notice>();
   const preview = useDialogState<Notice>();
   const publish = usePublishNotice();
+  const withdrawDialog = useDialogState<Notice>();
+  const withdraw = useWithdrawNotice();
 
   return {
     scope,
@@ -29,6 +31,8 @@ export function useNoticesPage() {
     preview,
     /** Drafts open in the editor, everything else in the read-only drawer. */
     open: (notice: Notice) => (notice.status === "DRAFT" ? composer.show(notice) : preview.show(notice)),
+    withdrawDialog,
+    withdraw,
     canPublish: can("notices.publish") || can("notices.add"),
     publishingId: publish.isPending ? publish.variables : undefined,
     publish: (notice: Notice) =>
