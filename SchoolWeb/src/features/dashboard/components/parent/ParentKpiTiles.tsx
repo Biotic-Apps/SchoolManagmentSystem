@@ -64,7 +64,7 @@ function ResultTile({ data, href }: { data: ParentHome; href: string | null }) {
       value={r ? `${r.percent}%` : "—"}
       hint={
         r
-          ? [`Grade ${r.grade}`, r.position ? `${ordinal(r.position)} in class` : null].filter(Boolean).join(" · ")
+          ? [`Grade ${r.grade}`, r.position ? `${ordinal(r.position)} in section` : null].filter(Boolean).join(" · ")
           : "Shown once the school publishes a result"
       }
     />

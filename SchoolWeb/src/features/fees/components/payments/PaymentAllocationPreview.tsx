@@ -43,12 +43,12 @@ export function PaymentAllocationPreview({ payment }: { payment: PaymentForm }) 
       {invoices.length === 0 ? (
         <InlineNotice>No open invoices. The whole amount is kept as advance credit.</InlineNotice>
       ) : (
-        <div className="overflow-hidden rounded-card border border-border">
+        <div className="overflow-x-auto rounded-card border border-border">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Invoice</TableHead>
-                <TableHead>Due date</TableHead>
+                <TableHead className="hidden sm:table-cell">Due date</TableHead>
                 <TableHead className={NUMERIC_COLUMN}>Balance</TableHead>
                 <TableHead className={NUMERIC_COLUMN}>Allocated</TableHead>
               </TableRow>
@@ -57,13 +57,13 @@ export function PaymentAllocationPreview({ payment }: { payment: PaymentForm }) 
               {preview.rows.map((row, index) => (
                 <TableRow key={row.invoice.id}>
                   <TableCell className="whitespace-nowrap font-medium">{row.invoice.invoiceNo}</TableCell>
-                  <TableCell className="whitespace-nowrap">{formatDate(row.invoice.dueDate)}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap sm:table-cell">{formatDate(row.invoice.dueDate)}</TableCell>
                   <TableCell className={NUMERIC_COLUMN}>
                     <MoneyText amountMinor={row.invoice.balanceMinor} />
                   </TableCell>
                   <TableCell className={NUMERIC_COLUMN}>
                     {manual ? (
-                      <MoneyField name={`allocations.${index}.amount`} label={`Amount for ${row.invoice.invoiceNo}`} className="min-w-36 [&_label]:sr-only" />
+                      <MoneyField name={`allocations.${index}.amount`} label={`Amount for ${row.invoice.invoiceNo}`} className="min-w-28 sm:min-w-36 [&_label]:sr-only" />
                     ) : (
                       <MoneyText amountMinor={row.allocatedMinor} />
                     )}

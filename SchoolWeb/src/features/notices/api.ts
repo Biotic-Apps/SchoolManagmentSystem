@@ -20,11 +20,15 @@ export function useNotices(params: Query, enabled = true) {
   });
 }
 
-/** Recipient view: the API only returns PUBLISHED notices addressed to the caller. */
-export function useNoticeFeedQuery() {
+/**
+ * Recipient view: the API only returns PUBLISHED notices addressed to the caller.
+ * Parents pass the child picked in the Topbar switcher: only that child's notices.
+ */
+export function useNoticeFeedQuery(studentId?: string) {
   return useQuery({
-    queryKey: noticeKeys.feed,
-    queryFn: async () => (await http.get<Notice[]>("/notices", { status: "PUBLISHED", pageSize: 100 })).data,
+    queryKey: [...noticeKeys.feed, studentId ?? null],
+    queryFn: async () =>
+      (await http.get<Notice[]>("/notices", { status: "PUBLISHED", pageSize: 100, studentId })).data,
   });
 }
 

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
@@ -161,6 +161,13 @@ export class ReturnSubmissionDto {
   feedback!: string;
 }
 
+export class OwnSubmissionDto {
+  @ApiProperty({ enum: ['SUBMITTED', 'LATE', 'GRADED', 'RETURNED'] })
+  status!: string;
+  marks!: number | null;
+  grade!: string | null;
+}
+
 export class HomeworkDto {
   id!: string;
   schoolId!: string;
@@ -181,6 +188,9 @@ export class HomeworkDto {
   submissionCount!: number;
   gradedCount!: number;
   createdAt!: string;
+  /** Student view only (GET /homework/student/:id): that student's submission. */
+  @ApiPropertyOptional({ type: () => OwnSubmissionDto, nullable: true })
+  mySubmission?: OwnSubmissionDto | null;
 }
 
 export class HomeworkSubmissionDto {

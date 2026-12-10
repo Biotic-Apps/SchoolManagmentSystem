@@ -7,6 +7,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { DiaryService } from '../../diary/diary.service';
 import { FeeSummaryService } from '../../fees/student-fees/fee-summary.service';
+import { childNoticeFilter } from '../../notices/notice-child-filter';
 import { StudentPlacementService } from '../../school-day/student-placement.service';
 import { WeekViewService } from '../../timetable/week-view.service';
 import { noticeQuery, toNoticeBrief } from '../daily/briefs';
@@ -61,14 +62,14 @@ export class ParentHomeService {
         ? this.fees.summary(scope, studentId)
         : null,
       this.stats.latestResult(studentId),
-      this.stats.homework(child.sectionId, day),
+      this.stats.homework(child.sectionId, studentId, day),
       this.weeks.forMe(user, scope, date, studentId),
       this.diary.list(scope, {
         sectionId: child.sectionId,
         from: formatDate(new Date(day.getTime() - RECENT_DIARY_DAYS * DAY_MS)),
         to: date,
       }),
-      this.prisma.noticeRecipient.findMany(noticeQuery(user.id, day)),
+      this.childNotices(user.id, studentId, day),
       this.upcoming.meetings(studentId, day),
       this.upcoming.events(scope, child, day),
     ]);
@@ -87,5 +88,13 @@ export class ParentHomeService {
       events: upcoming.events,
       consentsPending: upcoming.consentsPending,
     };
+  }
+
+  /** Notices of the selected child only (not those of the parent's other children). */
+  private async childNotices(userId: string, studentId: string, day: Date) {
+    const only = await childNoticeFilter(this.prisma, userId, studentId);
+    return this.prisma.noticeRecipient.findMany(
+      noticeQuery(userId, day, 5, only ?? undefined),
+    );
   }
 }

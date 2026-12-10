@@ -48,17 +48,32 @@ export class ParentHomeStatsReader {
     };
   }
 
-  /** Published homework of the section still due (today or later). */
-  async homework(sectionId: string, day: Date): Promise<HomeworkDueDto> {
+  /**
+   * Homework of the section (the Homework page's list) due today or later
+   * that the child still has to hand in: not submitted yet, or returned for
+   * revision. Diary "homework" notes are not counted.
+   */
+  async homework(
+    sectionId: string,
+    studentId: string,
+    day: Date,
+  ): Promise<HomeworkDueDto> {
     const where = {
       sectionId,
-      status: 'PUBLISHED' as const,
-      homework: { not: null },
+      status: 'ACTIVE' as const,
       dueDate: { gte: day },
+      submissions: {
+        none: {
+          studentId,
+          status: {
+            in: ['SUBMITTED' as const, 'LATE' as const, 'GRADED' as const],
+          },
+        },
+      },
     };
     const [dueCount, next] = await Promise.all([
-      this.prisma.diaryEntry.count({ where }),
-      this.prisma.diaryEntry.findFirst({
+      this.prisma.homework.count({ where }),
+      this.prisma.homework.findFirst({
         where,
         orderBy: { dueDate: 'asc' },
         select: { dueDate: true },
@@ -66,7 +81,7 @@ export class ParentHomeStatsReader {
     ]);
     return {
       dueCount,
-      nextDueDate: next?.dueDate ? formatDate(next.dueDate) : null,
+      nextDueDate: next ? formatDate(next.dueDate) : null,
     };
   }
 

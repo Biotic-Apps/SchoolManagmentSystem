@@ -42,6 +42,7 @@ export async function attendanceToday(
     present: count('PRESENT') + count('HALF_DAY'),
     absent: count('ABSENT'),
     late: count('LATE'),
+    leave: count('LEAVE'),
     unmarked: Math.max(0, students - marked),
   };
 }

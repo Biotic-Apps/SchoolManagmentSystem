@@ -9,6 +9,7 @@ import { AttachmentList } from "@/components/shared/AttachmentList";
 import { TextareaField } from "@/components/shared/form/TextareaField";
 import { AttachmentsField } from "@/features/files/components/AttachmentsField";
 import { errorMessage } from "@/lib/error-messages";
+import { formatDate } from "@/lib/format";
 import { useStudentSubmission, useSubmitHomework } from "../api";
 import type { Homework } from "../types";
 
@@ -55,8 +56,8 @@ export function SubmitHomeworkDialog({ homework, studentId, open, onClose }: Sub
         <div className="flex flex-col gap-1 border-b border-border px-6 py-4">
           <SheetTitle className="text-card-title font-semibold text-fg">{homework.title}</SheetTitle>
           <SheetDescription className="text-caption text-fg-muted">
-            {homework.subject.name} &middot; Due {homework.dueDate}
-            {homework.maxMarks != null ? ` &middot; Max marks: ${homework.maxMarks}` : ""}
+            {homework.subject.name} · Due {formatDate(homework.dueDate)}
+            {homework.maxMarks != null ? ` · Max marks: ${homework.maxMarks}` : ""}
           </SheetDescription>
         </div>
 

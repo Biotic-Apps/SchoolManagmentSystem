@@ -33,8 +33,18 @@ export function dueLabel(dueDate: string, today = todayIso()): { text: string; o
   return { text: `Due in ${diff} days`, overdue: false };
 }
 
+/** Child view badge: "Graded 9/10" once marked, else the submission state. */
+function submissionLabel(homework: Homework): string | undefined {
+  const sub = homework.mySubmission;
+  if (!sub || sub.status !== "GRADED") return undefined;
+  if (sub.marks != null) return `Graded ${sub.marks}${homework.maxMarks != null ? `/${homework.maxMarks}` : ""}`;
+  return sub.grade ? `Graded ${sub.grade}` : "Graded";
+}
+
 export function HomeworkCard({ homework, onSelect, compact, onDelete }: HomeworkCardProps) {
   const due = dueLabel(homework.dueDate);
+  const sub = compact ? homework.mySubmission : null;
+  const graded = sub?.status === "GRADED";
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -45,7 +55,11 @@ export function HomeworkCard({ homework, onSelect, compact, onDelete }: Homework
             {homework.subject.name} &middot; {homework.className} {homework.sectionName}
           </p>
         </div>
-        <StatusBadge status={homework.status} />
+        {sub ? (
+          <StatusBadge status={sub.status} label={submissionLabel(homework)} />
+        ) : (
+          <StatusBadge status={homework.status} />
+        )}
       </div>
 
       <p className="line-clamp-2 text-label text-fg-muted">{homework.description}</p>
@@ -55,8 +69,8 @@ export function HomeworkCard({ homework, onSelect, compact, onDelete }: Homework
           <CalendarDays className="size-3.5" />
           {formatDate(homework.dueDate)}
         </span>
-        {due.overdue && <span className="font-medium text-error">{due.text}</span>}
-        {!due.overdue && <span>{due.text}</span>}
+        {!sub && due.overdue && <span className="font-medium text-error">{due.text}</span>}
+        {!sub && !due.overdue && <span>{due.text}</span>}
         {homework.maxMarks != null && (
           <span className="inline-flex items-center gap-1">
             <FileText className="size-3.5" />
@@ -83,7 +97,7 @@ export function HomeworkCard({ homework, onSelect, compact, onDelete }: Homework
           </Button>
         )}
         <Button variant="secondary" size="sm" onClick={onSelect}>
-          {compact ? "View / Submit" : "View submissions"}
+          {!compact ? "View submissions" : graded ? "View" : "View / Submit"}
         </Button>
       </div>
     </Card>

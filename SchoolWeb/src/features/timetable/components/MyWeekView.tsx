@@ -16,8 +16,8 @@ const VIEWS = [
 /** Teacher/helper: own schedule including substitute periods, and the timetables of the sections they teach. */
 export function MyWeekView({ withSections = false }: { withSections?: boolean }) {
   const { week, grid, loading, error, retry } = useMyWeek();
-  // Teachers open on their sections (their class-teacher section is editable); helpers only have a week.
-  const [view, setView] = useState(withSections ? "sections" : "week");
+  // Everyone opens on their own week (live QA: today's periods first); teachers can switch to their sections.
+  const [view, setView] = useState("week");
 
   return (
     <div className="flex flex-col gap-4">

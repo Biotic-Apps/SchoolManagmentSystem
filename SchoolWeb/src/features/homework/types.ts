@@ -27,6 +27,14 @@ export interface Homework {
   submissionCount: number;
   gradedCount: number;
   createdAt: string;
+  /** Child view (GET /homework/student/:id): that child's own submission, null when none. */
+  mySubmission?: OwnSubmission | null;
+}
+
+export interface OwnSubmission {
+  status: SubmissionStatus;
+  marks: number | null;
+  grade: string | null;
 }
 
 export interface HomeworkSubmission {

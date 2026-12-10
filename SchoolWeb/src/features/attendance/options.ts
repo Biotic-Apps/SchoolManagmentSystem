@@ -74,16 +74,16 @@ const COUNT_KEY: Record<AttendanceStatus, keyof Omit<AttendanceCounts, "percent"
   HALF_DAY: "halfDay",
 };
 
-/** Tallies statuses; null stays "unmarked" (never counted as absent). */
+/** Tallies statuses; null stays "unmarked" (never counted as absent) and leave is left out of the percent (same rule as the API's tally). */
 export function countStatuses(statuses: (AttendanceStatus | null)[]): AttendanceCounts {
   const counts = { ...EMPTY_COUNTS };
   for (const status of statuses) {
     if (status) counts[COUNT_KEY[status]] += 1;
     else counts.unmarked += 1;
   }
-  const marked = statuses.length - counts.unmarked;
+  const counted = counts.present + counts.absent + counts.late + counts.halfDay;
   const attended = counts.present + counts.late + counts.halfDay * 0.5;
-  counts.percent = marked ? Math.round((attended / marked) * 100) : null;
+  counts.percent = counted ? Math.round((attended / counted) * 100) : null;
   return counts;
 }
 

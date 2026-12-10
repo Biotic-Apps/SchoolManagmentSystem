@@ -131,4 +131,9 @@ export class NoticeQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsIn(Object.values(NoticeStatus))
   status?: NoticeStatus;
+
+  /** Parent view of one child: only notices that concern that child. */
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
 }

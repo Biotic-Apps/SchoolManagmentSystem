@@ -69,6 +69,11 @@ export class ComplaintQueryDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(100)
   search?: string;
+
+  /** Parent child switcher: that child's complaints plus ones about no child. */
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
 }
 
 export class AssignComplaintDto {

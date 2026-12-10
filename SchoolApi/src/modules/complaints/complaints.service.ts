@@ -142,12 +142,16 @@ export class ComplaintsService {
     query: ComplaintQueryDto,
   ): Promise<PageResult<ComplaintDto>> {
     const search = containsInsensitive(query.search);
+    scope.assertGuardianStudent(query.studentId);
     const where: Prisma.ComplaintWhereInput = {
       AND: [
         this.boxFilter(user, scope, query.box ?? 'mine'),
         notAgainst(user.id),
         { status: query.status, category: query.category },
         search ? { OR: [{ ticketNo: search }, { subject: search }] } : {},
+        query.studentId
+          ? { OR: [{ studentId: query.studentId }, { studentId: null }] }
+          : {},
       ],
     };
     const [rows, total] = await Promise.all([

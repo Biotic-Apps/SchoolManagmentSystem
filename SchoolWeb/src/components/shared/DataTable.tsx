@@ -46,9 +46,9 @@ interface DataTableProps<T> {
 const hiddenOnPhones = (className?: string) => !!className && /(^|\s)hidden(\s|$)/.test(className);
 
 /** Card layout for one cell on phones: the first cell is the card title, the others are "Label ... value" lines. */
-function mobileCellClass(column: DataTableColumn<unknown>, index: number) {
+function mobileCellClass(column: DataTableColumn<unknown>, index: number, titleIndex: number) {
   if (hiddenOnPhones(column.className)) return undefined;
-  if (index === 0) return "max-md:flex max-md:h-auto max-md:p-0 max-md:text-left max-md:font-medium";
+  if (index === titleIndex) return "max-md:flex max-md:h-auto max-md:p-0 max-md:text-left max-md:font-medium";
   return cn(
     "max-md:flex max-md:h-auto max-md:w-auto max-md:min-h-6 max-md:items-center max-md:empty:hidden max-md:gap-3 max-md:p-0 max-md:text-right",
     column.header
@@ -78,6 +78,8 @@ export function DataTable<T>({
   mobileCards = true,
 }: DataTableProps<T>) {
   const flashedId = useFlashedRow();
+  // Card title on phones: the first column that is not hidden there.
+  const titleIndex = Math.max(0, columns.findIndex((column) => !hiddenOnPhones(column.className)));
   // Skeletons only while there is nothing to show; a refetch keeps the current rows on screen.
   const initialLoad = !!loading && !rows?.length;
   const failed = !initialLoad && !!error;
@@ -122,7 +124,7 @@ export function DataTable<T>({
                 {columns.map((column, columnIndex) => (
                   <TableCell
                     key={column.id}
-                    className={cn(column.className, mobileCards && mobileCellClass(column as DataTableColumn<unknown>, columnIndex))}
+                    className={cn(column.className, mobileCards && mobileCellClass(column as DataTableColumn<unknown>, columnIndex, titleIndex))}
                   >
                     <Skeleton className="h-4 w-3/4 max-w-48" />
                   </TableCell>
@@ -152,7 +154,7 @@ export function DataTable<T>({
                     <TableCell
                       key={column.id}
                       data-label={column.header || undefined}
-                      className={cn(column.className, mobileCards && mobileCellClass(column as DataTableColumn<unknown>, columnIndex))}
+                      className={cn(column.className, mobileCards && mobileCellClass(column as DataTableColumn<unknown>, columnIndex, titleIndex))}
                     >
                       {column.cell(row)}
                     </TableCell>

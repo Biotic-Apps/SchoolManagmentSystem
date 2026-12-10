@@ -9,6 +9,7 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { AttendanceSummaryService } from '../../attendance/attendance-summary.service';
 import { DiaryMissingService } from '../../diary/diary-missing.service';
+import { leaveReviewFilter } from '../../leave/leave-review-filter';
 import { WorkingDayService } from '../../school-day/working-day.service';
 import type {
   DashboardPendingDto,
@@ -44,7 +45,8 @@ export class PendingService {
     const complaints: Prisma.ComplaintWhereInput = {
       ...inBranches,
       status: OPEN_COMPLAINT,
-      againstUserId: { not: user.id },
+      // Complaints against nobody count too (`not` alone drops NULL rows).
+      OR: [{ againstUserId: null }, { againstUserId: { not: user.id } }],
     };
     // Everything below runs at once (live QA: the dashboard was the slowest
     // page; the per-branch working-day checks used to run one after another
@@ -73,9 +75,12 @@ export class PendingService {
     ] = await Promise.all([
       perBranch(),
       this.approvals.countPending(scope, user.id, user.activeRole),
-      this.prisma.leaveRequest.count({
-        where: { ...inBranches, status: 'SUBMITTED' },
-      }),
+      // Only the requests this user can decide (the coordinator saw the whole branch).
+      leaveReviewFilter(this.prisma, user, scope).then((decidable) =>
+        this.prisma.leaveRequest.count({
+          where: { AND: [inBranches, { status: 'SUBMITTED' }, decidable] },
+        }),
+      ),
       this.prisma.complaint.count({ where: complaints }),
       this.prisma.complaint.count({
         where: { ...complaints, slaDueAt: { lt: new Date() } },

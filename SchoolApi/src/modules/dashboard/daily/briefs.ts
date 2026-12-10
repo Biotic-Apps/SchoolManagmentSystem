@@ -1,3 +1,4 @@
+import type { Prisma } from '../../../generated/prisma/client';
 import { formatDate } from '../../../core/common/dates';
 import type {
   MeetingBriefDto,
@@ -48,13 +49,22 @@ export const toMeetingBrief = (m: MeetingRow): MeetingBriefDto => ({
   staff: { userId: m.staffUser.id, name: m.staffUser.name },
 });
 
-/** Published notices addressed to the user, pinned first. */
-export const noticeQuery = (userId: string, day: Date, take = 5) => ({
+/**
+ * Published notices addressed to the user, pinned first. `only` narrows them
+ * further (a parent's selected child: see `childNoticeWhere`).
+ */
+export const noticeQuery = (
+  userId: string,
+  day: Date,
+  take = 5,
+  only?: Prisma.NoticeWhereInput,
+) => ({
   where: {
     userId,
     notice: {
       status: 'PUBLISHED' as const,
       OR: [{ expiresOn: null }, { expiresOn: { gte: day } }],
+      ...(only ? { AND: [only] } : {}),
     },
   },
   include: { notice: true },

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useActiveChild } from "@/features/auth/use-active-child";
 import { paginationFrom } from "@/lib/pagination";
 import { useListState } from "@/lib/use-list-state";
 import { useComplaints } from "./api";
@@ -9,7 +10,9 @@ type ComplaintFilters = { status?: string; category?: string };
 
 export function useComplaintsTab(box: ComplaintBox) {
   const list = useListState<ComplaintFilters>({});
-  const query = useComplaints({ ...list.params, box });
+  // Parents: the child picked in the Topbar switcher (complaints about no child stay listed).
+  const child = useActiveChild();
+  const query = useComplaints({ ...list.params, box, studentId: child?.id });
   const columns = useMemo(() => complaintColumns(), []);
 
   return {

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
 import { OK, type OkDto } from '../../core/common/dto/ok.dto';
 import {
@@ -23,6 +24,7 @@ import type {
   UpdateNoticeDto,
 } from './dto/notice-input.dto';
 import type { NoticeDto, NoticeReadsDto } from './dto/notice.dto';
+import { childNoticeFilter } from './notice-child-filter';
 import { expiryDate } from './notice-expiry';
 import { noticeListWhere } from './notice-reach';
 import { NoticeTargetService } from './notice-target.service';
@@ -49,12 +51,13 @@ export class NoticesService {
           select: { schoolId: true },
         })
       : null;
-    const where = noticeListWhere(user.id, scope, {
+    const reach = noticeListWhere(user.id, scope, {
       branchId: query.branchId,
       schoolId: branch?.schoolId,
       status: query.status,
       manages: this.writes(user),
     });
+    const where = await this.forChild(user, scope, reach, query.studentId);
     const [rows, total] = await Promise.all([
       this.prisma.notice.findMany({
         where,
@@ -69,6 +72,20 @@ export class NoticesService {
       this.prisma.notice.count({ where }),
     ]);
     return toPageResult(await this.toDtos(rows), total, query);
+  }
+
+  /** Narrows the list to one child's notices (parent child switcher). */
+  private async forChild(
+    user: AuthUser,
+    scope: Scope,
+    where: Prisma.NoticeWhereInput,
+    studentId: string | undefined,
+  ): Promise<Prisma.NoticeWhereInput> {
+    if (!studentId) return where;
+    scope.assertGuardianStudent(studentId);
+    const child = await childNoticeFilter(this.prisma, user.id, studentId);
+    // Not enrolled: nothing of a class or section can concern the child.
+    return { AND: [where, child ?? { id: { in: [] } }] };
   }
 
   async create(

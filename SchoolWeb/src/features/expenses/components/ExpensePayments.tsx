@@ -48,9 +48,11 @@ interface ExpensePaymentsProps {
   /** Approvers can void a wrong payment (not one they recorded). */
   canVoid?: (payment: ExpensePayment) => boolean;
   onVoid?: (payment: ExpensePayment) => void;
+  /** Approved (or part paid): payments can be recorded now, so the empty state says so. */
+  payable?: boolean;
 }
 
-export function ExpensePayments({ payments, canVoid, onVoid }: ExpensePaymentsProps) {
+export function ExpensePayments({ payments, canVoid, onVoid, payable }: ExpensePaymentsProps) {
   const columns: DataTableColumn<ExpensePayment>[] =
     canVoid && onVoid && payments.some(canVoid)
       ? [
@@ -75,7 +77,7 @@ export function ExpensePayments({ payments, canVoid, onVoid }: ExpensePaymentsPr
       rows={payments}
       getRowId={(row) => row.id}
       emptyTitle="No payments yet"
-      emptyDescription="Payments can be recorded once the expense is approved."
+      emptyDescription={payable ? "Use Record payment to add the first payment." : "Payments can be recorded once the expense is approved."}
     />
   );
 }

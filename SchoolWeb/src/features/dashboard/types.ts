@@ -7,6 +7,8 @@ export interface AttendanceToday {
   present: number;
   absent: number;
   late: number;
+  /** Older API builds omit it. */
+  leave?: number;
   unmarked: number;
 }
 

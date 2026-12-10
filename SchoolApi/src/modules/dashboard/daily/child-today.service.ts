@@ -6,6 +6,7 @@ import { today } from '../../../core/common/week';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { DiaryService } from '../../diary/diary.service';
+import { childNoticeFilter } from '../../notices/notice-child-filter';
 import { StudentPlacementService } from '../../school-day/student-placement.service';
 import type { ChildTodayDto } from '../dto/daily-dashboard.dto';
 import { noticeQuery, toMeetingBrief, toNoticeBrief } from './briefs';
@@ -40,7 +41,7 @@ export class ChildTodayService {
           sectionId: child.sectionId,
           date: formatDate(day),
         }),
-        this.prisma.noticeRecipient.findMany(noticeQuery(user.id, day)),
+        this.childNotices(user.id, studentId, day),
         this.prisma.activityConsent.count({
           where: {
             studentId,
@@ -62,5 +63,13 @@ export class ChildTodayService {
       consentsPending,
       nextMeeting: meeting ? toMeetingBrief(meeting) : null,
     };
+  }
+
+  /** Notices of the selected child only (not those of the parent's other children). */
+  private async childNotices(userId: string, studentId: string, day: Date) {
+    const only = await childNoticeFilter(this.prisma, userId, studentId);
+    return this.prisma.noticeRecipient.findMany(
+      noticeQuery(userId, day, 5, only ?? undefined),
+    );
   }
 }

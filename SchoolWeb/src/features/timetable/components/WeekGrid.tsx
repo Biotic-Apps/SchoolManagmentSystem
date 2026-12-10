@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { cellKey, type GridDay, type GridRow } from "../grid";
 import { parseIsoDate, todayIso } from "../week-dates";
@@ -60,10 +60,20 @@ const STICKY_COL = "sticky left-0 z-[1] w-28 border-r border-border sm:w-40";
 export function WeekGrid({ caption, days, rows, renderCell, onCellClick, info, marks }: WeekGridProps) {
   const today = useToday();
   const todayCol = days.findIndex((day) => isTodayColumn(day, today));
+  const scroller = useRef<HTMLDivElement>(null);
+
+  // Phones show about two days: bring today's column into view next to the pinned period column.
+  useEffect(() => {
+    const box = scroller.current;
+    const cell = box?.querySelector<HTMLElement>('th[aria-current="date"]');
+    const pinned = box?.querySelector<HTMLElement>("thead th");
+    if (!box || !cell || box.scrollWidth <= box.clientWidth) return;
+    box.scrollLeft = Math.max(0, cell.offsetLeft - (pinned?.offsetWidth ?? 0));
+  }, [todayCol]);
 
   return (
     <div className="min-w-0 max-w-full overflow-hidden rounded-card border border-border bg-surface">
-      <div className="overflow-x-auto">
+      <div ref={scroller} className="overflow-x-auto">
         <table
           className="w-full table-fixed border-collapse text-label"
           // Each day keeps a readable width (7.5rem); on narrow screens the grid scrolls inside this box instead.

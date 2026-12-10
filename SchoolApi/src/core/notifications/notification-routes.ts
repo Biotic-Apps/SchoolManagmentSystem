@@ -22,14 +22,15 @@ function parentRoute(category: string, data: Data): string | null {
       const thread = id(data, 'threadId');
       return thread ? `/messages?open=${thread}` : '/messages';
     }
+    // "Messages, Notices & Requests": `?tab=` opens the right tab.
     case 'NOTICE':
-      return '/messages'; // "Messages, Notices & Requests"
+      return '/messages?tab=notices';
     case 'APPROVAL':
-      // Decisions on the parent's own requests (early leave, health changes…) are under Requests.
-      return '/messages';
+      // Decisions on the parent's own requests (leave, early leave, health changes…) are under Requests.
+      return '/messages?tab=requests';
     case 'PICKUP':
       // Early-leave requests live under Requests; people and departures on the child profile.
-      return id(data, 'earlyLeaveId') ? '/messages' : '/students';
+      return id(data, 'earlyLeaveId') ? '/messages?tab=requests' : '/students';
     case 'HEALTH':
     case 'STUDENTS':
       return '/students';

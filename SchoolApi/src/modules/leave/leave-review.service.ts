@@ -8,6 +8,7 @@ import { isPrincipal, isSuperAdmin } from '../../core/rbac/actor';
 import type { Scope } from '../../core/rbac/scope/scope';
 import type { LeaveDto, LeaveQueryDto } from './dto/leave.dto';
 import { LEAVE_INCLUDE, toLeaveDto } from './leave.mapper';
+import { leaveReviewFilter } from './leave-review-filter';
 
 /**
  * Deciders (contract §3): student leave → class teacher or principal; staff
@@ -31,7 +32,7 @@ export class LeaveReviewService {
     };
     const where: Prisma.LeaveRequestWhereInput =
       query.scope === 'review'
-        ? { AND: [filter, await this.decidable(user, scope)] }
+        ? { AND: [filter, await leaveReviewFilter(this.prisma, user, scope)] }
         : { ...filter, requestedById: user.id };
     const rows = await this.prisma.leaveRequest.findMany({
       where,
@@ -92,25 +93,5 @@ export class LeaveReviewService {
       select: { classTeacher: { select: { userId: true } } },
     });
     return section?.classTeacher?.userId === user.id;
-  }
-
-  private async decidable(
-    user: AuthUser,
-    scope: Scope,
-  ): Promise<Prisma.LeaveRequestWhereInput> {
-    const notOwn = { requestedById: { not: user.id } };
-    if (isSuperAdmin(user)) return notOwn;
-    if (isPrincipal(user)) {
-      return { AND: [notOwn, scope.managedBranchFilter()] };
-    }
-    const sections = await this.prisma.section.findMany({
-      where: { classTeacher: { userId: user.id } },
-      select: { id: true },
-    });
-    return {
-      ...notOwn,
-      kind: 'STUDENT',
-      sectionId: { in: sections.map((s) => s.id) },
-    };
   }
 }

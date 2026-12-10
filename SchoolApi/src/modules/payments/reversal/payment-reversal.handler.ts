@@ -1,12 +1,19 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import type { ApprovalRequest, Prisma } from '../../../generated/prisma/client';
+import type {
+  ApprovalRequest,
+  Payment,
+  Prisma,
+} from '../../../generated/prisma/client';
 import type { ApprovalHandler } from '../../../core/approvals/approval-handler';
 import { ApprovalHandlerRegistry } from '../../../core/approvals/approval-handler.registry';
 import { AuditService } from '../../../core/audit/audit.service';
 import { conflict } from '../../../core/common/errors/errors';
+import { NotificationService } from '../../../core/notifications/notification.service';
 import { InvoiceSettlementService } from '../../finance-core/invoice-settlement.service';
 import { LedgerService } from '../../finance-core/ledger.service';
 import { FinanceSettingsService } from '../../finance-core/settings/finance-settings.service';
+import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { paymentReversedMessage } from './payment-reversed-message';
 import { planReversal, ReversalPlanError } from './reversal-plan';
 
 /**
@@ -25,6 +32,8 @@ export class PaymentReversalHandler implements ApprovalHandler, OnModuleInit {
     private readonly settlement: InvoiceSettlementService,
     private readonly audit: AuditService,
     private readonly finance: FinanceSettingsService,
+    private readonly people: SchoolPeopleService,
+    private readonly notifications: NotificationService,
   ) {}
 
   onModuleInit(): void {
@@ -98,6 +107,7 @@ export class PaymentReversalHandler implements ApprovalHandler, OnModuleInit {
         reopenedInvoiceIds: [...new Set(reopened)],
       },
     });
+    await this.notifyGuardians(payment, tx);
   }
 
   async onRejected(
@@ -127,6 +137,41 @@ export class PaymentReversalHandler implements ApprovalHandler, OnModuleInit {
     tx: Prisma.TransactionClient,
   ): Promise<void> {
     return this.onRejected(request, tx);
+  }
+
+  /**
+   * Tells the guardians the payment was reversed and what is due now. Staged
+   * in the transaction's outbox: sent only once the reversal commits.
+   */
+  private async notifyGuardians(
+    payment: Payment,
+    tx: Prisma.TransactionClient,
+  ): Promise<void> {
+    const student = await tx.student.findUnique({
+      where: { id: payment.studentId },
+      select: { firstName: true, lastName: true },
+    });
+    const message = paymentReversedMessage({
+      studentName: student
+        ? `${student.firstName} ${student.lastName}`
+        : 'your child',
+      amountMinor: payment.amountMinor,
+      currency: payment.currency,
+      receiptNo: payment.receiptNo,
+      balanceMinor: await this.ledger.balance(payment.studentId, tx),
+    });
+    await this.notifications.notifyInTx(tx, {
+      userIds: await this.people.guardianUserIds([payment.studentId]),
+      category: 'FEE',
+      ...message,
+      channels: ['PUSH', 'SMS'],
+      data: {
+        paymentId: payment.id,
+        studentId: payment.studentId,
+        receiptNo: payment.receiptNo,
+        reversed: true,
+      },
+    });
   }
 
   private async decider(

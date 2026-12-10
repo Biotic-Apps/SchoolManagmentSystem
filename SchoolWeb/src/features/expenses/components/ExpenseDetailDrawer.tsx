@@ -98,6 +98,7 @@ export function ExpenseDetailDrawer({ expense, lookups, onClose }: ExpenseDetail
               payments={expense.payments ?? []}
               canVoid={detail.canVoid}
               onVoid={(payment) => detail.voiding.show(payment)}
+              payable={expense.status === "APPROVED" || expense.status === "PARTIALLY_PAID"}
             />
           </section>
           {detail.payment.open && (

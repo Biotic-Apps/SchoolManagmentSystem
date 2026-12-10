@@ -40,7 +40,10 @@ export function ParentHomePanel() {
         </div>
         <div className="flex flex-col gap-4 lg:col-span-2">
           <UpcomingCard meetings={data.meetings} events={data.events} href={links.meetings} />
-          <ChildNoticesCard notices={data.notices} href={links.notices ?? links.messages} />
+          <ChildNoticesCard
+            notices={data.notices}
+            href={links.notices ?? (links.messages && `${links.messages}?tab=notices`)}
+          />
           {data.consentsPending > 0 && links.activities && (
             <ConsentFormsCard count={data.consentsPending} href={links.activities} />
           )}

@@ -34,6 +34,8 @@ export class AttendanceTodayDto {
   present!: number;
   absent!: number;
   late!: number;
+  /** On approved leave: shown, but left out of the attendance percent. */
+  leave!: number;
   unmarked!: number;
 }
 

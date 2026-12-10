@@ -65,6 +65,15 @@ function setup() {
   const fees = { summary: jest.fn().mockResolvedValue({ totalDueMinor: 500 }) };
   const prisma = {
     noticeRecipient: { findMany: jest.fn().mockResolvedValue([]) },
+    enrollment: {
+      findFirst: jest.fn().mockResolvedValue({
+        schoolId: 'school-1',
+        branchId: 'branch-1',
+        sectionId: 'section-1',
+        section: { classId: 'class-1' },
+      }),
+    },
+    guardian: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const service = new ParentHomeService(
     prisma as unknown as PrismaService,
@@ -76,7 +85,7 @@ function setup() {
     weeks as unknown as WeekViewService,
     fees as unknown as FeeSummaryService,
   );
-  return { service, placement, fees, date };
+  return { service, placement, fees, date, prisma };
 }
 
 const codeOf = (p: Promise<unknown>) =>
@@ -131,5 +140,32 @@ describe('ParentHomeService', () => {
     );
     expect(home.fees).toBeNull();
     expect(fees.summary).not.toHaveBeenCalled();
+  });
+
+  it("lists only the selected child's notices (school-wide, branch, class, section)", async () => {
+    const { service, prisma } = setup();
+    await service.home(parent([]), guardianScope(['kid-1']), 'kid-1');
+    expect(prisma.enrollment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { studentId: 'kid-1', status: 'ACTIVE' },
+      }),
+    );
+    const [query] = prisma.noticeRecipient.findMany.mock.calls[0] as [
+      { where: { userId: string; notice: { AND: unknown[] } } },
+    ];
+    expect(query.where.userId).toBe('parent-1');
+    expect(query.where.notice.AND).toEqual([
+      {
+        schoolId: 'school-1',
+        OR: [
+          { audience: { path: ['schoolWide'], equals: true } },
+          { audience: { path: ['branchIds'], array_contains: ['branch-1'] } },
+          { audience: { path: ['classIds'], array_contains: ['class-1'] } },
+          {
+            audience: { path: ['sectionIds'], array_contains: ['section-1'] },
+          },
+        ],
+      },
+    ]);
   });
 });

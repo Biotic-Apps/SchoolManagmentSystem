@@ -41,11 +41,11 @@ const status: DataTableColumn<Leave> = {
 const decision: DataTableColumn<Leave> = {
   id: "decision",
   header: "Decision note",
-  className: "min-w-40",
+  className: "min-w-48",
   cell: (row) =>
     row.decidedBy ? (
       <span className="flex min-w-0 flex-col">
-        <span className="truncate">{row.decidedBy.name}</span>
+        <span className="break-words">{row.decidedBy.name}</span>
         {row.comment && (
           <span className="block max-w-64 truncate text-caption text-fg-muted" title={row.comment}>
             {row.comment}
@@ -106,10 +106,10 @@ export function myLeaveColumns(actions: (row: Leave) => ReactNode, withType: boo
     reason,
     status,
     decision,
-    // Pinned to the right edge so Approve / Reject stay visible when the table scrolls sideways.
+    // Pinned to the right edge so Withdraw stays visible when the table scrolls sideways.
     {
       id: "actions",
-      header: "",
+      header: "Action",
       className: "sticky right-0 w-px whitespace-nowrap bg-surface text-right shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)]",
       cell: actions,
     },

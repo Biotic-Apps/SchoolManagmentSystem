@@ -36,6 +36,7 @@ function setup(opts: {
     homeworkSubmission: {
       findUnique: jest.fn().mockResolvedValue({ status: 'GRADED' }),
       upsert: jest.fn().mockResolvedValue({}),
+      findMany: jest.fn().mockResolvedValue([]),
     },
   };
   const scope = {
@@ -55,6 +56,9 @@ function setup(opts: {
     prisma as unknown as PrismaService,
     {
       toHomeworkDto: jest.fn(),
+      toHomeworkDtos: jest.fn((rows: { id: string }[]) =>
+        Promise.resolve(rows.map((r) => ({ id: r.id }))),
+      ),
       toSubmissionDto: jest.fn(),
     } as unknown as HomeworkMapper,
     { assertUsable: jest.fn() } as unknown as FileRefService,
@@ -156,5 +160,26 @@ describe('HomeworkService student-keyed reads (audit S5)', () => {
     const { service, prisma, scope } = setup({ teaches: true });
     await service.getStudentSubmission(scope, 'hw', 'st');
     expect(prisma.homeworkSubmission.findUnique).toHaveBeenCalled();
+  });
+
+  it("adds the child's own submission so a graded card can show its marks", async () => {
+    const { service, prisma, scope } = setup({ teaches: true });
+    prisma.homework.findMany.mockResolvedValue([{ id: 'hw1' }, { id: 'hw2' }]);
+    prisma.homeworkSubmission.findMany.mockResolvedValue([
+      { homeworkId: 'hw1', status: 'GRADED', marks: 9, grade: null },
+    ]);
+    const list = await service.listForStudent(scope, 'st', {});
+    expect(prisma.homeworkSubmission.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { studentId: 'st', homeworkId: { in: ['hw1', 'hw2'] } },
+      }),
+    );
+    expect(list).toEqual([
+      {
+        id: 'hw1',
+        mySubmission: { status: 'GRADED', marks: 9, grade: null },
+      },
+      { id: 'hw2', mySubmission: null },
+    ]);
   });
 });

@@ -103,7 +103,19 @@ export class HomeworkService {
       orderBy: { dueDate: 'desc' },
       take: 200,
     });
-    return this.mapper.toHomeworkDtos(rows);
+    const [dtos, own] = await Promise.all([
+      this.mapper.toHomeworkDtos(rows),
+      this.prisma.homeworkSubmission.findMany({
+        where: { studentId, homeworkId: { in: rows.map((r) => r.id) } },
+        select: { homeworkId: true, status: true, marks: true, grade: true },
+      }),
+    ]);
+    // The child's own submission, so a graded card can say "Graded 9/10".
+    const mine = new Map(own.map(({ homeworkId, ...s }) => [homeworkId, s]));
+    return dtos.map((dto) => ({
+      ...dto,
+      mySubmission: mine.get(dto.id) ?? null,
+    }));
   }
 
   async create(
