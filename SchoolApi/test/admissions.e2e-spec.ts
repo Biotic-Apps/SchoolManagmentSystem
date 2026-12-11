@@ -76,7 +76,8 @@ describe('Admissions and child links (e2e)', () => {
 
     await as(app, principal)
       .post(`/admissions/applications/${application.id}/test`, {
-        scheduledAt: '2026-10-20T05:00:00Z',
+        // Entrance tests cannot be scheduled on a past day.
+        scheduledAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
         venue: 'Hall',
       })
       .expect(200);

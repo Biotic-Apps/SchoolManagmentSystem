@@ -277,7 +277,7 @@ describe('Two-factor sign-in, unlock and policies (e2e)', () => {
       expect(errorCode(await change('Short1234x').expect(400))).toBe(
         'VALIDATION_FAILED',
       );
-      await change('LongerPass1234').expect(200);
+      await change('Longer@Pass1234').expect(200);
 
       const created = await as(app, admin).post('/users', {
         name: 'Policy',
