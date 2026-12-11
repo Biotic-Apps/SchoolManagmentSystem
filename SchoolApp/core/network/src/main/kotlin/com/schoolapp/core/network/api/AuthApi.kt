@@ -12,6 +12,7 @@ import com.schoolapp.core.network.dto.auth.OtpRequestResponseDto
 import com.schoolapp.core.network.dto.auth.OtpVerifyRequestDto
 import com.schoolapp.core.network.dto.auth.RefreshRequestDto
 import com.schoolapp.core.network.dto.auth.ResetPasswordRequestDto
+import com.schoolapp.core.network.dto.auth.ResetPasswordWithCodeRequestDto
 import com.schoolapp.core.network.dto.auth.TwoFactorVerifyRequestDto
 import com.schoolapp.core.network.model.ApiEnvelope
 import retrofit2.http.Body
@@ -49,6 +50,10 @@ interface AuthApi {
     @Headers("${AuthHeaders.SKIP_AUTH}: true")
     @POST("auth/password/reset")
     suspend fun resetPassword(@Body body: ResetPasswordRequestDto)
+
+    @Headers("${AuthHeaders.SKIP_AUTH}: true")
+    @POST("auth/password/reset")
+    suspend fun resetPasswordWithCode(@Body body: ResetPasswordWithCodeRequestDto)
 
     @POST("auth/logout")
     suspend fun logout(@Body body: RefreshRequestDto)

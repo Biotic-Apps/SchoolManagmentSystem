@@ -17,6 +17,7 @@ class FakeAuthRepository(initial: SessionContext? = null) : AuthRepository {
     val changePasswordCalls = mutableListOf<Pair<String, String>>()
     val resetRequests = mutableListOf<String>()
     val resetCalls = mutableListOf<Pair<String, String>>()
+    val resetIdentifiers = mutableListOf<String>()
     val verifyCalls = mutableListOf<Pair<String, String>>()
     var nextError: AppError? = null
     var nextLoginOutcome: LoginOutcome = LoginOutcome.SignedIn
@@ -45,8 +46,9 @@ class FakeAuthRepository(initial: SessionContext? = null) : AuthRepository {
         return result()
     }
 
-    override suspend fun resetPassword(token: String, newPassword: String): AppResult<Unit> {
-        resetCalls += token to newPassword
+    override suspend fun resetPassword(identifier: String, code: String, newPassword: String): AppResult<Unit> {
+        resetIdentifiers += identifier
+        resetCalls += code to newPassword
         return result()
     }
 

@@ -17,8 +17,9 @@ data object AuthGraph
 @Serializable
 data object ForgotPasswordDestination
 
+/** [identifier]: the email or phone the code was sent to, typed on the forgot screen. */
 @Serializable
-data object ResetPasswordDestination
+data class ResetPasswordDestination(val identifier: String = "")
 
 fun NavGraphBuilder.authGraph(navController: NavHostController) {
     val backToSignIn: () -> Unit = { navController.popBackStack(LoginDestination, inclusive = false) }
@@ -31,7 +32,9 @@ fun NavGraphBuilder.authGraph(navController: NavHostController) {
         composable<ForgotPasswordDestination> {
             ForgotPasswordRoute(
                 onBackToSignIn = backToSignIn,
-                onHaveResetCode = { navController.navigate(ResetPasswordDestination) { launchSingleTop = true } },
+                onHaveResetCode = { identifier ->
+                    navController.navigate(ResetPasswordDestination(identifier)) { launchSingleTop = true }
+                },
             )
         }
         composable<ResetPasswordDestination> {

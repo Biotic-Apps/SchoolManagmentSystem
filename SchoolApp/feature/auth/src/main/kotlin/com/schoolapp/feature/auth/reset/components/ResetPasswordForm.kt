@@ -23,6 +23,7 @@ import com.schoolapp.feature.auth.reset.ResetPasswordUiState
 @Composable
 internal fun ResetPasswordForm(
     state: ResetPasswordUiState,
+    onIdentifierChange: (String) -> Unit,
     onTokenChange: (String) -> Unit,
     onNewChange: (String) -> Unit,
     onConfirmChange: (String) -> Unit,
@@ -37,13 +38,21 @@ internal fun ResetPasswordForm(
         )
         state.failure?.let { InlineMessage(resetFailureMessage(it), StatusTone.Error) }
         AppTextField(
+            value = state.identifier,
+            onValueChange = onIdentifierChange,
+            label = stringResource(R.string.auth_identifier_label),
+            errorText = state.identifierError?.let { stringResource(it.messageRes()) },
+            enabled = !state.isSubmitting,
+            kind = FieldKind.Username,
+        )
+        AppTextField(
             value = state.token,
             onValueChange = onTokenChange,
             label = stringResource(R.string.auth_reset_code_label),
             errorText = state.tokenError?.let { stringResource(it.messageRes()) },
             supportingText = stringResource(R.string.auth_reset_code_hint),
             enabled = !state.isSubmitting,
-            kind = FieldKind.Code,
+            kind = FieldKind.OneTimeCode,
         )
         PasswordField(
             value = state.newPassword,

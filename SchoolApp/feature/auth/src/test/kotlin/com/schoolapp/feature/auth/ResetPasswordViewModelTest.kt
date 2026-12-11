@@ -42,6 +42,25 @@ class ResetPasswordViewModelTest {
     }
 
     @Test
+    fun six_digit_code_needs_the_email_or_phone() {
+        fill("123 456", "secret@123")
+        viewModel.onSubmit()
+        assertEquals(ResetFieldError.REQUIRED, viewModel.uiState.value.identifierError)
+        assertTrue(repository.resetCalls.isEmpty())
+
+        viewModel.onIdentifierChange(" parent@school.pk ")
+        viewModel.onSubmit()
+        assertEquals(listOf("parent@school.pk"), repository.resetIdentifiers)
+        assertEquals("123 456" to "secret@123", repository.resetCalls.single())
+    }
+
+    @Test
+    fun email_from_the_forgot_screen_is_filled_in() {
+        val vm = ResetPasswordViewModel(FakeAuthRepository(), SavedStateHandle(mapOf("identifier" to "0300-1234567")))
+        assertEquals("0300-1234567", vm.uiState.value.identifier)
+    }
+
+    @Test
     fun new_password_follows_the_password_rules() {
         fill("token", "abc12")
         viewModel.onSubmit()

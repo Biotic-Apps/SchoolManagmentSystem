@@ -23,6 +23,7 @@ import com.schoolapp.core.network.dto.auth.OtpRequestDto
 import com.schoolapp.core.network.dto.auth.OtpVerifyRequestDto
 import com.schoolapp.core.network.dto.auth.RefreshRequestDto
 import com.schoolapp.core.network.dto.auth.ResetPasswordRequestDto
+import com.schoolapp.core.network.dto.auth.ResetPasswordWithCodeRequestDto
 import com.schoolapp.core.network.dto.auth.TwoFactorVerifyRequestDto
 import com.schoolapp.core.network.dto.me.MeDto
 import com.schoolapp.core.network.model.ApiErrorCodes
@@ -119,8 +120,16 @@ class DefaultAuthRepository @Inject constructor(
     override suspend fun requestPasswordReset(identifier: String): AppResult<Unit> =
         apiCaller.call { authApi.forgotPassword(ForgotPasswordRequestDto(identifier.trim())) }
 
-    override suspend fun resetPassword(token: String, newPassword: String): AppResult<Unit> =
-        apiCaller.call { authApi.resetPassword(ResetPasswordRequestDto(token.trim(), newPassword)) }
+    override suspend fun resetPassword(identifier: String, code: String, newPassword: String): AppResult<Unit> {
+        val digits = code.filterNot(Char::isWhitespace)
+        return if (SIX_DIGITS.matches(digits)) {
+            apiCaller.call {
+                authApi.resetPasswordWithCode(ResetPasswordWithCodeRequestDto(identifier.trim(), digits, newPassword))
+            }
+        } else {
+            apiCaller.call { authApi.resetPassword(ResetPasswordRequestDto(code.trim(), newPassword)) }
+        }
+    }
 
     /** Stores fresh tokens and loads `/me`; shared by password sign-in and the 2FA step. */
     private suspend fun startSession(tokens: AuthTokens, mustChangePassword: Boolean): AppResult<Unit> {
@@ -229,5 +238,6 @@ class DefaultAuthRepository @Inject constructor(
 
     companion object {
         const val NO_ROLE = "NO_ROLE"
+        private val SIX_DIGITS = Regex("\\d{6}")
     }
 }

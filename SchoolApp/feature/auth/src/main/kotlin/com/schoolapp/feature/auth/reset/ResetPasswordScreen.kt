@@ -13,6 +13,7 @@ import com.schoolapp.feature.auth.reset.components.ResetPasswordForm
 @Composable
 fun ResetPasswordScreen(
     state: ResetPasswordUiState,
+    onIdentifierChange: (String) -> Unit,
     onTokenChange: (String) -> Unit,
     onNewChange: (String) -> Unit,
     onConfirmChange: (String) -> Unit,
@@ -25,7 +26,7 @@ fun ResetPasswordScreen(
         if (state.done) {
             ResetPasswordDone(onBackToSignIn)
         } else {
-            ResetPasswordForm(state, onTokenChange, onNewChange, onConfirmChange, onSubmit)
+            ResetPasswordForm(state, onIdentifierChange, onTokenChange, onNewChange, onConfirmChange, onSubmit)
         }
     }
 }
@@ -35,7 +36,7 @@ fun ResetPasswordScreen(
 private fun ResetPasswordScreenPreview() = SchoolTheme {
     ResetPasswordScreen(
         state = ResetPasswordUiState(failure = ResetFailure.InvalidCode, confirmError = ResetFieldError.MISMATCH),
-        onTokenChange = {}, onNewChange = {}, onConfirmChange = {}, onSubmit = {}, onBack = {}, onBackToSignIn = {},
+        onIdentifierChange = {}, onTokenChange = {}, onNewChange = {}, onConfirmChange = {}, onSubmit = {}, onBack = {}, onBackToSignIn = {},
     )
 }
 
@@ -44,6 +45,6 @@ private fun ResetPasswordScreenPreview() = SchoolTheme {
 private fun ResetPasswordDonePreview() = SchoolTheme {
     ResetPasswordScreen(
         state = ResetPasswordUiState(done = true),
-        onTokenChange = {}, onNewChange = {}, onConfirmChange = {}, onSubmit = {}, onBack = {}, onBackToSignIn = {},
+        onIdentifierChange = {}, onTokenChange = {}, onNewChange = {}, onConfirmChange = {}, onSubmit = {}, onBack = {}, onBackToSignIn = {},
     )
 }

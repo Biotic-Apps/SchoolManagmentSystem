@@ -11,19 +11,33 @@ import { NewPasswordField } from "./NewPasswordField";
 
 export function ResetPasswordPanel() {
   const { form, submit, submitting, formError, hasLinkToken } = useResetPasswordForm();
-  // A link token that fails (e.g. cut short) is shown so the error is visible and the code can be fixed.
-  const showToken = !hasLinkToken || !!form.formState.errors.token;
 
   return (
     <AuthLayout
       title="Choose a new password"
-      description="Setting a new password signs you out on every device."
+      description={
+        hasLinkToken
+          ? "Setting a new password signs you out on every device."
+          : "Enter the 6-digit code we sent you. Setting a new password signs you out on every device."
+      }
       footer={<AuthFooterLink href="/login">Back to sign in</AuthFooterLink>}
     >
       <FormProvider {...form}>
         <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-5">
           <FormAlert message={formError} />
-          {showToken && <TextField name="token" label="Reset code" autoComplete="one-time-code" required />}
+          {!hasLinkToken && (
+            <>
+              <TextField name="identifier" label="Email or phone" autoComplete="username" required />
+              <TextField
+                name="code"
+                label="6-digit code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={7}
+                required
+              />
+            </>
+          )}
           <NewPasswordField name="newPassword" label="New password" required />
           <TextField name="confirmPassword" label="Repeat new password" type="password" autoComplete="new-password" required />
           <Button type="submit" size="lg" loading={submitting} className="w-full">

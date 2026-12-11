@@ -11,7 +11,7 @@ import { AuthFooterLink } from "./AuthFooterLink";
 import { AuthLayout } from "./AuthLayout";
 
 export function ForgotPasswordPanel() {
-  const { form, submit, submitting, formError, sent, again } = useForgotPasswordForm();
+  const { form, submit, submitting, formError, sent, again, identifier } = useForgotPasswordForm();
 
   return (
     <AuthLayout
@@ -22,12 +22,12 @@ export function ForgotPasswordPanel() {
       {sent ? (
         <div className="flex flex-col gap-5">
           <InlineNotice>
-            If an account exists for that email or phone, we are sending instructions to reset the password. The code
-            expires soon, so use it right away. Nothing after a few minutes? Ask the school office to reset your
-            password for you.
+            If an account exists for that email or phone, we are sending a 6-digit code to it. The code works for 15
+            minutes. Check your spam folder too. Nothing after a few minutes? Send again, or ask the school office to
+            reset your password for you.
           </InlineNotice>
           <Button asChild size="lg" className="w-full">
-            <Link href="/reset-password">I have a reset code</Link>
+            <Link href={`/reset-password?for=${encodeURIComponent(identifier)}`}>Enter the code</Link>
           </Button>
           <Button variant="ghost" size="sm" className="self-center" onClick={again}>
             Send again
@@ -39,7 +39,7 @@ export function ForgotPasswordPanel() {
             <FormAlert message={formError} />
             <TextField name="identifier" label="Email or phone" autoComplete="username" required />
             <Button type="submit" size="lg" loading={submitting} className="w-full">
-              Send reset instructions
+              Send code
             </Button>
           </form>
         </FormProvider>

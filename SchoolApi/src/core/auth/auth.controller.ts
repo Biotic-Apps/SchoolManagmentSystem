@@ -108,7 +108,15 @@ export class AuthController {
   @HttpCode(200)
   @ApiData(OkDto)
   async reset(@Body() body: ResetPasswordDto): Promise<OkDto> {
-    await this.passwords.reset(body.token, body.newPassword);
+    if (body.token != null) {
+      await this.passwords.reset(body.token, body.newPassword);
+    } else {
+      await this.passwords.resetWithCode(
+        body.identifier ?? '',
+        body.code ?? '',
+        body.newPassword,
+      );
+    }
     return OK;
   }
 

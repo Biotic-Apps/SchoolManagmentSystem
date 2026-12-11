@@ -9,7 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun ForgotPasswordRoute(
     onBackToSignIn: () -> Unit,
-    onHaveResetCode: () -> Unit,
+    onHaveResetCode: (identifier: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ForgotPasswordViewModel = hiltViewModel(),
 ) {
@@ -18,7 +18,7 @@ fun ForgotPasswordRoute(
         state = state,
         onIdentifierChange = viewModel::onIdentifierChange,
         onSubmit = viewModel::onSubmit,
-        onHaveResetCode = onHaveResetCode,
+        onHaveResetCode = { onHaveResetCode(state.identifier.trim()) },
         onBackToSignIn = onBackToSignIn,
         modifier = modifier,
     )

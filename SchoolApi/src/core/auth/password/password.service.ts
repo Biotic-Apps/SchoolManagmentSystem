@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { publicWebUrl } from '../../../config/public-web-url';
 import { AppConfigService } from '../../../config/app-config.service';
@@ -16,8 +17,16 @@ import { UserAccountRepository } from '../user-account.repository';
 import { PasswordHasher } from './password-hasher';
 import { PasswordPolicyService } from './password-policy.service';
 import { RESET_WINDOW_MS, resetCooldownActive } from './reset-cooldown';
+import {
+  RESET_CODE_MAX_ATTEMPTS,
+  hashResetCode,
+  newResetCode,
+  resetCodeMatches,
+} from './reset-code';
 
-const RESET_TTL_MINUTES = 30;
+/** Codes and links live 15 minutes (common practice for emailed reset codes). */
+const RESET_TTL_MINUTES = 15;
+const INVALID_CODE = 'This code is wrong or has expired. Ask for a new code.';
 
 @Injectable()
 export class PasswordService {
@@ -51,31 +60,81 @@ export class PasswordService {
     });
     if (resetCooldownActive(recent.map((r) => r.createdAt))) return;
 
+    // Only the newest message works: an older code or link stops working.
+    await this.prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    const id = randomUUID();
     const token = this.tokens.newOpaqueToken();
+    const code = newResetCode();
     await this.prisma.passwordResetToken.create({
       data: {
+        id,
         userId: user.id,
         tokenHash: this.tokens.hash(token),
+        codeHash: hashResetCode(id, code),
         expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * 60_000),
       },
     });
     if (!this.config.isProduction) {
-      this.logger.log(`[dev] password reset token for ${user.id}: ${token}`);
+      this.logger.log(
+        `[dev] password reset for ${user.id}: code ${code}, token ${token}`,
+      );
     }
     const web = publicWebUrl(this.config);
     const link = web ? `${web}/reset-password?token=${token}` : null;
+    const email = !!user.email;
     await this.notifications.sendDirect({
       userId: user.id,
-      channel: user.email ? 'EMAIL' : 'SMS',
-      title: 'Reset your eSchool password',
-      body:
-        `Use this code to reset your password (valid ${RESET_TTL_MINUTES} minutes): ${token}` +
-        (link && user.email ? `\n\nOr open this link: ${link}` : '') +
-        "\n\nIf you didn't ask for this, ignore this message; your password stays the same.",
-      extras: link
-        ? { action: { label: 'Choose a new password', url: link } }
-        : undefined,
+      channel: email ? 'EMAIL' : 'SMS',
+      title: `${code} is your eSchool password reset code`,
+      body: email
+        ? `Your eSchool password reset code is: ${code}\n\n` +
+          `Enter it on the "Reset password" screen together with your email or phone. ` +
+          `It expires in ${RESET_TTL_MINUTES} minutes and works once.` +
+          (link
+            ? `\n\nOr open this link to choose a new password: ${link}`
+            : '') +
+          "\n\nIf you didn't ask for this, ignore this email; your password stays the same. " +
+          'Never share this code with anyone, including school staff.'
+        : `eSchool password reset code: ${code}. Valid ${RESET_TTL_MINUTES} min. Don't share it with anyone.`,
+      extras:
+        link && email
+          ? { action: { label: 'Choose a new password', url: link } }
+          : undefined,
     });
+  }
+
+  /** Reset with the 6-digit code typed together with the email or phone. */
+  async resetWithCode(
+    identifier: string,
+    code: string,
+    newPassword: string,
+  ): Promise<void> {
+    const user = await this.users.findByIdentifier(parseIdentifier(identifier));
+    const record = user
+      ? await this.prisma.passwordResetToken.findFirst({
+          where: {
+            userId: user.id,
+            usedAt: null,
+            codeHash: { not: null },
+            expiresAt: { gt: new Date() },
+          },
+          orderBy: { createdAt: 'desc' },
+        })
+      : null;
+    if (!record?.codeHash || record.attempts >= RESET_CODE_MAX_ATTEMPTS) {
+      throw invalid(INVALID_CODE);
+    }
+    if (!resetCodeMatches(record.codeHash, record.id, code)) {
+      await this.prisma.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null },
+        data: { attempts: { increment: 1 } },
+      });
+      throw invalid(INVALID_CODE);
+    }
+    await this.completeReset(record.id, record.userId, newPassword);
   }
 
   async reset(token: string, newPassword: string): Promise<void> {
@@ -85,25 +144,33 @@ export class PasswordService {
     if (!record || record.usedAt || record.expiresAt <= new Date()) {
       throw invalid('Invalid or expired reset token');
     }
-    // Checked before the token is claimed so a rejected password can be retried.
-    await this.policy.assertForUser(record.userId, newPassword);
+    await this.completeReset(record.id, record.userId, newPassword);
+  }
+
+  private async completeReset(
+    recordId: string,
+    userId: string,
+    newPassword: string,
+  ): Promise<void> {
+    // Checked before the row is claimed so a rejected password can be retried.
+    await this.policy.assertForUser(userId, newPassword);
     const claimed = await this.prisma.passwordResetToken.updateMany({
-      where: { id: record.id, usedAt: null },
+      where: { id: recordId, usedAt: null },
       data: { usedAt: new Date() },
     });
     if (claimed.count === 0) throw invalid('Invalid or expired reset token');
 
     const hash = await this.hasher.hash(newPassword);
-    await this.users.setPassword(record.userId, hash, {
+    await this.users.setPassword(userId, hash, {
       mustChangePassword: false,
       bumpTokenVersion: true,
     });
-    await this.sessions.revokeAllForUser(record.userId);
+    await this.sessions.revokeAllForUser(userId);
     this.audit.stage({
       action: 'auth.password_reset',
       entityType: 'User',
-      entityId: record.userId,
-      actorId: record.userId,
+      entityId: userId,
+      actorId: userId,
     });
   }
 

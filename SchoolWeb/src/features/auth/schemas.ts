@@ -45,16 +45,26 @@ export const forgotPasswordSchema = z.object({
 
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
+/**
+ * Two ways in: the link from the email (token, hidden) or the email/phone plus
+ * the 6-digit code from the same message.
+ */
 export const resetPasswordSchema = z
   .object({
-    token: z
-      .string()
-      .trim()
-      .min(1, "Enter the reset code you received")
-      // Reset codes are at least 20 characters (API rule); a shorter one is a link cut off by a mail or SMS app.
-      .min(20, "This reset code is incomplete. Open the full link from the message, or copy the whole code."),
+    token: z.string(),
+    identifier: z.string().trim(),
+    code: z.string().trim(),
     newPassword: passwordRule,
     confirmPassword: z.string().min(1, "Repeat the new password"),
+  })
+  .superRefine((values, ctx) => {
+    if (values.token) return;
+    if (!values.identifier) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["identifier"], message: "Enter your email or phone" });
+    }
+    if (!/^\d{6}$/.test(values.code.replace(/\s/g, ""))) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["code"], message: "Enter the 6-digit code from the message" });
+    }
   })
   .refine((values) => values.newPassword === values.confirmPassword, {
     path: ["confirmPassword"],

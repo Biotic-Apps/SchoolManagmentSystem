@@ -16,6 +16,7 @@ fun ResetPasswordRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ResetPasswordScreen(
         state = state,
+        onIdentifierChange = viewModel::onIdentifierChange,
         onTokenChange = viewModel::onTokenChange,
         onNewChange = viewModel::onNewChange,
         onConfirmChange = viewModel::onConfirmChange,

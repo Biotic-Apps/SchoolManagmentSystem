@@ -22,6 +22,7 @@ class FakeAuthRepository : AuthRepository {
     val verifyCalls = mutableListOf<Pair<String, String>>()
     val resetRequests = mutableListOf<String>()
     val resetCalls = mutableListOf<Pair<String, String>>()
+    val resetIdentifiers = mutableListOf<String>()
     var nextError: AppError? = null
     var challengeId: String? = null
     var gate: CompletableDeferred<Unit>? = null
@@ -72,8 +73,9 @@ class FakeAuthRepository : AuthRepository {
         return nextError?.let { AppResult.Failure(it) } ?: AppResult.Success(Unit)
     }
 
-    override suspend fun resetPassword(token: String, newPassword: String): AppResult<Unit> {
-        resetCalls += token to newPassword
+    override suspend fun resetPassword(identifier: String, code: String, newPassword: String): AppResult<Unit> {
+        resetIdentifiers += identifier
+        resetCalls += code to newPassword
         gate?.await()
         return nextError?.let { AppResult.Failure(it) } ?: AppResult.Success(Unit)
     }

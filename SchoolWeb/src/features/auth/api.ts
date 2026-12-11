@@ -47,8 +47,10 @@ export function requestPasswordReset(identifier: string) {
   return http.post<{ ok: boolean }>("/auth/password/forgot", { identifier });
 }
 
-export function resetPassword(token: string, newPassword: string) {
-  return http.post<{ ok: boolean }>("/auth/password/reset", { token, newPassword });
+export type ResetPasswordProof = { token: string } | { identifier: string; code: string };
+
+export function resetPassword(proof: ResetPasswordProof, newPassword: string) {
+  return http.post<{ ok: boolean }>("/auth/password/reset", { ...proof, newPassword });
 }
 
 export function changePassword({ currentPassword, newPassword }: ChangePasswordValues) {

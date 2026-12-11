@@ -21,9 +21,18 @@ class ResetPasswordViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        ResetPasswordUiState(token = savedStateHandle[KEY_TOKEN] ?: "", done = savedStateHandle[KEY_DONE] ?: false),
+        ResetPasswordUiState(
+            identifier = savedStateHandle[KEY_IDENTIFIER] ?: savedStateHandle[NAV_IDENTIFIER] ?: "",
+            token = savedStateHandle[KEY_TOKEN] ?: "",
+            done = savedStateHandle[KEY_DONE] ?: false,
+        ),
     )
     val uiState: StateFlow<ResetPasswordUiState> = _uiState.asStateFlow()
+
+    fun onIdentifierChange(value: String) {
+        savedStateHandle[KEY_IDENTIFIER] = value
+        _uiState.update { it.copy(identifier = value, identifierError = null, failure = null) }
+    }
 
     fun onTokenChange(value: String) {
         savedStateHandle[KEY_TOKEN] = value
@@ -37,18 +46,27 @@ class ResetPasswordViewModel @Inject constructor(
     fun onSubmit() {
         val s = _uiState.value
         if (s.isSubmitting || s.done) return
+        val identifierError = ResetPasswordRules.identifier(s.identifier, s.token)
         val tokenError = ResetPasswordRules.token(s.token)
         val newError = ResetPasswordRules.new(s.newPassword)
         val confirmError = ResetPasswordRules.confirm(s.confirm, s.newPassword)
-        if (tokenError != null || newError != null || confirmError != null) {
-            _uiState.update { it.copy(tokenError = tokenError, newError = newError, confirmError = confirmError) }
+        if (identifierError != null || tokenError != null || newError != null || confirmError != null) {
+            _uiState.update {
+                it.copy(
+                    identifierError = identifierError,
+                    tokenError = tokenError,
+                    newError = newError,
+                    confirmError = confirmError,
+                )
+            }
             return
         }
         _uiState.update { it.copy(isSubmitting = true, failure = null) }
         viewModelScope.launch {
-            when (val result = authRepository.resetPassword(s.token.trim(), s.newPassword)) {
+            when (val result = authRepository.resetPassword(s.identifier.trim(), s.token.trim(), s.newPassword)) {
                 is AppResult.Success -> {
                     savedStateHandle.remove<String>(KEY_TOKEN)
+                    savedStateHandle.remove<String>(KEY_IDENTIFIER)
                     savedStateHandle[KEY_DONE] = true
                     _uiState.update { ResetPasswordUiState(done = true) }
                 }
@@ -67,6 +85,10 @@ class ResetPasswordViewModel @Inject constructor(
 
     private companion object {
         const val KEY_TOKEN = "resetToken"
+        const val KEY_IDENTIFIER = "resetIdentifier"
+
+        /** Argument of ResetPasswordDestination. */
+        const val NAV_IDENTIFIER = "identifier"
         const val KEY_DONE = "resetDone"
         val INVALID_CODE_STATUSES = setOf(400, 404, 410)
     }

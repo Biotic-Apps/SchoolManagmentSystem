@@ -28,7 +28,11 @@ interface AuthRepository {
     /** Always answers neutrally on the server side; the caller must not reveal whether the account exists. */
     suspend fun requestPasswordReset(identifier: String): AppResult<Unit>
 
-    suspend fun resetPassword(token: String, newPassword: String): AppResult<Unit>
+    /**
+     * [code] is the 6-digit code from the reset message (sent with [identifier]) or, for older
+     * messages, the long reset token (then [identifier] is ignored).
+     */
+    suspend fun resetPassword(identifier: String, code: String, newPassword: String): AppResult<Unit>
 
     /** Re-fetches `/me` so role/permission changes apply; ends the session if the server rejects it. */
     suspend fun refreshSession(): AppResult<Unit>
