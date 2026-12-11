@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../../core/pdf/pdf-document';
 import { formatMinor } from '../../finance-core/money';
 import { balanceLine, receiptRows, type ReceiptData } from './receipt-data';
 
@@ -111,7 +111,7 @@ export function thermalLines(
 export async function renderThermalReceipt(data: ReceiptData): Promise<Buffer> {
   const lines = thermalLines(data);
   const height = SIDE * 2 + lines.length * LINE_HEIGHT + 12;
-  const doc = new PDFDocument({ size: [THERMAL_WIDTH, height], margin: 0 });
+  const doc = createPdfDocument({ size: [THERMAL_WIDTH, height], margin: 0 });
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));
   const done = new Promise<Buffer>((resolve, reject) => {

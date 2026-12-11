@@ -87,6 +87,7 @@ export class StudentMapper {
       lastName: row.lastName,
       bForm: parts.sensitive ? row.bForm : maskId(row.bForm),
       address: row.address,
+      previousSchool: row.previousSchool,
       admissionDate: formatDate(row.admissionDate),
       enrollment: current && toEnrollmentDto(current),
       guardians: parts.links.map((link) =>

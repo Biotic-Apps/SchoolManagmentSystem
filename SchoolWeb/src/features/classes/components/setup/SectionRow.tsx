@@ -25,8 +25,12 @@ export function SectionRow({ section, card, teacherOptions, className }: Section
   return (
     <li className={className}>
       <SetupCell label="Section">
-        <span className="inline-grid size-9 place-items-center rounded-full bg-selected text-body font-semibold text-on-selected">
-          {section.name}
+        {/* A pill that stays round for one letter and fits longer names ("QA Cert") without spilling. */}
+        <span
+          title={section.name}
+          className="inline-flex h-9 min-w-9 max-w-full items-center justify-center self-start rounded-full bg-selected px-2.5 text-body font-semibold text-on-selected"
+        >
+          <span className="truncate">{section.name}</span>
         </span>
       </SetupCell>
       {card.showGroups && (

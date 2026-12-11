@@ -26,7 +26,7 @@ export function RunActionsBar({ actions }: { actions: RunActionsState }) {
       {actions.canSendForApproval && (
         <Button onClick={() => actions.confirm.show("approve")}>
           <Send />
-          Send for approval
+          Approve payroll
         </Button>
       )}
       {actions.canClose && (

@@ -17,6 +17,9 @@ export interface FeeHead {
   name: string;
   kind: FeeHeadKind;
   refundable: boolean;
+  /** Billed automatically (activities, store); never editable or used in plans. */
+  system?: boolean;
+  status?: "ACTIVE" | "ARCHIVED";
 }
 
 /** GET /fee-plans item: the API sends the head as `feeHead { id, name }` (no `feeHeadId`). */
@@ -114,7 +117,12 @@ export interface Payment {
   /** Cashier who recorded the payment (API `receivedBy`). */
   receivedBy?: PersonRef | null;
   allocations?: { invoiceId: string; invoiceNo?: string; amountMinor: number }[];
-  advanceMinor?: number;
+  /** Advance credit still on this payment (API `unallocatedMinor`). */
+  unallocatedMinor?: number;
+  /** Paid back through approved refunds. */
+  refundedMinor?: number;
+  /** What a new refund request may take: advance credit not already promised to a pending refund. */
+  refundableMinor?: number;
   receiptUrl?: string | null;
   currency?: string;
 }

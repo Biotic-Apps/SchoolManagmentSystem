@@ -26,6 +26,7 @@ import type {
 import type { NoticeDto, NoticeReadsDto } from './dto/notice.dto';
 import { childNoticeFilter } from './notice-child-filter';
 import { expiryDate } from './notice-expiry';
+import { liveNoticeWhere } from './notice-live-audience';
 import { noticeListWhere } from './notice-reach';
 import { NoticeTargetService } from './notice-target.service';
 import { noticeInclude, toNoticeDto, type NoticeRow } from './notice.mapper';
@@ -51,11 +52,13 @@ export class NoticesService {
           select: { schoolId: true },
         })
       : null;
+    const joined = await liveNoticeWhere(this.prisma, user.id);
     const reach = noticeListWhere(user.id, scope, {
       branchId: query.branchId,
       schoolId: branch?.schoolId,
       status: query.status,
       manages: this.writes(user),
+      joined,
     });
     const where = await this.forChild(user, scope, reach, query.studentId);
     const [rows, total] = await Promise.all([
@@ -71,7 +74,33 @@ export class NoticesService {
       }),
       this.prisma.notice.count({ where }),
     ]);
-    return toPageResult(await this.toDtos(rows), total, query);
+    const late = await this.joinedIds(user.id, rows, joined);
+    return toPageResult(await this.toDtos(rows, late), total, query);
+  }
+
+  /**
+   * Listed notices the user has no recipient row for but whose audience they
+   * joined after publishing: shown unread until opened (`markRead`).
+   */
+  private async joinedIds(
+    userId: string,
+    rows: NoticeRow[],
+    joined: Prisma.NoticeWhereInput | null,
+  ): Promise<Set<string>> {
+    const ids = rows
+      .filter(
+        (r) =>
+          r.recipients.length === 0 &&
+          r.status === 'PUBLISHED' &&
+          r.authorId !== userId,
+      )
+      .map((r) => r.id);
+    if (!joined || ids.length === 0) return new Set();
+    const hits = await this.prisma.notice.findMany({
+      where: { AND: [{ id: { in: ids } }, joined] },
+      select: { id: true },
+    });
+    return new Set(hits.map((h) => h.id));
   }
 
   /** Narrows the list to one child's notices (parent child switcher). */
@@ -155,6 +184,30 @@ export class NoticesService {
   }
 
   /**
+   * Live QA: drafts could not be deleted. Only the author's own draft can
+   * be: nobody ever received it, and no approval refers to it.
+   */
+  async remove(user: AuthUser, id: string): Promise<OkDto> {
+    const notice = await this.load(user, id);
+    if (notice.authorId !== user.id)
+      throw forbidden('Only the author can delete the notice');
+    if (notice.status !== 'DRAFT')
+      throw conflict(
+        `Notice is ${notice.status}; only a draft can be deleted. Withdraw a published notice instead`,
+      );
+    await this.prisma.notice.delete({ where: { id } });
+    this.audit.stage({
+      action: 'notice.delete',
+      entityType: 'Notice',
+      entityId: id,
+      schoolId: notice.schoolId,
+      branchId: notice.branchId,
+      before: { title: notice.title, status: notice.status },
+    });
+    return OK;
+  }
+
+  /**
    * Live QA: a published notice could not be taken back. Withdrawing ends it
    * today (EXPIRED), so it leaves every feed; the author or a principal /
    * super admin of its branch may do it.
@@ -192,20 +245,50 @@ export class NoticesService {
         notice: { select: { status: true, schoolId: true, branchId: true } },
       },
     });
-    if (!row || row.notice.status !== 'PUBLISHED') throw notFound('Notice');
+    if (!row) return this.readAsLateJoiner(user, id);
+    if (row.notice.status !== 'PUBLISHED') throw notFound('Notice');
     if (row.readAt) return OK;
     await this.prisma.noticeRecipient.update({
       where: { id: row.id },
       data: { readAt: new Date() },
     });
+    this.stageRead(id, row.notice);
+    return OK;
+  }
+
+  /**
+   * A user who joined the audience after publishing gets their recipient row
+   * when they first open the notice, so the read receipts count them (no
+   * notification is sent for it).
+   */
+  private async readAsLateJoiner(user: AuthUser, id: string): Promise<OkDto> {
+    const joined = await liveNoticeWhere(this.prisma, user.id);
+    const notice = joined
+      ? await this.prisma.notice.findFirst({
+          where: { AND: [{ id }, joined] },
+          select: { schoolId: true, branchId: true, authorId: true },
+        })
+      : null;
+    if (!notice || notice.authorId === user.id) throw notFound('Notice');
+    await this.prisma.noticeRecipient.createMany({
+      data: [{ noticeId: id, userId: user.id, readAt: new Date() }],
+      skipDuplicates: true,
+    });
+    this.stageRead(id, notice);
+    return OK;
+  }
+
+  private stageRead(
+    id: string,
+    notice: { schoolId: string; branchId: string | null },
+  ): void {
     this.audit.stage({
       action: 'notice.read',
       entityType: 'Notice',
       entityId: id,
-      schoolId: row.notice.schoolId,
-      branchId: row.notice.branchId,
+      schoolId: notice.schoolId,
+      branchId: notice.branchId,
     });
-    return OK;
   }
 
   async reads(
@@ -256,12 +339,19 @@ export class NoticesService {
     return row;
   }
 
-  async toDtos(rows: NoticeRow[]): Promise<NoticeDto[]> {
+  async toDtos(
+    rows: NoticeRow[],
+    joined: ReadonlySet<string> = new Set(),
+  ): Promise<NoticeDto[]> {
     const files = await this.attachments.describe(
       rows.flatMap((r) => r.attachmentFileIds),
     );
     return rows.map((r) =>
-      toNoticeDto(r, this.attachments.pick(files, r.attachmentFileIds)),
+      toNoticeDto(
+        r,
+        this.attachments.pick(files, r.attachmentFileIds),
+        joined.has(r.id),
+      ),
     );
   }
 

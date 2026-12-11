@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../core/pdf/pdf-document';
 
 const PRIMARY = '#0B7F74';
 const TEXT = '#1F2A2E';
@@ -12,18 +12,21 @@ export interface PdfColumn {
   align?: 'left' | 'right' | 'center';
 }
 
+/** Page sizes the builder prints (pdfkit names). */
+export type PdfPageSize = 'A4' | 'LETTER' | 'LEGAL';
+
 /**
- * Small A4 document helper shared by report cards, challans, receipts,
- * payslips, certificates and PDF reports (same look as the ID card).
+ * Small document helper (A4 unless a size is given) shared by report cards,
+ * challans, receipts, payslips, certificates and PDF reports (same look as the ID card).
  */
 export class PdfBuilder {
   readonly doc: PDFKit.PDFDocument;
   private readonly chunks: Buffer[] = [];
   private readonly done: Promise<Buffer>;
 
-  constructor(options: { landscape?: boolean } = {}) {
-    this.doc = new PDFDocument({
-      size: 'A4',
+  constructor(options: { landscape?: boolean; size?: PdfPageSize } = {}) {
+    this.doc = createPdfDocument({
+      size: options.size ?? 'A4',
       layout: options.landscape ? 'landscape' : 'portrait',
       margin: 40,
     });

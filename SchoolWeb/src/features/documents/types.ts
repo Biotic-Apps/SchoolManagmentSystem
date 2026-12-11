@@ -11,6 +11,9 @@ export type DocType =
   | "PREVIOUS_RESULT"
   | "LEAVING_CERTIFICATE"
   | "MEDICAL"
+  | "CONTRACT"
+  | "DEGREE"
+  | "EXPERIENCE_LETTER"
   | "OTHER";
 
 export type DocumentStatus = "UPLOADED" | "VERIFIED" | "REJECTED";

@@ -2,6 +2,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import type { Queue } from 'bullmq';
+import { AppConfigService } from '../../config/app-config.service';
 import { APP_VERSION } from '../../config/app-version';
 import { AuditService } from '../../core/audit/audit.service';
 import { AntivirusScanner } from '../../core/files/antivirus/antivirus-scanner';
@@ -14,6 +15,7 @@ import type {
   QueueHealthDto,
   SystemHealthDto,
 } from './dto/system-health.dto';
+import { logOnlyChannels } from './log-only-channels';
 
 const DAY_MS = 86_400_000;
 
@@ -26,6 +28,7 @@ export class SupportHealthService {
     private readonly scanner: AntivirusScanner,
     private readonly moduleRef: ModuleRef,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   async health(): Promise<SystemHealthDto> {
@@ -63,6 +66,7 @@ export class SupportHealthService {
       },
       lastRestoreVerified: verified?.verifiedAt?.toISOString() ?? null,
       version: APP_VERSION,
+      logOnlyChannels: logOnlyChannels(this.config),
     };
   }
 

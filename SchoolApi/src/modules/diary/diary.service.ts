@@ -44,7 +44,11 @@ export class DiaryService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(scope: Scope, query: DiaryQueryDto): Promise<DiaryEntryDto[]> {
+  async list(
+    user: AuthUser,
+    scope: Scope,
+    query: DiaryQueryDto,
+  ): Promise<DiaryEntryDto[]> {
     const noDates = !query.date && !query.from && !query.to;
     // A status queue (moderation) without dates covers the whole allowed range.
     const start =
@@ -62,7 +66,10 @@ export class DiaryService {
       date: { gte: from, lte: to },
       ...(query.status && { status: query.status }),
       ...(query.branchId && { branchId: query.branchId }),
-      AND: [await this.visible(scope, query.sectionId)],
+      AND: [
+        await this.visible(scope, query.sectionId),
+        this.access.readFilter(user, scope),
+      ],
     };
     const rows = await this.prisma.diaryEntry.findMany({
       where,

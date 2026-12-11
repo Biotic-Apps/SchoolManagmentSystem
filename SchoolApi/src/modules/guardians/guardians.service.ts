@@ -3,6 +3,7 @@ import type { Prisma } from '../../generated/prisma/client';
 import { AccountProvisioner } from '../../core/accounts/account-provisioner';
 import { AuditService } from '../../core/audit/audit.service';
 import { normalizePhone } from '../../core/auth/identifier';
+import { cnicForms, normalizeCnic } from '../../core/common/cnic';
 import { conflict } from '../../core/common/errors/errors';
 import type { PageResult } from '../../core/common/pagination/page-result';
 import {
@@ -49,14 +50,14 @@ export class GuardiansService {
     const search = containsInsensitive(query.search);
     const where: Prisma.GuardianWhereInput = {
       AND: [
+        // Same reach as GET /guardians/:id: a link of any status to a student
+        // in scope. Live QA: a guardian whose only link was removed vanished
+        // from the list (still holding a sign-in) and staff could not find it.
         scope.global
           ? {}
           : {
               studentLinks: {
-                some: {
-                  status: { in: ['VERIFIED', 'REQUESTED'] },
-                  student: studentScopeWhere(scope),
-                },
+                some: { student: studentScopeWhere(scope) },
               },
             },
         query.branchId
@@ -109,12 +110,14 @@ export class GuardiansService {
     dto: UpdateGuardianDto,
   ): Promise<GuardianDetailDto> {
     const before = await this.access.manage(scope, id);
+    const cnic = normalizeCnic(dto.cnic) ?? undefined;
+    if (cnic) await this.assertCnicFree(before.schoolId, id, cnic);
     await this.prisma.guardian.update({
       where: { id },
       data: {
         name: dto.name?.trim(),
         relation: dto.relation,
-        cnic: dto.cnic,
+        cnic,
         phone: dto.phone ? normalizePhone(dto.phone) : undefined,
         email: dto.email?.toLowerCase(),
         occupation: dto.occupation,
@@ -167,6 +170,28 @@ export class GuardiansService {
       phone: result.login.phone,
       temporaryPassword: result.login.temporaryPassword,
     };
+  }
+
+  /** A CNIC identifies one person: one guardian per CNIC in a school. */
+  private async assertCnicFree(
+    schoolId: string,
+    guardianId: string,
+    cnic: string,
+  ): Promise<void> {
+    const other = await this.prisma.guardian.findFirst({
+      where: {
+        schoolId,
+        id: { not: guardianId },
+        status: 'ACTIVE',
+        cnic: { in: cnicForms(cnic) },
+      },
+      select: { name: true },
+    });
+    if (other) {
+      throw conflict(`This CNIC already belongs to ${other.name}`, {
+        field: 'cnic',
+      });
+    }
   }
 
   private detail(user: AuthUser, row: GuardianAccessRow): GuardianDetailDto {

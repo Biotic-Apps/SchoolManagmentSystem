@@ -123,8 +123,9 @@ export function WeekGrid({ caption, days, rows, renderCell, onCellClick, info, m
                   <span className="block text-caption font-normal tabular-nums text-fg-muted sm:whitespace-nowrap">{row.time}</span>
                 </th>
                 {row.isBreak ? (
-                  <td colSpan={days.length} className="border-l border-border px-3 py-2 text-center text-caption text-fg-muted">
-                    {row.title}
+                  <td colSpan={days.length} className="border-l border-border py-2 text-caption text-fg-muted">
+                    {/* Pinned just right of the period column, so the label stays readable while the week scrolls on phones. */}
+                    <span className="sticky left-28 inline-block px-3 sm:left-40">{row.title}</span>
                   </td>
                 ) : (
                   days.map((day, colIndex) => (

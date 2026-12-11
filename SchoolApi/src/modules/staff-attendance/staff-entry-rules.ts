@@ -1,4 +1,5 @@
 import { formatDate } from '../../core/common/dates';
+import { monthLabel } from '../fees/challans/challan-data';
 import {
   forbidden,
   invalid,
@@ -106,14 +107,26 @@ export const LOCKING_PAYROLL_STATUSES = new Set([
   'CLOSED',
 ]);
 
+/**
+ * Why the day's staff attendance can no longer change (a finalised payroll
+ * run for the branch and month), or null while it is open. The register shows
+ * it up front; saving refuses with the same words.
+ */
+export function payrollLockReason(
+  date: Date,
+  run: { status: string } | null,
+): string | null {
+  if (!run || !LOCKING_PAYROLL_STATUSES.has(run.status)) return null;
+  const month = monthLabel(formatDate(date).slice(0, 7));
+  const status = run.status.toLowerCase().replace('_', ' ');
+  return `Payroll for ${month} is ${status}, so staff attendance of that month can no longer be changed.`;
+}
+
 /** 423 when the day's month has a finalised payroll run for the branch. */
 export function assertPayrollOpen(
   date: Date,
   run: { status: string } | null,
 ): void {
-  if (!run || !LOCKING_PAYROLL_STATUSES.has(run.status)) return;
-  const month = formatDate(date).slice(0, 7);
-  throw recordLocked(
-    `Payroll for ${month} is ${run.status.toLowerCase().replace('_', ' ')}; staff attendance of that month can no longer be changed`,
-  );
+  const reason = payrollLockReason(date, run);
+  if (reason) throw recordLocked(reason);
 }

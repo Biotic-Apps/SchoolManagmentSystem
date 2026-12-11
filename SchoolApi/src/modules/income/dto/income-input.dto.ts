@@ -35,7 +35,7 @@ export class CreateIncomeDto {
 
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER)
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
   amountMinor!: number;
 
   @IsDateOnly()

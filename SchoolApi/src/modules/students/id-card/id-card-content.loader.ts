@@ -29,7 +29,9 @@ export class IdCardContentLoader {
     const student = await this.prisma.student.findUniqueOrThrow({
       where: { id: studentId },
       include: {
-        school: { select: { name: true } },
+        school: {
+          select: { name: true, settings: { select: { primaryColor: true } } },
+        },
         photoFile: { select: { storageKey: true, mime: true } },
         enrollments: {
           include: {
@@ -59,6 +61,7 @@ export class IdCardContentLoader {
       publicId: student.id,
       version,
       photo,
+      brandColor: student.school.settings?.primaryColor ?? null,
     };
   }
 }

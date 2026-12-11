@@ -1,6 +1,11 @@
 import { fullName } from '../../students/student.mapper';
 import type { ReportRow } from '../report-table';
-import { TALLY_COLUMNS, tally, type Mark } from './attendance-tally';
+import {
+  TALLY_COLUMNS,
+  tally,
+  tallyTotal,
+  type Mark,
+} from './attendance-tally';
 import { branchName, monthRange, str, type ReportQuery } from './report-query';
 
 export interface StudentMarkRow {
@@ -92,5 +97,6 @@ export const attendanceMonthly: ReportQuery = async ({ prisma, params }) => {
       ...TALLY_COLUMNS,
     ],
     rows,
+    total: tallyTotal(rows, 'className'),
   };
 };

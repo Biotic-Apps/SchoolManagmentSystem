@@ -23,7 +23,7 @@ export function ChildEarlyLeaveDialog({ studentId, pickupOptions, onClose }: Chi
       open
       onOpenChange={(open) => !open && onClose()}
       title="Request early leave"
-      description="The class teacher or principal approves it; you are notified either way."
+      description="The class teacher or the school office approves it; you are notified either way."
       submitLabel="Send request"
       submitting={submitting}
       onSubmit={submit}

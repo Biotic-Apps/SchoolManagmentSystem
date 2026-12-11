@@ -95,6 +95,36 @@ describe('findConflicts', () => {
     ).toEqual([]);
   });
 
+  it('warns (without blocking) when a class teacher covers a subject that has its own teacher', () => {
+    const conflicts = findConflicts(
+      base({
+        teaching: new Set([teachingKey('t1', '*'), teachingKey('t2', 'math')]),
+        curriculum: new Map([
+          ['math', { name: 'Maths', periodsPerWeek: null }],
+        ]),
+      }),
+    );
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]).toMatchObject({
+      type: 'NOT_SUBJECT_TEACHER',
+      severity: 'warning',
+    });
+    expect(conflicts[0].message).toContain('Maths has its own subject teacher');
+  });
+
+  it('does not warn when the class teacher is also the subject teacher', () => {
+    expect(
+      types(
+        base({
+          teaching: new Set([
+            teachingKey('t1', '*'),
+            teachingKey('t1', 'math'),
+          ]),
+        }),
+      ),
+    ).toEqual([]);
+  });
+
   it('flags non-working days and break periods', () => {
     const slots = [
       {

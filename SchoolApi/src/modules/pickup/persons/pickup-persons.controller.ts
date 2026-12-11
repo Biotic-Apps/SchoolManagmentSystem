@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../core/common/decorators/current-user.decorator';
@@ -14,7 +15,12 @@ import type { AuthUser } from '../../../core/common/types/auth-user';
 import { RequirePermission } from '../../../core/rbac/require-permission.decorator';
 import { CurrentScope } from '../../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../../core/rbac/scope/scope';
-import { AddPickupPersonDto, PickupPersonDto } from '../dto/pickup.dto';
+import {
+  AddPickupPersonDto,
+  BranchPickupPersonDto,
+  PickupPersonDto,
+  PickupPersonQueryDto,
+} from '../dto/pickup.dto';
 import { PickupPersonsService } from './pickup-persons.service';
 
 @ApiTags('pickup')
@@ -32,6 +38,17 @@ export class PickupPersonsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<PickupPersonDto[]> {
     return this.persons.list(user, scope, id);
+  }
+
+  @Get('pickup-persons')
+  @RequirePermission('pickup.view')
+  @ApiData(BranchPickupPersonDto, { isArray: true })
+  listForBranch(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Query() query: PickupPersonQueryDto,
+  ): Promise<BranchPickupPersonDto[]> {
+    return this.persons.listForBranch(user, scope, query);
   }
 
   @Post('students/:id/pickup-persons')

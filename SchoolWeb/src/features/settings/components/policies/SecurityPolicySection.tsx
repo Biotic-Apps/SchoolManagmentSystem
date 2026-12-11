@@ -1,5 +1,4 @@
 import { FormSection } from "@/components/shared/FormSection";
-import { CheckboxField } from "@/components/shared/form/CheckboxField";
 import { TextField } from "@/components/shared/form/TextField";
 import { TwoFactorRolesField } from "./TwoFactorRolesField";
 
@@ -10,7 +9,7 @@ export function SecurityPolicySection() {
         <TextField
           name="passwordMinLength"
           label="Minimum password length"
-          hint="Between 8 and 64 characters."
+          hint="Between 8 and 64 characters. Every password also needs a letter, a number and a special character (e.g. @ # $ %)."
           inputMode="numeric"
           autoComplete="off"
           required
@@ -24,7 +23,6 @@ export function SecurityPolicySection() {
           required
         />
       </div>
-      <CheckboxField name="requireDigit" label="Passwords must include a digit" />
       <TwoFactorRolesField />
     </FormSection>
   );

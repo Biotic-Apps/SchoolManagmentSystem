@@ -43,7 +43,7 @@ export class MarkEntryService {
       action: 'marks.save',
     };
     if ((await this.requests.seen(key)) !== undefined)
-      return this.sheets.detail(id);
+      return this.sheets.detail(id, true);
     if (exam.status !== 'MARKS_OPEN')
       throw conflict('Marks entry is not open for this exam');
     if (!(EDITABLE_SHEET as readonly string[]).includes(sheet.status))
@@ -101,6 +101,6 @@ export class MarkEntryService {
       before: { status: sheet.status },
       after: { status: 'DRAFT', rows: rows.length },
     });
-    return this.sheets.detail(id);
+    return this.sheets.detail(id, true);
   }
 }

@@ -25,8 +25,8 @@ export function PaymentRecordedView({ payment, onClose }: { payment: Payment; on
           { label: "Amount", value: <MoneyText amountMinor={payment.amountMinor} /> },
           { label: "Method", value: paymentMethodLabel(payment.method) },
           { label: "Received on", value: formatDate(payment.receivedOn) },
-          ...(payment.advanceMinor
-            ? [{ label: "Kept as advance credit", value: <MoneyText amountMinor={payment.advanceMinor} /> }]
+          ...(payment.unallocatedMinor
+            ? [{ label: "Kept as advance credit", value: <MoneyText amountMinor={payment.unallocatedMinor} /> }]
             : []),
         ]}
       />

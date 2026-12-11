@@ -11,6 +11,8 @@ import { Ban, Camera, CheckCircle2, AlertCircle, XCircle, Clock } from "lucide-r
 import { useQrScan, useQrScanLogs, qrScanKeys } from "../qr-scan-api";
 import type { QrScanLogResultCode, QrScanResult } from "../qr-scan-types";
 import { errorMessage } from "@/lib/error-messages";
+import { designationLabel } from "@/features/staff/options";
+import { formatDateTime } from "@/lib/format";
 
 type ScanType = "IN" | "OUT";
 
@@ -299,7 +301,7 @@ export function QrScannerPage() {
                   </div>
                   {lastResult.name && <p className="mt-1 text-card-title font-medium text-fg">{lastResult.name}</p>}
                   {lastResult.classLabel && <p className="text-label text-fg-muted">{lastResult.classLabel}</p>}
-                  {lastResult.designation && <p className="text-label text-fg-muted">{lastResult.designation}</p>}
+                  {lastResult.designation && <p className="text-label text-fg-muted">{designationLabel(lastResult.designation)}</p>}
                   {lastResult.admissionNo && (
                     <p className="text-label text-fg-muted">Admission: {lastResult.admissionNo}</p>
                   )}
@@ -341,7 +343,7 @@ export function QrScannerPage() {
                         {refused && log.reason && <p className="truncate text-micro text-error">{log.reason}</p>}
                       </div>
                       <span className="shrink-0 text-micro tabular-nums text-fg-muted">
-                        {new Date(log.scannedAt).toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        {formatDateTime(log.scannedAt)}
                       </span>
                     </div>
                   );

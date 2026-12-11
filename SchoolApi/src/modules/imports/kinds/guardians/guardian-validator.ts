@@ -13,6 +13,7 @@ import {
 import {
   addError,
   flagDuplicates,
+  isValid,
   RowBuilder,
   type ColumnSpec,
   type ParsedRow,
@@ -104,7 +105,7 @@ export class GuardianValidator implements KindValidator<
   readonly kind = 'GUARDIANS' as const;
   readonly columns = GUARDIAN_COLUMNS;
   readonly notes = [
-    'A guardian with the same CNIC (or else phone) already in the school is reused; links are created VERIFIED.',
+    'A guardian with the same CNIC (or else phone) already in the school is reused; links are created VERIFIED. A CNIC and phone that belong to two different guardians are refused.',
     'New parent logins get a random password that is not shown: the parent signs in with "Forgot password" (code to the phone/email).',
   ];
 
@@ -159,7 +160,11 @@ export class GuardianValidator implements KindValidator<
         continue;
       }
       d.studentId = student.id;
-      const guardian = ctx.findGuardian(d.cnic ?? null, d.phone ?? null);
+      const cnic = d.cnic ?? null;
+      const phone = d.phone ?? null;
+      const clash = ctx.guardians.conflict(cnic, phone);
+      if (clash) addError(row, 'CNIC', clash);
+      const guardian = clash ? null : ctx.guardians.find(cnic, phone);
       if (guardian && student.guardianIds.has(guardian.id)) {
         addError(
           row,
@@ -179,6 +184,8 @@ export class GuardianValidator implements KindValidator<
       }
       if (d.createAccount && !guardian?.userId)
         this.checkAccount(row, ctx, guardian?.id ?? null);
+      if (isValid(row) && d.name)
+        ctx.guardians.record(`row:${row.row}`, d.name, cnic, phone);
     }
   }
 

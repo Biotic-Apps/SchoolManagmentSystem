@@ -3,6 +3,7 @@ import { AccountProvisioner } from '../../core/accounts/account-provisioner';
 import { AuditService } from '../../core/audit/audit.service';
 import { normalizePhone } from '../../core/auth/identifier';
 import { parseDate } from '../../core/common/dates';
+import { today } from '../../core/common/week';
 import { conflict, invalid } from '../../core/common/errors/errors';
 import type { PageResult } from '../../core/common/pagination/page-result';
 import { toPageResult } from '../../core/common/pagination/paginate';
@@ -31,6 +32,31 @@ const onDuplicate = (error: unknown): never => {
     throw conflict('Employee number already exists');
   throw error;
 };
+
+/**
+ * Staff snapshot for the audit history: no signed photo link (it changes on
+ * every read) and no sign-in copy of email/phone (it read as Email and Phone
+ * twice); sign-in changes are audited by the account itself.
+ */
+export function auditView(detail: StaffDetailDto): Partial<StaffDetailDto> {
+  const view: Partial<StaffDetailDto> = { ...detail };
+  delete view.photoUrl;
+  delete view.login;
+  delete view.documents;
+  return view;
+}
+
+/** Staff may be added ahead of their first day, but not years ahead (a typo). */
+export const MAX_JOIN_DAYS_AHEAD = 180;
+
+export function assertJoinDate(joinDate: string, now = today()): void {
+  const limit = new Date(now.getTime() + MAX_JOIN_DAYS_AHEAD * 86_400_000);
+  if (parseDate(joinDate) > limit)
+    throw invalid(
+      `Join date can be at most ${MAX_JOIN_DAYS_AHEAD} days from today`,
+      { field: 'joinDate' },
+    );
+}
 
 @Injectable()
 export class StaffService {
@@ -71,6 +97,9 @@ export class StaffService {
     });
     if (!branch) throw invalid('Branch not found');
     scope.assertManageBranch(branch);
+    assertJoinDate(dto.joinDate);
+    if (dto.phone)
+      await this.assertPhoneFree(branch.schoolId, normalizePhone(dto.phone));
     if (dto.photoFileId)
       await this.assertPhoto(user, branch.schoolId, dto.photoFileId);
     const roleKey = staffRoleFor(dto.designation, dto.roleKey);
@@ -124,8 +153,7 @@ export class StaffService {
       schoolId: row.schoolId,
       branchId: row.branchId,
       after: {
-        ...detail,
-        documents: undefined,
+        ...auditView(detail),
         accountCreated: result.account?.created ?? false,
       },
     });
@@ -144,6 +172,10 @@ export class StaffService {
     dto: UpdateStaffDto,
   ): Promise<StaffDetailDto> {
     const before = await this.access.manage(scope, id);
+    if (dto.joinDate) assertJoinDate(dto.joinDate);
+    const phone = dto.phone ? normalizePhone(dto.phone) : undefined;
+    if (phone && phone !== before.phone)
+      await this.assertPhoneFree(before.schoolId, phone, id);
     if (dto.photoFileId)
       await this.assertPhoto(user, before.schoolId, dto.photoFileId);
     await this.prisma.staff
@@ -152,7 +184,7 @@ export class StaffService {
         data: {
           name: dto.name?.trim(),
           email: dto.email?.toLowerCase(),
-          phone: dto.phone ? normalizePhone(dto.phone) : undefined,
+          phone,
           employeeNo: dto.employeeNo,
           designation: dto.designation,
           joinDate: dto.joinDate ? parseDate(dto.joinDate) : undefined,
@@ -170,8 +202,8 @@ export class StaffService {
       entityId: id,
       schoolId: row.schoolId,
       branchId: row.branchId,
-      before: this.mapper.toDetail(before, [], true),
-      after: this.mapper.toDetail(row, [], true),
+      before: auditView(this.mapper.toDetail(before, [], true)),
+      after: auditView(this.mapper.toDetail(row, [], true)),
     });
     return this.detail(user, row);
   }
@@ -183,6 +215,25 @@ export class StaffService {
       documents,
       user.permissions.has('people.sensitive.view'),
     );
+  }
+
+  /** One phone number per staff member of a school (it identifies them for sign-in and SMS). */
+  private async assertPhoneFree(
+    schoolId: string,
+    phone: string,
+    exceptId?: string,
+  ): Promise<void> {
+    const taken = await this.prisma.staff.count({
+      where: {
+        schoolId,
+        phone,
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+    });
+    if (taken > 0)
+      throw conflict('Another staff member already uses this phone number', {
+        field: 'phone',
+      });
   }
 
   private async assertPhoto(user: AuthUser, schoolId: string, fileId: string) {

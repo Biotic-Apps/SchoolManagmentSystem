@@ -41,7 +41,11 @@ export interface SystemHealth {
   lastBackup: LastBackupInfo;
   lastRestoreVerified: string | null;
   version: string;
+  /** Channels with no provider: messages are only written to the server log. Optional for older API versions. */
+  logOnlyChannels?: DeliveryChannel[];
 }
+
+export type DeliveryChannel = "EMAIL" | "SMS" | "WHATSAPP" | "PUSH";
 
 export type FailedNotificationFilters = { channel?: string; from?: string; to?: string };
 

@@ -79,6 +79,42 @@ export class DocumentsService {
     return this.audited('document.upload', owner, undefined, row);
   }
 
+  /**
+   * Removes a wrong upload (live QA: it could only be rejected and stayed on
+   * the record). A verified document is kept: it was checked against the
+   * original.
+   */
+  async remove(user: AuthUser, scope: Scope, id: string): Promise<void> {
+    const before = await this.repository.findById(id);
+    if (!before) throw notFound('Document');
+    const owner = await this.owner(
+      user,
+      scope,
+      before.ownerType,
+      before.ownerId,
+      'edit',
+    );
+    if (before.status === 'VERIFIED')
+      throw conflict('A verified document cannot be deleted');
+    await this.repository.delete(id);
+    const snapshot = {
+      ownerType: before.ownerType,
+      ownerId: before.ownerId,
+      docType: before.docType,
+      fileId: before.fileId,
+      status: before.status,
+      note: before.note,
+    };
+    this.audit.stage({
+      action: 'document.delete',
+      entityType: 'Document',
+      entityId: id,
+      schoolId: owner.schoolId,
+      branchId: owner.branchId,
+      before: snapshot,
+    });
+  }
+
   verify(user: AuthUser, scope: Scope, id: string, note?: string) {
     return this.decide(user, scope, id, 'VERIFIED', note);
   }

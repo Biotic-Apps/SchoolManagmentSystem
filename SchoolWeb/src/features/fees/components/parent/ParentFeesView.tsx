@@ -92,6 +92,7 @@ export function ParentFeesView() {
         open={detail.open}
         onOpenChange={detail.onOpenChange}
         onlinePaymentEnabled={!!onlineGateway}
+        proofPending={!!detail.item && fees.pendingProofInvoiceIds.has(detail.item.id)}
         onUploadProof={(invoiceId) => {
           detail.close();
           upload.show(invoiceId);
@@ -104,6 +105,7 @@ export function ParentFeesView() {
       <UploadProofDialog
         invoices={fees.rows}
         invoiceId={upload.item ?? undefined}
+        pendingInvoiceIds={fees.pendingProofInvoiceIds}
         open={upload.open}
         onOpenChange={upload.onOpenChange}
       />

@@ -23,6 +23,7 @@ import {
 } from './report-catalog';
 import { REPORT_JOB, type ReportJobInput } from './report-job';
 import { validateParams } from './report-params';
+import { reportPeriod } from './report-period';
 import { ReportScopeService } from './report-scope.service';
 
 const REPORT_KIND = `${QUEUES.REPORTS}/${REPORT_JOB}`;
@@ -107,6 +108,7 @@ export class ReportsService {
         jobId: task.id,
         key,
         name: findReport(key)?.title ?? 'Report',
+        period: reportPeriod(params)?.label ?? null,
         format: task.format ?? null,
         startedAt: task.createdAt.toISOString(),
         ...this.toStatus(task),

@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsOptional,
   IsString,
   IsUUID,
@@ -12,16 +13,27 @@ import {
 } from 'class-validator';
 import { Trim } from '../../../../core/common/validation/trim';
 import { PaginationQueryDto } from '../../../../core/common/pagination/pagination-query.dto';
+import {
+  REPORT_CARD_ORIENTATIONS,
+  REPORT_CARD_PAPER_SIZES,
+} from '../report-card-paper';
 
 export class TemplateLayoutDto {
-  @ApiPropertyOptional({ default: 'portrait' })
+  @ApiPropertyOptional({
+    enum: REPORT_CARD_ORIENTATIONS,
+    default: 'portrait',
+  })
   @IsOptional()
-  @IsString()
+  @IsIn(REPORT_CARD_ORIENTATIONS, {
+    message: 'Orientation must be portrait or landscape',
+  })
   orientation?: string;
 
-  @ApiPropertyOptional({ default: 'A4' })
+  @ApiPropertyOptional({ enum: REPORT_CARD_PAPER_SIZES, default: 'A4' })
   @IsOptional()
-  @IsString()
+  @IsIn(REPORT_CARD_PAPER_SIZES, {
+    message: `Paper size must be one of: ${REPORT_CARD_PAPER_SIZES.join(', ')}`,
+  })
   paperSize?: string;
 }
 

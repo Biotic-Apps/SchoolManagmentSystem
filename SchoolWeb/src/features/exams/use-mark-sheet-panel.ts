@@ -27,8 +27,10 @@ export function useMarkSheetPanel(exam: Exam, sheetId: string) {
   const [notice, setNotice] = useState<string | null>(null);
   const [returning, setReturning] = useState(false);
 
-  const canEdit =
-    can("exams.edit") && exam.status === "MARKS_OPEN" && !!sheet && EDITABLE.has(sheet.status);
+  const entryOpen = can("exams.edit") && exam.status === "MARKS_OPEN" && !!sheet && EDITABLE.has(sheet.status);
+  const canEdit = entryOpen && !!sheet?.canWrite;
+  /** Marks entry is open but this sheet belongs to another subject teacher. */
+  const viewOnly = entryOpen && !sheet?.canWrite;
   const canSubmit = canEdit && can("exams.submit");
   const reviewer = can("exams.approve") && exam.status === "MARKS_OPEN";
   const canReview = reviewer && sheet?.status === "SUBMITTED";
@@ -93,6 +95,7 @@ export function useMarkSheetPanel(exam: Exam, sheetId: string) {
     flagged,
     notice,
     canEdit,
+    viewOnly,
     canSubmit,
     canReview,
     canReturnAccepted,

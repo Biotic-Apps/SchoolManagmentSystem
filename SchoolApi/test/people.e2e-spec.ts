@@ -157,7 +157,7 @@ describe('People scope (e2e)', () => {
       await as(app, tokens.accessToken)
         .post('/auth/password/change', {
           currentPassword: account.temporaryPassword,
-          newPassword: 'Changed1234x',
+          newPassword: 'Changed@1234x',
         })
         .expect(200);
 
@@ -171,7 +171,7 @@ describe('People scope (e2e)', () => {
           .post(`/staff/${created.id}/account/reset-password`)
           .expect(200),
       );
-      await tryLogin(email, 'Changed1234x').expect(401);
+      await tryLogin(email, 'Changed@1234x').expect(401);
       const after = await login(app, email, reset.temporaryPassword);
       expect(after.mustChangePassword).toBe(true);
     });

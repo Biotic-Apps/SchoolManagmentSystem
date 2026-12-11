@@ -1,4 +1,9 @@
-import { TALLY_COLUMNS, tally, type Mark } from './attendance-tally';
+import {
+  TALLY_COLUMNS,
+  tally,
+  tallyTotal,
+  type Mark,
+} from './attendance-tally';
 import { branchName, monthRange, str, type ReportQuery } from './report-query';
 
 export const attendanceStaff: ReportQuery = async ({ prisma, params }) => {
@@ -39,5 +44,6 @@ export const attendanceStaff: ReportQuery = async ({ prisma, params }) => {
       ...TALLY_COLUMNS,
     ],
     rows,
+    total: tallyTotal(rows, 'employeeNo'),
   };
 };

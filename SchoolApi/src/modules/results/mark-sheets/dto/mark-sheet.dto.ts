@@ -108,6 +108,12 @@ export class MarkSheetDto {
   comment!: string | null;
   /** Pending probation review of the submission. */
   approvalId!: string | null;
+  /**
+   * The caller may save / submit marks on this sheet: its subject teacher,
+   * the class teacher while the subject has no subject teacher, or a
+   * supervisor entering by proxy. Others see it read-only.
+   */
+  canWrite!: boolean;
   /** Empty in lists; filled by detail and actions. */
   rows!: MarkRowDto[];
 }

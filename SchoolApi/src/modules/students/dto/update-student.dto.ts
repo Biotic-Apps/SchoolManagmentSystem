@@ -44,4 +44,9 @@ export class UpdateStudentDto {
   @IsString()
   @MaxLength(300)
   address?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  previousSchool?: string;
 }

@@ -7,15 +7,18 @@ import { TextareaField } from "@/components/shared/form/TextareaField";
 import { TextField } from "@/components/shared/form/TextField";
 import { LEAVE_TYPE_OPTIONS } from "@/features/attendance/options";
 import { useStaffLeaveForm } from "@/features/attendance/use-leave-request-form";
+import { useSession } from "@/features/auth/session-context";
 
 export function StaffLeaveDialog({ onClose }: { onClose: () => void }) {
   const { form, submit, submitting, formError } = useStaffLeaveForm(onClose);
+  // A principal's own leave is decided by the super admin.
+  const reviewer = useSession().session?.activeRole === "PRINCIPAL" ? "The super admin" : "The principal";
   return (
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
       title="Request leave"
-      description="The principal reviews your request."
+      description={`${reviewer} reviews your request.`}
       submitLabel="Send request"
       submitting={submitting}
       onSubmit={submit}

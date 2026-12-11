@@ -96,7 +96,7 @@ const DEFAULT_MENUS: Record<RoleKey, string[]> = {
     'settings',
     'profile',
   ],
-  [RoleKey.COORDINATOR]: [...SUPERVISOR_MENU, 'payroll'],
+  [RoleKey.COORDINATOR]: [...SUPERVISOR_MENU, 'payroll', 'reports'],
   [RoleKey.HEAD_TEACHER]: SUPERVISOR_MENU,
   [RoleKey.TEACHER]: [
     'dashboard',
@@ -223,14 +223,27 @@ describe('DEFAULT_ROLE_PERMISSIONS', () => {
     const head = [...permissionsOf(RoleKey.HEAD_TEACHER)];
     expect(head.filter((p) => p.startsWith('payroll.'))).toEqual([]);
     expect(head).toContain('self.payroll.view');
-    // Coordinator gains payroll and the question bank (navigation.md); every other module matches the head teacher.
+    // Coordinator gains payroll, the question bank and reports (navigation.md); every other module matches the head teacher.
     const coordinatorOther = [...permissionsOf(RoleKey.COORDINATOR)].filter(
-      (p) => !p.startsWith('payroll.') && !p.startsWith('questions.'),
+      (p) =>
+        !p.startsWith('payroll.') &&
+        !p.startsWith('questions.') &&
+        !p.startsWith('reports.'),
     );
     expect(coordinatorOther.sort()).toEqual([...head].sort());
     expect(permissionsOf(RoleKey.ACCOUNTANT).has('payroll.approve')).toBe(
       false,
     );
+  });
+
+  it('pickup: teachers decide early leave (scope-checked), never record departures', () => {
+    // Owner decision 2026-12-11; the class-teacher section check is in the service.
+    const teacher = [...permissionsOf(RoleKey.TEACHER)];
+    expect(teacher.filter((p) => p.startsWith('pickup.')).sort()).toEqual([
+      'pickup.approve',
+      'pickup.view',
+    ]);
+    expect(permissionsOf(RoleKey.PRINCIPAL).has('pickup.approve')).toBe(true);
   });
 
   it('timetable: supervisors and teachers build, only principals publish', () => {

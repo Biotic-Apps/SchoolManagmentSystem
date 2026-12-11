@@ -80,11 +80,11 @@ describe('School setup (e2e)', () => {
     await as(app, tokens.accessToken)
       .post('/auth/password/change', {
         currentPassword: password,
-        newPassword: 'Principal1234x',
+        newPassword: 'Principal@1234x',
       })
       .expect(200);
 
-    const principal = (await login(app, email, 'Principal1234x')).accessToken;
+    const principal = (await login(app, email, 'Principal@1234x')).accessToken;
     const own = await as(app, principal).get('/setup/checklist').expect(200);
     const checklist = (own.body as { data: Checklist }).data;
     expect(checklist.branchId).toBe(result.branch.id);

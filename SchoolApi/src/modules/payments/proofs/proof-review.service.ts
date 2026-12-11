@@ -76,7 +76,7 @@ export class ProofReviewService {
       ? parseDate(dto.receivedOn)
       : proof.paidOn;
     if (receivedOn > parseDate(schoolDate()))
-      throw invalid('receivedOn cannot be in the future');
+      throw invalid('The date received cannot be in the future');
     await this.verifier.verify(user, proof, receivedOn, {
       note: dto.note,
       amountMinor:

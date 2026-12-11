@@ -128,7 +128,8 @@ export const ROLE_MENUS: Record<RoleKey, readonly NavId[]> = {
     "certificates", "approvals", "reports", "my_salary", "settings", "profile",
   ],
   // Owner decision 2026-10-09: coordinators manage branch payroll too.
-  COORDINATOR: [...SUPERVISOR_MENU.slice(0, -2), "question_bank", "payroll", "my_salary", "profile"],
+  // Certification QA: coordinators run the attendance, results and payroll reports.
+  COORDINATOR: [...SUPERVISOR_MENU.slice(0, -2), "question_bank", "payroll", "reports", "my_salary", "profile"],
   HEAD_TEACHER: SUPERVISOR_MENU,
   // Live QA: class teachers report incidents and approve early leave for their sections.
   TEACHER: [

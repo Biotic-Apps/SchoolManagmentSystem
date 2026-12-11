@@ -1,20 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Invoice } from '../../../generated/prisma/client';
 import { AuditService } from '../../../core/audit/audit.service';
-import { formatDate } from '../../../core/common/dates';
 import { AppError } from '../../../core/common/errors/app-error';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { InvoiceLedgerService } from '../../finance-core/invoice-ledger.service';
-import { formatMinor } from '../../finance-core/money';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
 import type { InvoiceIssueResultDto } from './dto/invoice.dto';
 import {
   billableForPeriod,
   type BillingEnrollment,
 } from './enrollment-billing';
+import { invoiceIssuedMessage } from './invoice-issued-message';
 
 /**
  * DRAFT → ISSUED, one transaction per invoice (ledger posting + advance
@@ -169,8 +168,7 @@ export class InvoiceIssueService {
       await this.notifications.notify({
         userIds: guardians.get(invoice.studentId) ?? [],
         category: 'FEE',
-        title: 'Fee invoice issued',
-        body: `Invoice ${invoice.invoiceNo} of ${formatMinor(invoice.totalMinor, invoice.currency)} is due on ${formatDate(invoice.dueDate)}.`,
+        ...invoiceIssuedMessage(invoice),
         data: { invoiceId: invoice.id, studentId: invoice.studentId },
       });
     }

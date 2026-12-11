@@ -24,7 +24,7 @@ import type {
   EarlyLeaveQueryDto,
 } from '../dto/pickup.dto';
 import { EARLY_LEAVE_ENTITY } from './early-leave-approval.handler';
-import { assertLeaveNotPassed } from './early-leave-rules';
+import { assertLeaveNotPassed, canDecideEarlyLeave } from './early-leave-rules';
 import { EARLY_LEAVE_INCLUDE, EarlyLeaveMapper } from './early-leave.mapper';
 
 /** Contract §11: early-leave requests decided by class teacher or principal. */
@@ -157,7 +157,7 @@ export class EarlyLeaveService {
       include: EARLY_LEAVE_INCLUDE,
       orderBy: [{ date: 'desc' }, { time: 'asc' }],
     });
-    return this.mapper.toDtos(rows);
+    return this.mapper.toDtos(rows, scope);
   }
 
   /** One request in the caller's scope (notification deep links); 404 otherwise. */
@@ -170,7 +170,7 @@ export class EarlyLeaveService {
       include: EARLY_LEAVE_INCLUDE,
     });
     if (!row) throw notFound('Early leave');
-    return this.mapper.toDto(row);
+    return this.mapper.toDto(row, scope);
   }
 
   async decide(
@@ -183,10 +183,8 @@ export class EarlyLeaveService {
     const leave = await this.prisma.earlyLeave.findUnique({ where: { id } });
     if (!leave || (scope.guardian && !scope.canAccessStudent(leave.studentId)))
       throw notFound('Early leave');
-    const allowed =
-      scope.classSectionIds.has(leave.sectionId) ||
-      scope.canManageBranch({ id: leave.branchId, schoolId: leave.schoolId });
-    if (!allowed) throw forbiddenScope();
+    // Class teacher of the section or a branch manager; subject teachers no.
+    if (!canDecideEarlyLeave(scope, leave)) throw forbiddenScope();
     if (leave.status !== 'REQUESTED' || !leave.approvalId)
       throw conflict('Early leave is no longer awaiting a decision');
     if (decision === 'APPROVED') assertLeaveNotPassed(leave);
@@ -198,6 +196,6 @@ export class EarlyLeaveService {
       where: { id },
       include: EARLY_LEAVE_INCLUDE,
     });
-    return this.mapper.toDto(row);
+    return this.mapper.toDto(row, scope);
   }
 }

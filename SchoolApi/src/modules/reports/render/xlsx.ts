@@ -1,5 +1,10 @@
 import ExcelJS from 'exceljs';
-import type { ReportColumn, ReportTable, ReportValue } from '../report-table';
+import {
+  rowsWithTotal,
+  type ReportColumn,
+  type ReportTable,
+  type ReportValue,
+} from '../report-table';
 import { minorToMajor } from './cell-format';
 
 const NUM_FMT: Partial<Record<NonNullable<ReportColumn['kind']>, string>> = {
@@ -18,7 +23,7 @@ function cellValue(column: ReportColumn, value: ReportValue): string | number {
   return value;
 }
 
-/** One sheet: bold header row, typed number columns, frozen header. */
+/** One sheet: bold header and total rows, typed number columns, frozen header. */
 export async function renderXlsx(table: ReportTable): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'eSchool';
@@ -32,12 +37,13 @@ export async function renderXlsx(table: ReportTable): Promise<Buffer> {
     style: column.kind ? { numFmt: NUM_FMT[column.kind] } : undefined,
   }));
   sheet.getRow(1).font = { bold: true };
-  for (const row of table.rows) {
-    sheet.addRow(
+  for (const row of rowsWithTotal(table)) {
+    const added = sheet.addRow(
       Object.fromEntries(
         table.columns.map((c) => [c.key, cellValue(c, row[c.key])]),
       ),
     );
+    if (row === table.total) added.font = { bold: true };
   }
   const data = await workbook.xlsx.writeBuffer();
   return Buffer.from(data);

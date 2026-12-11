@@ -47,16 +47,31 @@ export function validationIssues(error: unknown): Issue[] {
   return [];
 }
 
+/** Request field a CONFLICT names in `details.field` (e.g. `guardians.1.cnic`), if any. */
+export function conflictPath(error: unknown): string | null {
+  if (!(error instanceof ApiError) || error.code !== "CONFLICT") return null;
+  const { details } = error;
+  if (!details || typeof details !== "object" || Array.isArray(details)) return null;
+  const field = (details as { field?: unknown }).field;
+  return typeof field === "string" ? field : null;
+}
+
+/** A fixed field, or one picked from the error (null: show it as the form-level alert). */
+export type ConflictField<T extends FieldValues> = Path<T> | ((error: ApiError) => Path<T> | null);
+
 /** Puts server errors on matching fields; returns the message for the form-level alert, if any. */
 export function applyServerErrors<T extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<T>,
   fields: readonly string[],
-  conflictField?: Path<T>,
+  conflictField?: ConflictField<T>,
 ): string | null {
   if (conflictField && error instanceof ApiError && error.code === "CONFLICT") {
-    setError(conflictField, { type: "server", message: errorMessage(error) });
-    return null;
+    const field = typeof conflictField === "function" ? conflictField(error) : conflictField;
+    if (field) {
+      setError(field, { type: "server", message: errorMessage(error) });
+      return null;
+    }
   }
   const issues = validationIssues(error);
   const unmatched = issues.filter((issue) => {

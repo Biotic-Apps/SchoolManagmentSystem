@@ -73,7 +73,7 @@ export class RefundsService {
       const pendingMinor = pending._sum.amountMinor ?? 0n;
       if (!canRefund(amount, current.unallocatedMinor, pendingMinor)) {
         throw conflict(
-          'Only unallocated (advance) money can be refunded; reverse the payment to refund allocated money',
+          'The refund is more than the advance credit left on this payment; reverse the payment to return money that paid invoices',
           {
             refundableMinor: Number(
               refundableMinor(current.unallocatedMinor, pendingMinor),

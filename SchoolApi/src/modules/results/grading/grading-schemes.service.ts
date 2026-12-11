@@ -56,6 +56,8 @@ export class GradingSchemesService {
         // Parents too: their GUARDIAN assignment carries the school, so they
         // see only their school's schemes, not every school's (audit S17).
         AND: [scope.schoolFilter()],
+        // Parents see only schemes in use (a draft is staff work in progress).
+        ...(scope.guardian && { status: 'APPROVED' as const }),
       },
       include: SCHEME_INCLUDE,
       orderBy: { createdAt: 'desc' },

@@ -3,6 +3,7 @@ import { ApprovalService } from '../../../core/approvals/approval.service';
 import { AuditService } from '../../../core/audit/audit.service';
 import { parseDate } from '../../../core/common/dates';
 import { conflict, invalid } from '../../../core/common/errors/errors';
+import { assertNotPastDay } from '../../../core/common/time-checks';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
@@ -33,6 +34,9 @@ export class InvoiceActionsService {
     scope: Scope,
     dto: CreateAdhocInvoiceDto,
   ): Promise<InvoiceDto> {
+    // A past due date numbered the invoice in that old month and hid it
+    // there in the Invoices list (live QA: due 01-Jan-2020 was accepted).
+    assertNotPastDay(dto.dueDate, 'The due date');
     const student = await this.access.manageStudent(scope, dto.studentId);
     if (!student.active) throw conflict('Student has no active enrollment');
     const headIds = [...new Set(dto.lines.map((l) => l.feeHeadId))];

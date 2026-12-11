@@ -9,7 +9,8 @@ internal object PasswordRules {
     fun new(value: String, current: String): PasswordFieldError? = when {
         value.isEmpty() -> PasswordFieldError.REQUIRED
         value.length < MIN_LENGTH -> PasswordFieldError.TOO_SHORT
-        value.none(Char::isLetter) || value.none(Char::isDigit) -> PasswordFieldError.NEEDS_LETTER_AND_DIGIT
+        value.none(Char::isLetter) || value.none(Char::isDigit) || value.all(Char::isLetterOrDigit) ->
+            PasswordFieldError.NEEDS_LETTER_AND_DIGIT
         value == current -> PasswordFieldError.SAME_AS_CURRENT
         else -> null
     }

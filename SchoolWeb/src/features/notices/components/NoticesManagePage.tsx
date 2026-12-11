@@ -28,6 +28,8 @@ export function NoticesManagePage() {
     onPublish: page.publish,
     onReads: reads.show,
     onWithdraw: page.withdrawDialog.show,
+    onDelete: page.deleteDialog.show,
+    canDelete: page.canDelete,
     nameOf: audience.nameOf,
   });
 
@@ -83,6 +85,19 @@ export function NoticesManagePage() {
         onConfirm={() => {
           const notice = page.withdrawDialog.item;
           if (notice) page.withdraw.mutate(notice.id, { onSuccess: () => page.withdrawDialog.close() });
+        }}
+      />
+      <ConfirmDialog
+        open={page.deleteDialog.open}
+        onOpenChange={(open) => !open && page.deleteDialog.close()}
+        title="Delete this draft?"
+        description="The draft and its text are removed. It was never sent, so nobody else is affected."
+        confirmLabel="Delete draft"
+        tone="danger"
+        loading={page.deleteDraft.isPending}
+        onConfirm={() => {
+          const notice = page.deleteDialog.item;
+          if (notice) page.deleteDraft.mutate(notice.id, { onSuccess: () => page.deleteDialog.close() });
         }}
       />
       {composer.open && (

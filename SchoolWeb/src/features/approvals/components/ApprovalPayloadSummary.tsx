@@ -32,7 +32,13 @@ export function ApprovalPayloadSummary({ request }: { request: ApprovalRequest }
     <>
       {items.length > 0 && (
         <section className="flex flex-col gap-3">
-          <SectionHeading title={TITLES[request.type] ?? "Request details"} />
+          <SectionHeading
+            title={
+              request.type === "CONTACT_CHANGE" && request.entityType === "HEALTH"
+                ? "Requested health record change"
+                : (TITLES[request.type] ?? "Request details")
+            }
+          />
           <DetailList items={items} />
         </section>
       )}

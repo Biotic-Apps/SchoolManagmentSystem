@@ -1,6 +1,7 @@
 "use client";
 
 import { FormDialog } from "@/components/shared/FormDialog";
+import { todayIso } from "@/lib/dates";
 import { MoneyField } from "@/components/shared/form/MoneyField";
 import { SelectField } from "@/components/shared/form/SelectField";
 import { TextareaField } from "@/components/shared/form/TextareaField";
@@ -39,7 +40,7 @@ export function IncomeFormDialog({ branchId, lookups, onClose, onSaved, editing 
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField name="categoryId" label="Category" options={lookups.categoryOptions} required />
         <MoneyField name="amount" label="Amount" required />
-        <TextField name="receivedOn" label="Date received" type="date" required />
+        <TextField name="receivedOn" label="Date received" type="date" max={todayIso()} required />
       </div>
       <TextField name="description" label="Description" maxLength={500} placeholder="Brief description of this income" />
       <UploadField name="receiptFileId" label="Receipt" purpose="DOCUMENT" />

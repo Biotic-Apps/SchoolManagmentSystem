@@ -4,6 +4,7 @@ import type { PrimaryGuardianInputDto } from '../students/dto/guardian-input.dto
 import type { MedicalInputDto } from '../students/dto/medical-input.dto';
 import type { ApplicationRow } from './applications.repository';
 import type { ApplicationDto } from './dto/application.dto';
+import type { AdmissionFeeDto } from './dto/application-input.dto';
 
 export const childOf = (row: ApplicationRow) =>
   row.child as unknown as ChildInputDto;
@@ -38,6 +39,8 @@ export function toApplicationDto(
     },
     documents,
     decisionReason: row.decisionReason,
+    admissionFee:
+      (row.admissionFee as unknown as AdmissionFeeDto | null) ?? null,
     studentId: row.studentId,
     createdAt: row.createdAt.toISOString(),
   };

@@ -35,7 +35,7 @@ class ResetPasswordViewModelTest {
         assertEquals(ResetFieldError.REQUIRED, state.tokenError)
         assertEquals(ResetFieldError.REQUIRED, state.newError)
         assertEquals(ResetFieldError.REQUIRED, state.confirmError)
-        fill("   ", "secret123")
+        fill("   ", "secret@123")
         viewModel.onSubmit()
         assertEquals(ResetFieldError.REQUIRED, viewModel.uiState.value.tokenError)
         assertTrue(repository.resetCalls.isEmpty())
@@ -54,7 +54,7 @@ class ResetPasswordViewModelTest {
 
     @Test
     fun confirmation_must_match() {
-        fill("token", "secret123", "secret124")
+        fill("token", "secret@123", "secret@124")
         viewModel.onSubmit()
         assertEquals(ResetFieldError.MISMATCH, viewModel.uiState.value.confirmError)
         assertNull(viewModel.uiState.value.newError)
@@ -63,9 +63,9 @@ class ResetPasswordViewModelTest {
 
     @Test
     fun success_trims_token_and_shows_done() {
-        fill("  tok-123  ", "secret123")
+        fill("  tok-123  ", "secret@123")
         viewModel.onSubmit()
-        assertEquals(listOf("tok-123" to "secret123"), repository.resetCalls)
+        assertEquals(listOf("tok-123" to "secret@123"), repository.resetCalls)
         val state = viewModel.uiState.value
         assertTrue(state.done)
         assertEquals("", state.newPassword)
@@ -76,7 +76,7 @@ class ResetPasswordViewModelTest {
     fun rejected_token_shows_invalid_code() {
         listOf(AppError.Validation("Invalid token"), AppError.Server(400, null, null)).forEach { error ->
             repository.nextError = error
-            fill("token", "secret123")
+            fill("token", "secret@123")
             viewModel.onSubmit()
             val state = viewModel.uiState.value
             assertEquals(ResetFailure.InvalidCode, state.failure)
@@ -88,7 +88,7 @@ class ResetPasswordViewModelTest {
     @Test
     fun network_error_is_shown_and_editing_clears_it() {
         repository.nextError = AppError.Network
-        fill("token", "secret123")
+        fill("token", "secret@123")
         viewModel.onSubmit()
         assertEquals(ResetFailure.Error(AppError.Network), viewModel.uiState.value.failure)
         viewModel.onTokenChange("token2")
@@ -99,7 +99,7 @@ class ResetPasswordViewModelTest {
     fun ignores_double_submit() {
         val gate = CompletableDeferred<Unit>()
         repository.gate = gate
-        fill("token", "secret123")
+        fill("token", "secret@123")
         viewModel.onSubmit()
         viewModel.onSubmit()
         gate.complete(Unit)

@@ -13,9 +13,11 @@ export type NoticeRow = Prisma.NoticeGetPayload<{
   include: ReturnType<typeof noticeInclude>;
 }>;
 
+/** `joined`: the caller joined the notice's audience after it was published and has not opened it yet. */
 export function toNoticeDto(
   row: NoticeRow,
   attachments: AttachmentDto[],
+  joined = false,
 ): NoticeDto {
   const mine = row.recipients[0];
   return {
@@ -30,7 +32,7 @@ export function toNoticeDto(
     status: row.status,
     author: row.author,
     publishedAt: row.publishedAt?.toISOString() ?? null,
-    read: mine ? mine.readAt !== null : true,
+    read: mine ? mine.readAt !== null : !joined,
     createdAt: row.createdAt.toISOString(),
   };
 }

@@ -3,7 +3,9 @@ import { useActiveChild } from "@/features/auth/use-active-child";
 import { useParentHome } from "./api";
 import { useMenuIds } from "./use-menu-ids";
 
-const LINKED = ["attendance", "diary", "notices", "messages", "timetable", "meetings", "fees", "exams", "activities"] as const;
+const LINKED = [
+  "attendance", "diary", "notices", "messages", "timetable", "meetings", "fees", "exams", "progress", "activities",
+] as const;
 
 export type ParentLinkId = (typeof LINKED)[number];
 export type ParentLinks = Record<ParentLinkId, string | null>;

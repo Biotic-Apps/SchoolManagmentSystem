@@ -47,7 +47,12 @@ export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 
 export const resetPasswordSchema = z
   .object({
-    token: z.string().trim().min(1, "Enter the reset code you received"),
+    token: z
+      .string()
+      .trim()
+      .min(1, "Enter the reset code you received")
+      // Reset codes are at least 20 characters (API rule); a shorter one is a link cut off by a mail or SMS app.
+      .min(20, "This reset code is incomplete. Open the full link from the message, or copy the whole code."),
     newPassword: passwordRule,
     confirmPassword: z.string().min(1, "Repeat the new password"),
   })

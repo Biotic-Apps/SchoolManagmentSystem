@@ -1,4 +1,9 @@
-import { percent, type ReportColumn } from '../report-table';
+import {
+  percent,
+  totalRow,
+  type ReportColumn,
+  type ReportRow,
+} from '../report-table';
 
 export type Mark = 'PRESENT' | 'ABSENT' | 'LATE' | 'LEAVE' | 'HALF_DAY';
 
@@ -45,9 +50,32 @@ export function tally(marks: readonly Mark[]): Tally {
     percent: null,
   };
   for (const mark of marks) t[FIELD[mark]] += 1;
-  t.percent = percent(
+  t.percent = tallyPercent(t);
+  return t;
+}
+
+function tallyPercent(t: Omit<Tally, 'percent'>): number | null {
+  return percent(
     t.present * 2 + t.late * 2 + t.halfDay,
     (t.marked - t.leave) * 2,
   );
-  return t;
+}
+
+/** Grand total of tally rows; the percent is recomputed, not averaged. */
+export function tallyTotal(
+  rows: readonly ReportRow[],
+  labelKey: string,
+): ReportRow {
+  const counts = ['present', 'absent', 'late', 'leave', 'halfDay', 'marked'];
+  const total = totalRow(rows, labelKey, counts);
+  const n = (key: string) => Number(total[key]);
+  total.percent = tallyPercent({
+    present: n('present'),
+    absent: n('absent'),
+    late: n('late'),
+    leave: n('leave'),
+    halfDay: n('halfDay'),
+    marked: n('marked'),
+  });
+  return total;
 }

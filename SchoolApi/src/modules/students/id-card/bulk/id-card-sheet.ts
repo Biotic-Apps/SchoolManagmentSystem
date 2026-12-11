@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../../../core/pdf/pdf-document';
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
@@ -82,7 +82,11 @@ export async function renderIdCardSheet(
   cards: IdCardContent[],
   onCard?: (done: number) => Promise<void>,
 ): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
+  const doc = createPdfDocument({
+    size: 'A4',
+    margin: 0,
+    autoFirstPage: false,
+  });
   const done = pdfBuffer(doc);
   const grid = sheetGrid();
   for (const [i, card] of cards.entries()) {

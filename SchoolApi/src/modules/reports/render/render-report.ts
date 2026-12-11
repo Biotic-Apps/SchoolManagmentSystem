@@ -1,5 +1,5 @@
 import type { ReportFormatName } from '../report-catalog';
-import type { ReportTable } from '../report-table';
+import { withCurrency, type ReportTable } from '../report-table';
 import { renderCsv } from './csv';
 import { renderPdf } from './pdf';
 import { renderXlsx } from './xlsx';
@@ -13,8 +13,9 @@ export interface RenderedReport {
 export async function renderReport(
   table: ReportTable,
   format: ReportFormatName,
-  meta: { schoolName: string; generatedAt: string },
+  meta: { schoolName: string; generatedAt: string; currency: string },
 ): Promise<RenderedReport> {
+  table = withCurrency(table, meta.currency);
   switch (format) {
     case 'CSV':
       return { buffer: renderCsv(table), mime: 'text/csv', extension: 'csv' };

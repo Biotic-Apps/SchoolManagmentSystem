@@ -4,11 +4,12 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import type { RunActionsState } from "../use-run-actions";
 
 const COPY = {
+  // Live QA: the button said "Send for approval" but pressing it approves the run at once.
   approve: {
-    title: "Send payroll for approval?",
+    title: "Approve this payroll run?",
     description:
-      "The run goes to the approver as one request. A line for the approver's own salary is routed to the super admin, and nobody can approve their own salary. Adjustments for this month are approved with the run.",
-    confirmLabel: "Send for approval",
+      "You approve the salaries now and they can be paid. Your own salary line, and the principal's, go to the super admin instead: nobody approves their own salary. Adjustments for this month are approved with the run.",
+    confirmLabel: "Approve payroll",
   },
   close: {
     title: "Close this payroll run?",

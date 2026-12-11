@@ -1,4 +1,9 @@
-import type { ReportColumn, ReportTable, ReportValue } from '../report-table';
+import {
+  rowsWithTotal,
+  type ReportColumn,
+  type ReportTable,
+  type ReportValue,
+} from '../report-table';
 import { cellText } from './cell-format';
 
 const BOM = String.fromCharCode(0xfeff);
@@ -24,7 +29,7 @@ export function csvCell(column: ReportColumn, value: ReportValue): string {
 export function renderCsv(table: ReportTable): Buffer {
   const lines = [
     table.columns.map((c) => csvField(c.header)).join(','),
-    ...table.rows.map((row) =>
+    ...rowsWithTotal(table).map((row) =>
       table.columns.map((c) => csvCell(c, row[c.key])).join(','),
     ),
   ];

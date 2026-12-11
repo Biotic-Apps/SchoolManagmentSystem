@@ -13,6 +13,7 @@ import { REPORT_QUERIES } from '../queries';
 import { renderReport } from '../render/render-report';
 import { REPORT_JOB, type ReportJobInput } from '../report-job';
 import { ReportFileWriter } from '../report-file.writer';
+import { reportFileBaseName } from '../report-period';
 
 /** Runs a report query, renders CSV/XLSX/PDF and stores the file. */
 @Injectable()
@@ -44,19 +45,26 @@ export class ReportProcessor
         today: parseDate(today),
       });
       await progress(60);
-      const school = await this.prisma.school.findUnique({
-        where: { id: input.schoolId },
-        select: { name: true },
-      });
+      const [school, settings] = await Promise.all([
+        this.prisma.school.findUnique({
+          where: { id: input.schoolId },
+          select: { name: true },
+        }),
+        this.prisma.schoolSetting.findUnique({
+          where: { schoolId: input.schoolId },
+          select: { currency: true },
+        }),
+      ]);
       const rendered = await renderReport(table, input.format, {
         schoolName: school?.name ?? 'eSchool',
         generatedAt: today,
+        currency: settings?.currency ?? 'PKR',
       });
       const fileId = await this.files.save({
         taskId: input.taskId,
         schoolId: input.schoolId,
         ownerId: input.requestedById,
-        baseName: `${input.key.replace('.', '-')}-${today}`,
+        baseName: reportFileBaseName(input.key, input.params, today),
         report: rendered,
       });
       return { fileId, count: table.rows.length };

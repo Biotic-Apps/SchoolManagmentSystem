@@ -1,5 +1,6 @@
 import type { ParentLogin } from "@/features/guardians/types";
 import type { SchoolDocument } from "@/features/documents/types";
+import type { PaymentMethod } from "@/features/fees/types";
 import type { ChildInput, Gender, GuardianEntry, MedicalInfo } from "@/features/people/types";
 
 export type EnquiryStatus = "NEW" | "CONTACTED" | "CONVERTED" | "CLOSED";
@@ -89,6 +90,8 @@ export interface Application extends ApplicationInput {
   test: ApplicationTest | null;
   documents: SchoolDocument[];
   decisionReason: string | null;
+  /** Recorded by the office at confirmation (not a finance entry). */
+  admissionFee?: AdmissionFeeRecord | null;
   studentId: string | null;
   createdAt: string;
 }
@@ -97,8 +100,16 @@ export type Decision = "OFFER" | "WAITLIST" | "REJECT";
 
 export type AdmissionFeeStatus = "PAID" | "WAIVED" | "PENDING";
 
+export interface AdmissionFeeRecord {
+  status: AdmissionFeeStatus;
+  /** How a paid fee was received (older records may not have it). */
+  method?: PaymentMethod;
+  reference?: string;
+  amountMinor?: number;
+}
+
 export interface ConfirmInput {
-  admissionFee: { status: AdmissionFeeStatus; reference?: string; amountMinor?: number };
+  admissionFee: { status: AdmissionFeeStatus; method?: PaymentMethod; reference?: string; amountMinor?: number };
   sectionId: string;
   admissionDate: string;
 }

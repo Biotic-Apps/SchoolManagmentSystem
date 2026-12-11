@@ -20,6 +20,7 @@ import {
   CreateFeeHeadDto,
   FeeHeadDto,
   FeeHeadQueryDto,
+  UpdateFeeHeadDto,
 } from './dto/fee-head.dto';
 import {
   ArchiveFeePlanDto,
@@ -62,6 +63,39 @@ export class FeeStructureController {
     @Body() body: CreateFeeHeadDto,
   ): Promise<FeeHeadDto> {
     return this.heads.create(scope, body);
+  }
+
+  @Patch('fee-heads/:id')
+  @RequirePermission('fees.edit')
+  @ApiData(FeeHeadDto)
+  updateHead(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateFeeHeadDto,
+  ): Promise<FeeHeadDto> {
+    return this.heads.update(scope, id, body);
+  }
+
+  @Post('fee-heads/:id/archive')
+  @HttpCode(200)
+  @RequirePermission('fees.edit')
+  @ApiData(FeeHeadDto)
+  archiveHead(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<FeeHeadDto> {
+    return this.heads.archive(scope, id);
+  }
+
+  @Post('fee-heads/:id/restore')
+  @HttpCode(200)
+  @RequirePermission('fees.edit')
+  @ApiData(FeeHeadDto)
+  restoreHead(
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<FeeHeadDto> {
+    return this.heads.restore(scope, id);
   }
 
   @Get('fee-plans')

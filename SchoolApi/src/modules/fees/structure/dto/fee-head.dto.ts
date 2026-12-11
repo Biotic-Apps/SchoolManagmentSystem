@@ -40,6 +40,30 @@ export class CreateFeeHeadDto {
   refundable!: boolean;
 }
 
+/** Any subset; system heads cannot be changed. */
+export class UpdateFeeHeadDto {
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{2,30}$/, {
+    message: 'code must be 2–30 letters, digits, _ or -',
+  })
+  code?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  name?: string;
+
+  @IsOptional()
+  @IsIn(Object.values(FeeHeadKind))
+  kind?: FeeHeadKind;
+
+  @IsOptional()
+  @IsBoolean()
+  refundable?: boolean;
+}
+
 export class FeeHeadDto {
   id!: string;
   schoolId!: string;

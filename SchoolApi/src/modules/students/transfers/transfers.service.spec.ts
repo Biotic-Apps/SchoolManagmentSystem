@@ -4,6 +4,7 @@ import type { NotificationService } from '../../../core/notifications/notificati
 import type { PrismaService } from '../../../core/prisma/prisma.service';
 import { ScopeService } from '../../../core/rbac/scope/scope.service';
 import type { EnrollmentWriter } from '../enrollment/enrollment-writer';
+import type { IdCardService } from '../id-card/id-card.service';
 import type { StudentAccessService } from '../student-access.service';
 import { TransfersService } from './transfers.service';
 import type { TransfersRepository } from './transfers.repository';
@@ -80,6 +81,7 @@ function setup(sectionBranch = 'south', ended = 1) {
   const repository = { findById: jest.fn().mockResolvedValue(transfer()) };
   const writer = { enroll: jest.fn().mockResolvedValue({ id: 'enr-new' }) };
   const notify = jest.fn();
+  const idCards = { refresh: jest.fn() };
   const service = new TransfersService(
     prisma as unknown as PrismaService,
     repository as unknown as TransfersRepository,
@@ -87,8 +89,9 @@ function setup(sectionBranch = 'south', ended = 1) {
     writer as unknown as EnrollmentWriter,
     { notify } as unknown as NotificationService,
     { stage: jest.fn() } as unknown as AuditService,
+    idCards as unknown as IdCardService,
   );
-  return { service, tx, writer, notify, repository };
+  return { service, tx, writer, notify, repository, idCards };
 }
 
 const user = { id: 'p-south' } as AuthUser;
@@ -128,6 +131,16 @@ describe('TransfersService.accept', () => {
     });
     expect(notify).toHaveBeenCalledWith(
       expect.objectContaining({ userIds: ['p-north'] }),
+    );
+  });
+
+  it('renders a new ID card for the new branch and class', async () => {
+    const { service, idCards } = setup();
+    await service.accept(user, principalOf('south'), 't1', 'sec');
+    expect(idCards.refresh).toHaveBeenCalledWith(
+      'school',
+      'student',
+      'p-south',
     );
   });
 

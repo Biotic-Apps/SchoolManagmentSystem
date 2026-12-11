@@ -23,6 +23,7 @@ export const CONFLICT_LABELS: Partial<Record<ConflictType, string>> = {
   TEACHER_DOUBLE_BOOKED: "Teacher double-booked",
   ROOM_DOUBLE_BOOKED: "Room double-booked",
   TEACHER_NOT_ASSIGNED: "Teacher not assigned",
+  NOT_SUBJECT_TEACHER: "Not the subject's teacher",
   NON_WORKING_DAY: "Non-working day",
   BREAK_PERIOD: "Break period",
 };

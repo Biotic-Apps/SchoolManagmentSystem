@@ -465,6 +465,7 @@ Conflict shape: `{ type, severity: "error" | "warning", day, periodIndex, messag
 | TEACHER_NOT_ASSIGNED | error |
 | NON_WORKING_DAY, BREAK_PERIOD, PERIOD_NOT_ON_DAY, SUBJECT_NOT_IN_CLASS | error |
 | TEACHER_DRAFT_CLASH, ROOM_DRAFT_CLASH (vs other drafts) | warning |
+| NOT_SUBJECT_TEACHER (class teacher covers a subject that has its own subject teacher) | warning |
 | WEEKLY_PERIODS_EXCEEDED (placed > periodsPerWeek) | warning |
 | WEEKLY_PERIODS_SHORT (placed < periodsPerWeek; reported once per subject, day/periodIndex 0) | warning |
 | TEACHER_DAY_LIMIT (> maxPeriodsPerDay across sections) | warning |

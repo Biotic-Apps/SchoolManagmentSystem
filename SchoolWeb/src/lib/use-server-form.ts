@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type BaseSyntheticEvent } from "react";
-import { useForm, type DefaultValues, type FieldValues, type Path, type Resolver } from "react-hook-form";
+import { useForm, type DefaultValues, type FieldValues, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ZodType } from "zod";
 import { focusFirstInvalid, formOf } from "./form-focus";
-import { applyServerErrors } from "./form-errors";
+import { applyServerErrors, type ConflictField } from "./form-errors";
 
 interface ServerFormOptions<T extends FieldValues, R> {
   schema: ZodType<T>;
   defaultValues: DefaultValues<T>;
   onSubmit: (values: T) => Promise<R>;
   onSuccess?: (result: R, values: T) => void;
-  /** Field that receives a CONFLICT message inline (e.g. a unique code). */
-  conflictField?: Path<T>;
+  /** Field that receives a CONFLICT message inline (e.g. a unique code), or a pick per error. */
+  conflictField?: ConflictField<T>;
 }
 
 const CHECK_FIELDS = "Some fields need attention. Check the highlighted fields.";

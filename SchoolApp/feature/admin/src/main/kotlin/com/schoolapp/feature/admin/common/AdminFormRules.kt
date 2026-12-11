@@ -58,10 +58,11 @@ object AdminFormRules {
         return if (text.isNotEmpty() && !URL.containsMatchIn(text)) FieldProblem.INVALID_URL else null
     }
 
-    /** At least 8 characters with a letter and a digit; empty is allowed only when [optional]. */
+    /** At least 8 characters with a letter, a digit and a special character; empty is allowed only when [optional]. */
     fun password(value: String, optional: Boolean): FieldProblem? = when {
         value.isEmpty() -> if (optional) null else FieldProblem.REQUIRED
-        value.length < PASSWORD_MIN || value.none(Char::isLetter) || value.none(Char::isDigit) -> FieldProblem.WEAK_PASSWORD
+        value.length < PASSWORD_MIN || value.none(Char::isLetter) || value.none(Char::isDigit) ||
+            value.all(Char::isLetterOrDigit) -> FieldProblem.WEAK_PASSWORD
         else -> null
     }
 

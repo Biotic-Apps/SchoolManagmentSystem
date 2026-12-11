@@ -96,6 +96,9 @@ const COORDINATOR: PermissionKey[] = [
   // navigation.md: COORDINATOR also gets question_bank.
   ...grant('questions', 'view', 'add', 'edit'),
   ...grant('payroll', 'view', 'add', 'edit', 'submit', 'approve', 'export'),
+  // Certification QA: the API already let coordinators run the attendance,
+  // results and payroll reports; the Reports page needs reports.view.
+  ...grant('reports', 'view', 'export'),
 ];
 
 const TEACHER: PermissionKey[] = [
@@ -111,7 +114,10 @@ const TEACHER: PermissionKey[] = [
   ...grant('activities', 'view', 'add', 'edit', 'submit'),
   ...grant('exams', 'view', 'add', 'edit', 'submit'),
   ...grant('notices', 'view', 'add'),
-  ...viewOnly('pickup'),
+  // Owner decision 2026-12-11: class teachers decide early leave for their own
+  // sections (scope-checked; subject-only teachers are refused). Migration
+  // 20261211122000_teacher_early_leave.
+  ...grant('pickup', 'view', 'approve'),
   ...grant('messages', 'view', 'add'),
   ...grant('meetings', 'view', 'add'),
   ...grant('complaints', 'view', 'add'),

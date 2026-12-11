@@ -50,8 +50,10 @@ export function useOvertimeTab(branchId: string | null) {
     scanning: scan.isPending,
     scanNow: () => branchId && scan.mutate({ branchId, month }),
     canApproveAll: canApprove && !locked && pendingIds.length > 0,
+    pendingCount: pendingIds.length,
     approving: decide.isPending,
-    approveAll: () => decide.mutate({ ids: pendingIds, decision: "APPROVED" }),
+    approveAll: (onDone?: () => void) =>
+      decide.mutate({ ids: pendingIds, decision: "APPROVED" }, { onSuccess: () => onDone?.() }),
     create,
   };
 }

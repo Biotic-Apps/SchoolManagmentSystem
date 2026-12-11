@@ -42,7 +42,7 @@ describe('Auth (e2e)', () => {
   });
 
   async function createStaff(
-    password = 'Start1234x',
+    password = 'Start@1234x',
   ): Promise<{ id: string; email: string }> {
     const branches = await as(app, admin).get('/branches').expect(200);
     const branchId = (branches.body as { data: { id: string }[] }).data[0].id;
@@ -141,7 +141,7 @@ describe('Auth (e2e)', () => {
 
   it('requires a password change before other routes', async () => {
     const staff = await createStaff();
-    const tokens = await login(app, staff.email, 'Start1234x');
+    const tokens = await login(app, staff.email, 'Start@1234x');
     expect(tokens.mustChangePassword).toBe(true);
 
     await as(app, tokens.accessToken).get('/me').expect(200);
@@ -152,8 +152,8 @@ describe('Auth (e2e)', () => {
 
     await as(app, tokens.accessToken)
       .post('/auth/password/change', {
-        currentPassword: 'Start1234x',
-        newPassword: 'Changed1234x',
+        currentPassword: 'Start@1234x',
+        newPassword: 'Changed@1234x',
       })
       .expect(200);
     await as(app, tokens.accessToken).get('/dashboard/summary').expect(200);
@@ -161,7 +161,7 @@ describe('Auth (e2e)', () => {
 
   it('rejects a disabled user immediately', async () => {
     const staff = await createStaff();
-    const tokens = await login(app, staff.email, 'Start1234x');
+    const tokens = await login(app, staff.email, 'Start@1234x');
     await as(app, tokens.accessToken).get('/me').expect(200);
 
     await as(app, admin).post(`/users/${staff.id}/disable`).expect(200);
@@ -172,7 +172,7 @@ describe('Auth (e2e)', () => {
       .post(`${API}/auth/login`)
       .send({
         identifier: staff.email,
-        password: 'Start1234x',
+        password: 'Start@1234x',
         platform: 'WEB',
       })
       .expect(403);
@@ -196,7 +196,7 @@ describe('Auth (e2e)', () => {
       .post(`${API}/auth/login`)
       .send({
         identifier: staff.email,
-        password: 'Start1234x',
+        password: 'Start@1234x',
         platform: 'WEB',
       })
       .expect(423);

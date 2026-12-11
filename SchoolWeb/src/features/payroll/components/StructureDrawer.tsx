@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useSession } from "@/features/auth/session-context";
 import { designationLabel } from "@/features/staff/options";
+import { formatPeriod } from "@/lib/period";
 import { structureHistoryColumns } from "../structure-columns";
 import type { PayrollStaffRow } from "../types";
 import { useStructureDetail } from "../use-structure-detail";
@@ -51,7 +52,14 @@ export function StructureDrawer({
       {!!query.error && (
         <ErrorState error={query.error} onRetry={() => query.refetch()} />
       )}
-      {query.isSuccess && !current && (
+      {query.isSuccess && !current && detail.upcoming.length > 0 && (
+        <EmptyState
+          icon={WalletCards}
+          title={`Salary starts in ${formatPeriod(detail.upcoming[0].effectiveFrom)}`}
+          description="Until then this staff member is left out of payroll."
+        />
+      )}
+      {query.isSuccess && !current && detail.upcoming.length === 0 && (
         <EmptyState
           icon={WalletCards}
           title="No salary set yet"
@@ -65,6 +73,16 @@ export function StructureDrawer({
         />
       )}
       {current && <StructureSummary structure={current} />}
+      {detail.upcoming.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <SectionHeading title="Upcoming changes" />
+          <DataTable
+            columns={structureHistoryColumns}
+            rows={detail.upcoming}
+            getRowId={(row) => row.id ?? row.effectiveFrom}
+          />
+        </section>
+      )}
       {detail.history.length > 0 && (
         <section className="flex flex-col gap-3">
           <SectionHeading title="Earlier structures" />

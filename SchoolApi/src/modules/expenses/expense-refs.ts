@@ -56,7 +56,7 @@ export function assertExpenseDates(
   today?: Date,
 ): void {
   if (today && billDate > today) {
-    throw invalid('billDate cannot be in the future');
+    throw invalid('The bill date cannot be in the future');
   }
   if (dueDate && dueDate < billDate) {
     throw invalid('dueDate must not be before billDate');

@@ -37,6 +37,12 @@ export class PayrollStaffRowDto {
   status!: string;
   @ApiPropertyOptional({ type: StaffSalarySummaryDto, nullable: true })
   salary!: StaffSalarySummaryDto | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '2027-01',
+    description: 'No salary this month, but one starts in this month',
+  })
+  salaryStartsFrom!: string | null;
 }
 
 export class BranchPrincipalDto {

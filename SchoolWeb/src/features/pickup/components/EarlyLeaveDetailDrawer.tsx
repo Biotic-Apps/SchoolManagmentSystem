@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { formatDate } from "@/lib/format";
 import { formatTime } from "@/lib/time";
-import { classSectionOf } from "../early-leave-columns";
+import { canDecideRow, classSectionOf } from "../early-leave-columns";
 import type { EarlyLeave } from "../types";
 
 interface EarlyLeaveDetailDrawerProps {
@@ -21,7 +21,7 @@ interface EarlyLeaveDetailDrawerProps {
 /** One early-leave request, opened from a notification (`?open=<earlyLeaveId>`). */
 export function EarlyLeaveDetailDrawer({ leave, onClose, onApprove, onReject }: EarlyLeaveDetailDrawerProps) {
   if (!leave) return null;
-  const pending = leave.status === "REQUESTED";
+  const decidable = canDecideRow(leave);
   return (
     <DetailDrawer
       open
@@ -31,7 +31,7 @@ export function EarlyLeaveDetailDrawer({ leave, onClose, onApprove, onReject }: 
         .filter(Boolean)
         .join(" · ")}
       actions={
-        pending &&
+        decidable &&
         onApprove &&
         onReject && (
           <>

@@ -27,6 +27,7 @@ import {
   type ApplicationResult,
   type ApplicationStatus,
 } from "./api";
+import { FIELD_IDS, firstInvalid, validateApplication, type ApplicationErrors, type ApplicationField } from "./validate";
 
 /** `DOCUMENTS_PENDING` → `Documents pending`. */
 function statusLabel(status: string): string {
@@ -46,11 +47,6 @@ const RELATION_OPTIONS = [
   { value: "GUARDIAN", label: "Guardian" },
   { value: "OTHER", label: "Other" },
 ];
-
-// Same rules as the API DTOs (PHONE_PATTERN / ID_NUMBER_PATTERN), checked before submit so "abc"
-// is caught on the form instead of coming back as an API error (audit W13).
-const PHONE_PATTERN = /^\+?[0-9][0-9\s()-]{6,19}$/;
-const CNIC_PATTERN = /^\d{5}-?\d{7}-?\d$/;
 
 /**
  * Today in the school's time zone. `toISOString()` is UTC, so between 00:00 and 05:00 PKT the
@@ -93,11 +89,17 @@ function Field({
     <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
       <label htmlFor={id} className="text-label font-medium text-fg">
         {label}
-        {!required && <span className="font-normal text-fg-muted"> (optional)</span>}
+        {required ? (
+          <span aria-hidden className="ml-0.5 text-error">
+            *
+          </span>
+        ) : (
+          <span className="font-normal text-fg-muted"> (optional)</span>
+        )}
       </label>
       {children}
       {error && (
-        <p role="alert" className="text-caption text-error">
+        <p id={`${id}-error`} role="alert" className="text-caption font-medium text-error">
           {error}
         </p>
       )}
@@ -133,7 +135,7 @@ export default function PublicAdmissionPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; cnic?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<ApplicationErrors>({});
   // A state flag alone lets a fast double Enter submit twice before React re-renders (audit W13).
   const inFlight = useRef(false);
   const requestId = useRef<string | null>(null);
@@ -161,23 +163,45 @@ export default function PublicAdmissionPage() {
       .finally(() => setLoading(false));
   }, [schoolCode]);
 
+  // A fixed field loses its message as soon as it changes.
+  const clearError = (field: ApplicationField) => {
+    if (fieldErrors[field]) setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+  const invalidProps = (field: ApplicationField) =>
+    fieldErrors[field] ? { "aria-invalid": true, "aria-describedby": `${FIELD_IDS[field]}-error` } : {};
+
   // Reset session when branch changes
   const handleBranchChange = (value: string) => {
     setBranchId(value);
     setSessionId("");
+    clearError("branchId");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (inFlight.current) return;
     setSubmitError("");
-    const errors: { phone?: string; cnic?: string } = {};
-    if (!PHONE_PATTERN.test(guardianPhone.trim())) errors.phone = "Enter a valid phone number, e.g. 03001234567.";
-    const cnic = guardianCnic.trim();
-    if (cnic && !CNIC_PATTERN.test(cnic)) errors.cnic = "CNIC must be 13 digits, e.g. 35202-1234567-1.";
+    const errors = validateApplication(
+      {
+        branchId,
+        sessionId,
+        classId,
+        firstName,
+        lastName,
+        dob,
+        gender,
+        guardianName,
+        guardianRelation,
+        guardianPhone,
+        guardianEmail,
+        guardianCnic,
+      },
+      schoolToday(),
+    );
     setFieldErrors(errors);
-    if (errors.phone || errors.cnic) {
-      document.getElementById(errors.phone ? "adm-phone-number" : "adm-cnic")?.focus();
+    const first = firstInvalid(errors);
+    if (first) {
+      document.getElementById(FIELD_IDS[first])?.focus();
       return;
     }
     inFlight.current = true;
@@ -444,7 +468,7 @@ export default function PublicAdmissionPage() {
 
       {/* ── Application form tab ─────────────────────────── */}
       {tab === "apply" && (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
           <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
             <label htmlFor="website">Leave this field empty</label>
             <input ref={honeypot} id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
@@ -453,9 +477,9 @@ export default function PublicAdmissionPage() {
           <Card className="p-4 sm:p-6">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Admission details</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Field id="adm-branch" label="Branch" required>
+              <Field id="adm-branch" label="Branch" required error={fieldErrors.branchId}>
                 <Select value={branchId} onValueChange={handleBranchChange} required>
-                  <SelectTrigger id="adm-branch">
+                  <SelectTrigger id="adm-branch" {...invalidProps("branchId")}>
                     <SelectValue placeholder="Select branch" />
                   </SelectTrigger>
                   <SelectContent>
@@ -468,14 +492,17 @@ export default function PublicAdmissionPage() {
                 </Select>
               </Field>
 
-              <Field id="adm-academic-session" label="Academic session" required>
+              <Field id="adm-academic-session" label="Academic session" required error={fieldErrors.sessionId}>
                 <Select
                   value={sessionId}
-                  onValueChange={setSessionId}
+                  onValueChange={(value) => {
+                    setSessionId(value);
+                    clearError("sessionId");
+                  }}
                   disabled={!branchId}
                   required
                 >
-                  <SelectTrigger id="adm-academic-session">
+                  <SelectTrigger id="adm-academic-session" {...invalidProps("sessionId")}>
                     <SelectValue placeholder={branchId ? "Select session" : "Select branch first"} />
                   </SelectTrigger>
                   <SelectContent>
@@ -488,9 +515,16 @@ export default function PublicAdmissionPage() {
                 </Select>
               </Field>
 
-              <Field id="adm-class" label="Class" required>
-                <Select value={classId} onValueChange={setClassId} required>
-                  <SelectTrigger id="adm-class">
+              <Field id="adm-class" label="Class" required error={fieldErrors.classId}>
+                <Select
+                  value={classId}
+                  onValueChange={(value) => {
+                    setClassId(value);
+                    clearError("classId");
+                  }}
+                  required
+                >
+                  <SelectTrigger id="adm-class" {...invalidProps("classId")}>
                     <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
@@ -509,39 +543,58 @@ export default function PublicAdmissionPage() {
           <Card className="p-4 sm:p-6">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Student</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="adm-first-name" label="First name" required>
+              <Field id="adm-first-name" label="First name" required error={fieldErrors.firstName}>
                 <Input
                   id="adm-first-name"
                   value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
+                  onChange={(e) => {
+                    setFirstName(e.target.value);
+                    clearError("firstName");
+                  }}
+                  {...invalidProps("firstName")}
                   placeholder="First name"
                   required
                   maxLength={60}
                 />
               </Field>
-              <Field id="adm-last-name" label="Last name" required>
+              <Field id="adm-last-name" label="Last name" required error={fieldErrors.lastName}>
                 <Input
                   id="adm-last-name"
                   value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
+                  onChange={(e) => {
+                    setLastName(e.target.value);
+                    clearError("lastName");
+                  }}
+                  {...invalidProps("lastName")}
                   placeholder="Last name"
                   required
                   maxLength={60}
                 />
               </Field>
-              <Field id="adm-date-of-birth" label="Date of birth" required>
+              <Field id="adm-date-of-birth" label="Date of birth" required error={fieldErrors.dob}>
                 <Input
                   id="adm-date-of-birth"
                   type="date"
                   value={dob}
                   max={schoolToday()}
-                  onChange={(e) => setDob(e.target.value)}
+                  onChange={(e) => {
+                    setDob(e.target.value);
+                    clearError("dob");
+                  }}
+                  {...invalidProps("dob")}
                   required
                 />
               </Field>
-              <Field id="adm-gender" label="Gender" required>
-                <Select value={gender} onValueChange={setGender} required>
-                  <SelectTrigger id="adm-gender">
+              <Field id="adm-gender" label="Gender" required error={fieldErrors.gender}>
+                <Select
+                  value={gender}
+                  onValueChange={(value) => {
+                    setGender(value);
+                    clearError("gender");
+                  }}
+                  required
+                >
+                  <SelectTrigger id="adm-gender" {...invalidProps("gender")}>
                     <SelectValue placeholder="Select gender" />
                   </SelectTrigger>
                   <SelectContent>
@@ -569,20 +622,31 @@ export default function PublicAdmissionPage() {
           <Card className="p-4 sm:p-6">
             <h2 className="mb-4 text-card-title font-semibold text-fg">Parent or guardian</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="adm-guardian-name" label="Guardian name" required>
+              <Field id="adm-guardian-name" label="Guardian name" required error={fieldErrors.guardianName}>
                 <Input
                   id="adm-guardian-name"
                   value={guardianName}
-                  onChange={(e) => setGuardianName(e.target.value)}
+                  onChange={(e) => {
+                    setGuardianName(e.target.value);
+                    clearError("guardianName");
+                  }}
+                  {...invalidProps("guardianName")}
                   placeholder="Full name"
                   required
                   minLength={2}
                   maxLength={100}
                 />
               </Field>
-              <Field id="adm-relation" label="Relation" required>
-                <Select value={guardianRelation} onValueChange={setGuardianRelation} required>
-                  <SelectTrigger id="adm-relation">
+              <Field id="adm-relation" label="Relation" required error={fieldErrors.guardianRelation}>
+                <Select
+                  value={guardianRelation}
+                  onValueChange={(value) => {
+                    setGuardianRelation(value);
+                    clearError("guardianRelation");
+                  }}
+                  required
+                >
+                  <SelectTrigger id="adm-relation" {...invalidProps("guardianRelation")}>
                     <SelectValue placeholder="Select relation" />
                   </SelectTrigger>
                   <SelectContent>
@@ -594,7 +658,7 @@ export default function PublicAdmissionPage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field id="adm-phone-number" label="Phone number" required error={fieldErrors.phone}>
+              <Field id="adm-phone-number" label="Phone number" required error={fieldErrors.guardianPhone}>
                 <Input
                   id="adm-phone-number"
                   type="tel"
@@ -603,33 +667,37 @@ export default function PublicAdmissionPage() {
                   value={guardianPhone}
                   onChange={(e) => {
                     setGuardianPhone(e.target.value);
-                    if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                    clearError("guardianPhone");
                   }}
                   placeholder="e.g. 03001234567"
                   required
                   maxLength={20}
-                  aria-invalid={fieldErrors.phone ? true : undefined}
+                  {...invalidProps("guardianPhone")}
                 />
               </Field>
-              <Field id="adm-email" label="Email">
+              <Field id="adm-email" label="Email" error={fieldErrors.guardianEmail}>
                 <Input
                   id="adm-email"
                   type="email"
                   value={guardianEmail}
-                  onChange={(e) => setGuardianEmail(e.target.value)}
+                  onChange={(e) => {
+                    setGuardianEmail(e.target.value);
+                    clearError("guardianEmail");
+                  }}
+                  {...invalidProps("guardianEmail")}
                   placeholder="email@example.com"
                   maxLength={254}
                 />
               </Field>
-              <Field id="adm-cnic" label="CNIC" className="sm:col-span-2" error={fieldErrors.cnic}>
+              <Field id="adm-cnic" label="CNIC" className="sm:col-span-2" error={fieldErrors.guardianCnic}>
                 <Input
                   id="adm-cnic"
                   inputMode="numeric"
-                  aria-invalid={fieldErrors.cnic ? true : undefined}
+                  {...invalidProps("guardianCnic")}
                   value={guardianCnic}
                   onChange={(e) => {
                     setGuardianCnic(e.target.value);
-                    if (fieldErrors.cnic) setFieldErrors((prev) => ({ ...prev, cnic: undefined }));
+                    clearError("guardianCnic");
                   }}
                   placeholder="e.g. 35202-1234567-1"
                   maxLength={15}

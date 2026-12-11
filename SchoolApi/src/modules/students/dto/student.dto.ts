@@ -80,6 +80,7 @@ export class StudentDetailDto extends StudentSummaryDto {
   /** Masked unless `people.sensitive.view`. */
   bForm!: string | null;
   address!: string | null;
+  previousSchool!: string | null;
   admissionDate!: string;
   enrollment!: EnrollmentDto | null;
   guardians!: GuardianLinkDto[];

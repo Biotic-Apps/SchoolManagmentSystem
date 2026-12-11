@@ -1,4 +1,5 @@
 import { parseDate } from '../../../core/common/dates';
+import { totalRow } from '../report-table';
 import { branchName, str, type ReportQuery } from './report-query';
 
 /** Non-draft, non-rejected expenses by bill date, per category and vendor. */
@@ -59,5 +60,11 @@ export const expensesSummary: ReportQuery = async ({ prisma, params }) => {
       { key: 'outstanding', header: 'Outstanding', kind: 'money' },
     ],
     rows,
+    total: totalRow(rows, 'category', [
+      'expenses',
+      'amount',
+      'paid',
+      'outstanding',
+    ]),
   };
 };

@@ -68,7 +68,7 @@
     <string name="setup_generate_password">Create a temporary password</string>
     <string name="setup_generate_password_hint">Recommended. You\'ll see it once after creating; they choose their own at first sign-in.</string>
     <string name="setup_password">Password</string>
-    <string name="setup_password_hint">At least 8 characters with a letter and a digit</string>
+    <string name="setup_password_hint">At least 8 characters with a letter, a number and a special character (e.g. @ # $ %)</string>
     <string name="setup_panel_year">Academic year</string>
     <string name="setup_panel_year_desc">Creates the session so the principal can start admitting students. Classes and periods come next.</string>
     <string name="setup_create_session">Set up the academic year now</string>

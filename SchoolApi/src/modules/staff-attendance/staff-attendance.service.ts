@@ -20,6 +20,7 @@ import {
   assertPayrollOpen,
   assertStaffEntries,
   capAtToday,
+  payrollLockReason,
 } from './staff-entry-rules';
 
 /** Staff register per branch day, marked by office/principal (flows §7.2). */
@@ -42,14 +43,18 @@ export class StaffAttendanceService {
     await this.managedBranch(scope, branchId);
     const day = date ? parseDate(date) : today();
     const actor = await this.people.staffOfUser(user.id);
-    const staff = await this.prisma.staff.findMany({
-      where: { branchId, status: { in: ['ACTIVE', 'ON_LEAVE'] } },
-      orderBy: { name: 'asc' },
-      include: { attendance: { where: { date: day } } },
-    });
+    const [staff, payrollRun] = await Promise.all([
+      this.prisma.staff.findMany({
+        where: { branchId, status: { in: ['ACTIVE', 'ON_LEAVE'] } },
+        orderBy: { name: 'asc' },
+        include: { attendance: { where: { date: day } } },
+      }),
+      this.payrollRun(branchId, day),
+    ]);
     return {
       branchId,
       date: formatDate(day),
+      lockedReason: payrollLockReason(day, payrollRun),
       entries: staff.map((s) => {
         const row = s.attendance[0];
         return {
@@ -76,16 +81,7 @@ export class StaffAttendanceService {
     const date = parseDate(dto.date);
     if (date > today()) throw invalid('Attendance cannot be marked ahead');
     await this.workingDays.assertWorkingDay(branch.id, date);
-    const payrollRun = await this.prisma.payrollRun.findUnique({
-      where: {
-        branchId_month: {
-          branchId: branch.id,
-          month: formatDate(date).slice(0, 7),
-        },
-      },
-      select: { status: true },
-    });
-    assertPayrollOpen(date, payrollRun);
+    assertPayrollOpen(date, await this.payrollRun(branch.id, date));
     const ids = dto.entries.map((e) => e.staffId);
     const known = await this.prisma.staff.findMany({
       where: { id: { in: ids }, branchId: branch.id },
@@ -167,6 +163,15 @@ export class StaffAttendanceService {
         ...Array<null>(unmarked).fill(null),
       ]),
     };
+  }
+
+  private payrollRun(branchId: string, date: Date) {
+    return this.prisma.payrollRun.findUnique({
+      where: {
+        branchId_month: { branchId, month: formatDate(date).slice(0, 7) },
+      },
+      select: { status: true },
+    });
   }
 
   private async managedBranch(scope: Scope, branchId: string) {

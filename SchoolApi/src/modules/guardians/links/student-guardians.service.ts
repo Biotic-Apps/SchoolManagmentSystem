@@ -53,6 +53,7 @@ export class StudentGuardiansService {
             student.schoolId,
             dto.guardian!,
             user.id,
+            'guardian.cnic',
           );
       if (!guardian) throw notFound('Guardian');
       const open = await tx.studentGuardian.findFirst({

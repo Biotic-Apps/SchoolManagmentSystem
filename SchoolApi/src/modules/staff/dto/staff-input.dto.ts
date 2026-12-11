@@ -200,7 +200,7 @@ export class AssignmentInput2Dto {
 
   /** ISO timestamp (substitutes). */
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   validUntil?: string;
 
   @IsOptional()

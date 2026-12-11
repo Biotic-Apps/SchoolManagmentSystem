@@ -1,4 +1,5 @@
 import { invalid } from '../../core/common/errors/errors';
+import { isDateOnly } from '../../core/common/validation/is-date-only';
 import type { ParamType, ReportDefinition } from './report-catalog';
 
 export type ReportParams = Record<string, string | number>;
@@ -36,7 +37,12 @@ export function validateParams(
       out[param.name] = n;
       continue;
     }
-    if (typeof value !== 'string' || !PATTERNS[param.type].test(value)) {
+    if (
+      typeof value !== 'string' ||
+      !PATTERNS[param.type].test(value) ||
+      // 2026-02-30 matches the pattern but is not a real day (would roll into March).
+      (param.type === 'date' && !isDateOnly(value))
+    ) {
       throw invalid(`${param.name} must be a valid ${param.type}`, {
         param: param.name,
       });

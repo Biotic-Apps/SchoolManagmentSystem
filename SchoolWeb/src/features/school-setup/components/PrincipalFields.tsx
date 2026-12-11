@@ -5,6 +5,7 @@ import { FormPanel } from "@/components/shared/FormPanel";
 import { CheckboxField } from "@/components/shared/form/CheckboxField";
 import { TextField } from "@/components/shared/form/TextField";
 import type { SetupFormValues } from "../schemas";
+import { NewPasswordField } from "@/features/auth/components/NewPasswordField";
 
 export function PrincipalFields() {
   const { control } = useFormContext<SetupFormValues>();
@@ -25,15 +26,7 @@ export function PrincipalFields() {
         hint="Recommended. You'll see it once after creating; they choose their own at first sign-in."
       />
       {!generate && (
-        <TextField
-          name="principal.password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          required
-          hint="At least 8 characters with a letter and a digit"
-          className="sm:max-w-sm"
-        />
+        <NewPasswordField name="principal.password" label="Password" required className="sm:max-w-sm" />
       )}
     </FormPanel>
   );

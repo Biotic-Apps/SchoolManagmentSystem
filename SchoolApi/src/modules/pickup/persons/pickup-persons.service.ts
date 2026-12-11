@@ -16,7 +16,14 @@ import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
 import { StudentPlacementService } from '../../school-day/student-placement.service';
-import type { AddPickupPersonDto, PickupPersonDto } from '../dto/pickup.dto';
+import { fullName } from '../../students/student.mapper';
+import { studentScopeWhere } from '../../students/student-scope';
+import type {
+  AddPickupPersonDto,
+  BranchPickupPersonDto,
+  PickupPersonDto,
+  PickupPersonQueryDto,
+} from '../dto/pickup.dto';
 import { normaliseCnic, toPickupPersonDto } from './pickup-person.mapper';
 
 /** Contract §11: parent-added pickup persons verified by the office. */
@@ -43,6 +50,70 @@ export class PickupPersonsService {
       orderBy: { createdAt: 'asc' },
     });
     return rows.map((row) => this.toDto(user, row));
+  }
+
+  /**
+   * People of a branch by status, oldest first: by default those still to be
+   * verified (live QA: staff had to search student by student to find them).
+   */
+  async listForBranch(
+    user: AuthUser,
+    scope: Scope,
+    query: PickupPersonQueryDto,
+  ): Promise<BranchPickupPersonDto[]> {
+    if (scope.guardian) throw forbidden('Parents see their own children');
+    const rows = await this.prisma.pickupPerson.findMany({
+      where: {
+        status: query.status ?? 'PENDING_VERIFICATION',
+        student: {
+          AND: [
+            studentScopeWhere(scope),
+            {
+              status: 'ACTIVE',
+              enrollments: {
+                some: { status: 'ACTIVE', branchId: query.branchId },
+              },
+            },
+          ],
+        },
+      },
+      include: {
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            admissionNo: true,
+            enrollments: {
+              where: { status: 'ACTIVE' },
+              take: 1,
+              select: {
+                section: {
+                  select: {
+                    name: true,
+                    schoolClass: { select: { name: true } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 200,
+    });
+    return rows.map((row) => {
+      const section = row.student.enrollments[0]?.section;
+      return {
+        ...this.toDto(user, row),
+        student: { id: row.student.id, name: fullName(row.student) },
+        admissionNo: row.student.admissionNo,
+        classLabel: section
+          ? `${section.schoolClass.name} - ${section.name}`
+          : null,
+        createdAt: row.createdAt.toISOString(),
+      };
+    });
   }
 
   async add(

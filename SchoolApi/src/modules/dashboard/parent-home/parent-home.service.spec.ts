@@ -64,7 +64,10 @@ function setup() {
   };
   const fees = { summary: jest.fn().mockResolvedValue({ totalDueMinor: 500 }) };
   const prisma = {
-    noticeRecipient: { findMany: jest.fn().mockResolvedValue([]) },
+    notice: { findMany: jest.fn().mockResolvedValue([]) },
+    roleAssignment: { findMany: jest.fn().mockResolvedValue([]) },
+    section: { findMany: jest.fn().mockResolvedValue([]) },
+    studentGuardian: { findMany: jest.fn().mockResolvedValue([]) },
     enrollment: {
       findFirst: jest.fn().mockResolvedValue({
         schoolId: 'school-1',
@@ -150,11 +153,11 @@ describe('ParentHomeService', () => {
         where: { studentId: 'kid-1', status: 'ACTIVE' },
       }),
     );
-    const [query] = prisma.noticeRecipient.findMany.mock.calls[0] as [
-      { where: { userId: string; notice: { AND: unknown[] } } },
+    const [query] = prisma.notice.findMany.mock.calls[0] as [
+      { where: { AND: unknown[] } },
     ];
-    expect(query.where.userId).toBe('parent-1');
-    expect(query.where.notice.AND).toEqual([
+    expect(query.where.AND).toEqual([
+      { OR: [{ recipients: { some: { userId: 'parent-1' } } }] },
       {
         schoolId: 'school-1',
         OR: [

@@ -3,6 +3,7 @@
 import { CreditCard, Upload } from "lucide-react";
 import { DetailDrawer } from "@/components/shared/DetailDrawer";
 import { DetailList } from "@/components/shared/DetailList";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { MoneyText } from "@/components/shared/MoneyText";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +25,8 @@ interface ParentInvoiceDrawerProps {
   onPayOnline: (invoice: Invoice) => void;
   /** False when the school has no online gateway: Pay Online is hidden. */
   onlinePaymentEnabled: boolean;
+  /** A proof for this invoice is awaiting review: a second upload would be refused. */
+  proofPending: boolean;
 }
 
 export function ParentInvoiceDrawer({
@@ -33,6 +36,7 @@ export function ParentInvoiceDrawer({
   onUploadProof,
   onPayOnline,
   onlinePaymentEnabled,
+  proofPending,
 }: ParentInvoiceDrawerProps) {
   const { invoice, lines, payments, canUploadProof } = useParentFeesInvoice(open ? listed : null);
   const onlinePayments = useOnlinePaymentsForInvoice(open && invoice ? invoice.id : null);
@@ -59,7 +63,7 @@ export function ParentInvoiceDrawer({
                 Pay Online
               </Button>
             )}
-            {canUploadProof && (
+            {canUploadProof && !proofPending && (
               <Button variant="secondary" onClick={() => onUploadProof(invoice.id)}>
                 <Upload />
                 Upload payment proof
@@ -71,6 +75,9 @@ export function ParentInvoiceDrawer({
     >
       {invoice && (
         <>
+          {canUploadProof && proofPending && (
+            <InlineNotice>Your payment proof for this invoice is awaiting the school&apos;s review.</InlineNotice>
+          )}
           <DetailList
             items={[
               { label: "Month", value: formatPeriod(invoice.period) },

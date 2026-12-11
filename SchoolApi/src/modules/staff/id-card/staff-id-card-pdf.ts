@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../../core/pdf/pdf-document';
 import { toBuffer as qrToBuffer } from 'qrcode';
 
 export interface StaffIdCardContent {
@@ -189,7 +189,7 @@ export async function renderStaffIdCard(
   content: StaffIdCardContent,
 ): Promise<Buffer> {
   const qr = await staffIdCardQr(content.publicId);
-  const doc = new PDFDocument({
+  const doc = createPdfDocument({
     size: [CARD_WIDTH, CARD_HEIGHT],
     margin: 0,
     autoFirstPage: false,

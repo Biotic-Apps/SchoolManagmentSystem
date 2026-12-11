@@ -12,7 +12,7 @@ import {
 } from 'class-validator';
 import {
   EarlyLeaveStatus,
-  type PickupPersonStatus,
+  PickupPersonStatus,
 } from '../../../generated/prisma/client';
 import {
   IsDateOnly,
@@ -88,6 +88,16 @@ export class EarlyLeaveQueryDto {
   studentId?: string;
 }
 
+export class PickupPersonQueryDto {
+  @IsUUID()
+  branchId!: string;
+
+  /** Defaults to PENDING_VERIFICATION: the people the office still has to check. */
+  @IsOptional()
+  @IsIn(Object.values(PickupPersonStatus))
+  status?: PickupPersonStatus;
+}
+
 export class DecisionCommentDto {
   @IsOptional()
   @IsString()
@@ -148,9 +158,24 @@ export class PickupPersonDto {
   verifiedAt!: string | null;
 }
 
+/** A branch-wide list row: the person and the student they collect. */
+export class BranchPickupPersonDto extends PickupPersonDto {
+  student!: RefDto;
+  admissionNo!: string;
+  /** `Grade 1 - A`; null when the student has no current class. */
+  classLabel!: string | null;
+  createdAt!: string;
+}
+
+export class EarlyLeaveStudentDto extends RefDto {
+  /** Class and section of the request (e.g. "Grade 1", "A"). */
+  className!: string | null;
+  sectionName!: string | null;
+}
+
 export class EarlyLeaveDto {
   id!: string;
-  student!: RefDto;
+  student!: EarlyLeaveStudentDto;
   sectionId!: string;
   date!: string;
   time!: string;
@@ -160,6 +185,11 @@ export class EarlyLeaveDto {
   requestedBy!: RefDto;
   decidedBy!: RefDto | null;
   comment!: string | null;
+  /**
+   * Awaiting a decision and within the reader's scope to decide (class teacher
+   * of the section or branch manager); pickup.approve is checked separately.
+   */
+  canDecide!: boolean;
   createdAt!: string;
 }
 

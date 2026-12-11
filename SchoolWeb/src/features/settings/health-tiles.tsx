@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { formatDateTime, formatNumber, textOrDash } from "@/lib/format";
-import { lastBackupAt } from "./support-format";
+import { channelList, lastBackupAt } from "./support-format";
 import type { SystemHealth } from "./support-types";
 
 export interface HealthTileData {
@@ -43,6 +43,22 @@ export function healthTiles(health: SystemHealth): HealthTileData[] {
       ),
     },
     { id: "antivirus", label: "Antivirus", value: antivirusBadge(health.antivirus) },
+    ...(health.logOnlyChannels
+      ? [
+          {
+            id: "delivery",
+            label: "Message delivery",
+            value: health.logOnlyChannels.length ? (
+              <StatusBadge status="PENDING" label="Log only" />
+            ) : (
+              <StatusBadge status="OK" label="All channels live" />
+            ),
+            hint: health.logOnlyChannels.length
+              ? `${channelList(health.logOnlyChannels)}: not sent, only written to the server log`
+              : undefined,
+          },
+        ]
+      : []),
     { id: "backup", label: "Last backup", value: formatDateTime(lastBackupAt(health.lastBackup)) },
     { id: "restore", label: "Last verified restore", value: formatDateTime(health.lastRestoreVerified) },
     { id: "version", label: "Version", value: <span className="font-mono">{textOrDash(health.version)}</span> },

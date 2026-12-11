@@ -10,6 +10,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min,
   MinLength,
@@ -21,6 +22,10 @@ import { IsDateOnly } from '../../../core/common/validation/is-date-only';
 import { ChildInputDto } from '../../students/dto/child-input.dto';
 import { PrimaryGuardianInputDto } from '../../students/dto/guardian-input.dto';
 import { MedicalInputDto } from '../../students/dto/medical-input.dto';
+import {
+  COUNTER_METHODS,
+  type CounterMethod,
+} from '../../payments/payments/dto/payment.dto';
 
 export class ApplicationFormDto {
   @ValidateNested()
@@ -111,7 +116,7 @@ export class WaitlistQueryDto {
 }
 
 export class ScheduleTestDto {
-  @IsDateString()
+  @IsDateString({ strict: true })
   scheduledAt!: string;
 
   @IsOptional()
@@ -154,6 +159,15 @@ export class AdmissionFeeDto {
   @IsIn(['PAID', 'WAIVED', 'PENDING'])
   status!: 'PAID' | 'WAIVED' | 'PENDING';
 
+  /**
+   * How a PAID fee was received, as on Record payment; CASH when omitted.
+   * Ignored unless PAID.
+   */
+  @IsOptional()
+  @IsIn(COUNTER_METHODS)
+  method?: CounterMethod;
+
+  /** Cheque number or bank / online transaction id. */
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -162,6 +176,7 @@ export class AdmissionFeeDto {
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
   amountMinor?: number;
 }
 

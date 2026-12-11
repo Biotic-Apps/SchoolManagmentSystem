@@ -38,7 +38,11 @@ export function mergeStaffOptions(raw: RawStaffOption[]): StaffOption[] {
   return [...byUser.values()];
 }
 
-/** The staff member a parent writes to: the requested one or the class teacher. */
+/**
+ * The staff member a parent writes to: the requested one, else the class
+ * teacher, else the branch principal (the "office") when the section has
+ * no class teacher yet.
+ */
 export function pickStaffTarget(
   options: StaffOption[],
   requestedUserId?: string,
@@ -48,9 +52,14 @@ export function pickStaffTarget(
     if (!found) throw forbidden('You cannot message this staff member');
     return found;
   }
-  const classTeacher = options.find((o) => o.role === 'CLASS_TEACHER');
-  if (!classTeacher) throw conflict('The section has no class teacher');
-  return classTeacher;
+  const fallback =
+    options.find((o) => o.role === 'CLASS_TEACHER') ??
+    options.find((o) => o.role === 'PRINCIPAL');
+  if (!fallback)
+    throw conflict(
+      'The class has no class teacher or principal to receive messages yet. Choose a teacher instead.',
+    );
+  return fallback;
 }
 
 /** Thread participant role stored for a staff option. */

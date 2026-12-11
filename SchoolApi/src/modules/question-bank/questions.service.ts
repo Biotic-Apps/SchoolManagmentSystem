@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { invalid, notFound } from '../../core/common/errors/errors';
+import {
+  forbiddenScope,
+  invalid,
+  notFound,
+} from '../../core/common/errors/errors';
 import type { PageResult } from '../../core/common/pagination/page-result';
 import { toPageResult } from '../../core/common/pagination/paginate';
 import type { AuthUser } from '../../core/common/types/auth-user';
@@ -12,7 +16,11 @@ import type {
   UpdateQuestionDto,
 } from './dto/question.dto';
 import { toQuestionDto } from './question-bank.mapper';
-import { canEditBankItem, canWriteSchoolBank } from './question-bank-access';
+import {
+  canEditBankItem,
+  canWriteSchoolBank,
+  canWriteSubject,
+} from './question-bank-access';
 import { QuestionsRepository } from './questions.repository';
 import { toJson } from '../../core/common/prisma-json';
 import { Prisma } from '../../generated/prisma/client';
@@ -62,6 +70,8 @@ export class QuestionsService {
     });
     if (!subject || subject.schoolId !== dto.schoolId)
       throw invalid('Subject does not belong to this school');
+    if (!canWriteSubject(scope, dto.subjectId))
+      throw forbiddenScope('You can only add questions for subjects you teach');
     // Validate class belongs to this school
     const schoolClass = await this.prisma.schoolClass.findUnique({
       where: { id: dto.classId },

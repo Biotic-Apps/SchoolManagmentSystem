@@ -105,6 +105,8 @@ export interface StaffAttendanceEntry {
 export interface StaffAttendanceDay {
   branchId: string;
   date: string;
+  /** Set when the month's payroll is approved/paid/closed: the register is read-only. */
+  lockedReason?: string | null;
   entries: StaffAttendanceEntry[];
 }
 

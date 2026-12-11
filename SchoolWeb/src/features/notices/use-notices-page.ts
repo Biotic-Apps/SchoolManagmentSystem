@@ -1,10 +1,10 @@
-import { useCan } from "@/features/auth/use-can";
+import { useCan, useCurrentUserId } from "@/features/auth/use-can";
 import { useAcademicScope } from "@/features/classes/use-academic-scope";
 import { paginationFrom } from "@/lib/pagination";
 import { notifyActionResult } from "@/lib/probation";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { useListState } from "@/lib/use-list-state";
-import { useNotices, usePublishNotice, useWithdrawNotice } from "./api";
+import { useDeleteNoticeDraft, useNotices, usePublishNotice, useWithdrawNotice } from "./api";
 import type { Notice } from "./types";
 
 /** Management list (notices.add): branch-scoped, filtered by status. */
@@ -19,6 +19,9 @@ export function useNoticesPage() {
   const publish = usePublishNotice();
   const withdrawDialog = useDialogState<Notice>();
   const withdraw = useWithdrawNotice();
+  const me = useCurrentUserId();
+  const deleteDialog = useDialogState<Notice>();
+  const deleteDraft = useDeleteNoticeDraft();
 
   return {
     scope,
@@ -33,6 +36,10 @@ export function useNoticesPage() {
     open: (notice: Notice) => (notice.status === "DRAFT" ? composer.show(notice) : preview.show(notice)),
     withdrawDialog,
     withdraw,
+    deleteDialog,
+    deleteDraft,
+    /** The API lets only the author delete a draft. */
+    canDelete: (notice: Notice) => notice.status === "DRAFT" && !!me && notice.author?.id === me,
     canPublish: can("notices.publish") || can("notices.add"),
     publishingId: publish.isPending ? publish.variables : undefined,
     publish: (notice: Notice) =>

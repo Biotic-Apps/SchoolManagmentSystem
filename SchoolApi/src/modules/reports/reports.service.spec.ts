@@ -66,6 +66,7 @@ describe('ReportsService.recent', () => {
         jobId: 'job-1',
         key: 'attendance.monthly',
         name: 'Monthly student attendance',
+        period: 'Nov 2026',
         format: 'PDF',
         startedAt: '2026-12-08T08:00:00.000Z',
         status: 'DONE',
@@ -76,6 +77,7 @@ describe('ReportsService.recent', () => {
         jobId: 'job-2',
         key: 'attendance.monthly',
         name: 'Monthly student attendance',
+        period: 'Nov 2026',
         format: 'CSV',
         startedAt: '2026-12-08T08:00:00.000Z',
         status: 'QUEUED',
@@ -87,6 +89,6 @@ describe('ReportsService.recent', () => {
   it('copes with a job whose report key is unknown', async () => {
     const { service } = setup([task({ params: {} })]);
     const [row] = await service.recent(USER);
-    expect(row).toMatchObject({ key: '', name: 'Report' });
+    expect(row).toMatchObject({ key: '', name: 'Report', period: null });
   });
 });

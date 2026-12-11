@@ -4,7 +4,10 @@ import type { ApprovalHandler } from '../../../core/approvals/approval-handler';
 import { ApprovalHandlerRegistry } from '../../../core/approvals/approval-handler.registry';
 import { AuditService } from '../../../core/audit/audit.service';
 import { conflict } from '../../../core/common/errors/errors';
+import { NotificationService } from '../../../core/notifications/notification.service';
 import { LedgerService } from '../../finance-core/ledger.service';
+import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { refundApprovedMessage } from './refund-approved-message';
 
 /**
  * REFUND: on approval the advance credit of the payment shrinks and a REFUND
@@ -19,6 +22,8 @@ export class RefundApprovalHandler implements ApprovalHandler, OnModuleInit {
     private readonly registry: ApprovalHandlerRegistry,
     private readonly ledger: LedgerService,
     private readonly audit: AuditService,
+    private readonly people: SchoolPeopleService,
+    private readonly notifications: NotificationService,
   ) {}
 
   onModuleInit(): void {
@@ -78,6 +83,38 @@ export class RefundApprovalHandler implements ApprovalHandler, OnModuleInit {
         status: 'APPROVED',
         amountMinor: Number(refund.amountMinor),
         unallocatedMinor: Number(payment.unallocatedMinor - refund.amountMinor),
+      },
+    });
+    await this.notifyGuardians(refund, payment, tx);
+  }
+
+  /** Tells the family the refund was approved (same transaction as the ledger entry). */
+  private async notifyGuardians(
+    refund: { id: string; studentId: string; amountMinor: bigint },
+    payment: { id: string; receiptNo: string; currency: string },
+    tx: Prisma.TransactionClient,
+  ): Promise<void> {
+    const student = await tx.student.findUnique({
+      where: { id: refund.studentId },
+      select: { firstName: true, lastName: true },
+    });
+    const message = refundApprovedMessage({
+      studentName: student
+        ? `${student.firstName} ${student.lastName}`
+        : 'your child',
+      amountMinor: refund.amountMinor,
+      currency: payment.currency,
+      receiptNo: payment.receiptNo,
+      balanceMinor: await this.ledger.balance(refund.studentId, tx),
+    });
+    await this.notifications.notifyInTx(tx, {
+      userIds: await this.people.guardianUserIds([refund.studentId]),
+      category: 'FEE',
+      ...message,
+      data: {
+        refundId: refund.id,
+        paymentId: payment.id,
+        studentId: refund.studentId,
       },
     });
   }

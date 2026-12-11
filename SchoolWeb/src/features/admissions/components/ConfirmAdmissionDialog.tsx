@@ -4,6 +4,7 @@ import { FormDialog } from "@/components/shared/FormDialog";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { SelectField } from "@/components/shared/form/SelectField";
 import { TextField } from "@/components/shared/form/TextField";
+import { PAYMENT_METHOD_OPTIONS } from "@/features/fees/payment-options";
 import { ParentSignInDialog } from "@/features/guardians/components/ParentSignInDialog";
 import { FEE_STATUS_OPTIONS } from "../options";
 import { childName } from "../status";
@@ -59,7 +60,13 @@ export function ConfirmAdmissionDialog({ app, onClose }: { app: Application; onC
         {confirm.paid && (
           <>
             <TextField name="feeAmount" label="Amount received (Rs)" inputMode="decimal" required />
-            <TextField name="feeReference" label="Receipt / reference no." className="sm:col-span-2" />
+            <SelectField name="feeMethod" label="Payment method" options={PAYMENT_METHOD_OPTIONS} required />
+            <TextField
+              name="feeReference"
+              label="Reference"
+              required={confirm.referenceRequired}
+              hint="Bank transaction or cheque number"
+            />
           </>
         )}
       </div>

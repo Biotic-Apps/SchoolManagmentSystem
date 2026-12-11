@@ -61,7 +61,7 @@
     <string name="users_add_title">Add user</string>
     <string name="users_added_title">User created</string>
     <string name="users_add_intro">Principals and admin staff sign in with their email or phone.</string>
-    <string name="users_password_hint">Optional. Leave empty to generate a temporary password; the user must change it at first sign-in.</string>
+    <string name="users_password_hint">Optional. Leave empty to generate a temporary password; the user must change it at first sign-in. A typed password needs 8+ characters with a letter, a number and a special character (e.g. @ # $ %).</string>
     <string name="users_roles_and_scope">Roles and scope</string>
     <string name="users_assignment_n">Assignment %1$d</string>
     <string name="users_remove_assignment">Remove assignment %1$d</string>

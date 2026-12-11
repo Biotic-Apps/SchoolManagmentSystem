@@ -29,7 +29,7 @@ export class FeePlanItemInputDto {
   /** Minor units (paisa), whole number ≥ 0. */
   @IsInt()
   @Min(0)
-  @Max(Number.MAX_SAFE_INTEGER)
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
   amountMinor!: number;
 
   @IsIn(Object.values(FeeFrequency))
@@ -45,7 +45,7 @@ export class FeePlanItemInputDto {
 export class LateFeeInputDto {
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER)
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
   amountMinor!: number;
 
   /** Grace days after the due date. */

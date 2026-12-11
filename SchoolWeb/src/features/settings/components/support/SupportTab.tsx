@@ -16,7 +16,7 @@ export function SupportTab({ schoolId, canEdit, showHealth }: SupportTabProps) {
     <div className="flex flex-col gap-8">
       {showHealth && <HealthCard />}
       {showHealth && canEdit && <TestMessageCard />}
-      <FailedNotificationsSection schoolId={schoolId} canEdit={canEdit} />
+      <FailedNotificationsSection schoolId={schoolId} canEdit={canEdit} showHealth={showHealth} />
       <FailedJobsSection canEdit={canEdit} />
     </div>
   );

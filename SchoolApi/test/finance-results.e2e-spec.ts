@@ -20,6 +20,7 @@ interface Sheet {
   id: string;
   status: string;
   sectionId: string;
+  canWrite: boolean;
   paper: { subject: { name: string } };
 }
 interface Invoice {
@@ -123,6 +124,28 @@ describe('Finance and results (e2e)', () => {
       }>(await t('teacher').get(`/mark-sheets/${maths.id}`).expect(200));
       expect(after.status).toBe('DRAFT');
       expect(after.rows.some((r) => r.marks === null && !r.absent)).toBe(true);
+    });
+
+    it('lets the class teacher read but not enter another teacher’s subject', async () => {
+      const fiveA = (
+        await prisma.section.findFirstOrThrow({
+          where: { name: 'A', schoolClass: { name: 'Class 5' }, branchId },
+        })
+      ).id;
+      const sheets = data<Sheet[]>(
+        await t('teacher')
+          .get(`/exams/${final.id}/mark-sheets?sectionId=${fiveA}`)
+          .expect(200),
+      );
+      const maths = sheets.find((s) => s.paper.subject.name === 'Mathematics')!;
+      const english = sheets.find((s) => s.paper.subject.name === 'English')!;
+      expect(maths.canWrite).toBe(true);
+      expect(english.canWrite).toBe(false);
+      await t('teacher').get(`/mark-sheets/${english.id}`).expect(200);
+      const res = await t('teacher')
+        .put(`/mark-sheets/${english.id}`, { rows: [] })
+        .expect(403);
+      expect(errorCode(res)).toBe('FORBIDDEN_SCOPE');
     });
 
     it('requires every mark sheet to be accepted before results are approved or published', async () => {

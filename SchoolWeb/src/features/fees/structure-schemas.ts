@@ -2,7 +2,7 @@ import { z } from "zod";
 import { moneyText, toMinor, toMoneyText } from "@/lib/money";
 import { requiredText, wholeNumberText } from "@/lib/validation";
 import type { FeeHeadInput } from "./structure-api";
-import type { FeeFrequency, FeeHeadKind, FeePlan, FeePlanInput } from "./types";
+import type { FeeFrequency, FeeHead, FeeHeadKind, FeePlan, FeePlanInput } from "./types";
 
 export const feeHeadSchema = z.object({
   code: requiredText("a code", 20),
@@ -13,6 +13,9 @@ export const feeHeadSchema = z.object({
 export type FeeHeadFormValues = z.infer<typeof feeHeadSchema>;
 
 export const FEE_HEAD_DEFAULTS: FeeHeadFormValues = { code: "", name: "", kind: "RECURRING", refundable: false };
+
+export const feeHeadDefaults = (head: FeeHead | null): FeeHeadFormValues =>
+  head ? { code: head.code, name: head.name, kind: head.kind, refundable: head.refundable } : FEE_HEAD_DEFAULTS;
 
 export const toFeeHeadInput = (values: FeeHeadFormValues, schoolId: string): FeeHeadInput => ({
   schoolId,

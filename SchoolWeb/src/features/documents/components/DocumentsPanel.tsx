@@ -1,6 +1,7 @@
 "use client";
 
 import { Upload } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { ReasonDialog } from "@/components/shared/ReasonDialog";
 import { SectionHeading } from "@/components/shared/SectionHeading";
@@ -22,6 +23,7 @@ export function DocumentsPanel({ ownerType, ownerId, title = "Documents", readOn
   const panel = useDocumentsPanel({ ownerType, ownerId, readOnly });
   const verifyDoc = panel.verifyTarget.item;
   const rejectDoc = panel.rejectTarget.item;
+  const deleteDoc = panel.deleteTarget.item;
 
   return (
     <section className="flex flex-col gap-3">
@@ -73,6 +75,16 @@ export function DocumentsPanel({ ownerType, ownerId, title = "Documents", readOn
           onSubmit={panel.confirmReject}
         />
       )}
+      <ConfirmDialog
+        open={panel.deleteTarget.open}
+        onOpenChange={panel.deleteTarget.onOpenChange}
+        tone="danger"
+        title={`Delete ${deleteDoc ? docTypeLabel(deleteDoc.docType) : "document"}?`}
+        description="Use this for a wrong or duplicate upload. The file is removed from this record; the deletion is kept in the audit log."
+        confirmLabel="Delete"
+        loading={panel.deleting}
+        onConfirm={panel.confirmDelete}
+      />
     </section>
   );
 }

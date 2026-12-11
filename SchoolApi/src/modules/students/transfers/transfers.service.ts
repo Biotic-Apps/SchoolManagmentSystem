@@ -14,6 +14,7 @@ import { NotificationService } from '../../../core/notifications/notification.se
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { EnrollmentWriter } from '../enrollment/enrollment-writer';
+import { IdCardService } from '../id-card/id-card.service';
 import { StudentAccessService } from '../student-access.service';
 import type {
   RequestTransferDto,
@@ -33,6 +34,7 @@ export class TransfersService {
     private readonly writer: EnrollmentWriter,
     private readonly notifications: NotificationService,
     private readonly audit: AuditService,
+    private readonly idCards: IdCardService,
   ) {}
 
   async list(
@@ -129,6 +131,8 @@ export class TransfersService {
         data: { toEnrollmentId: enrollment.id },
       });
     });
+    // The card prints the branch and class of the new placement.
+    await this.idCards.refresh(transfer.schoolId, transfer.studentId, user.id);
     const row = await this.load(id);
     await this.notifyPrincipal(
       row.fromBranch.principalUserId,

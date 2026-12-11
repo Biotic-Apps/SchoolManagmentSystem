@@ -29,7 +29,7 @@ export class NoticeDto {
   status!: NoticeStatus;
   author!: IdNameDto;
   publishedAt!: string | null;
-  /** False only while the caller is a recipient who has not opened it. */
+  /** False only while the caller is a recipient (or a late joiner of its audience) who has not opened it. */
   read!: boolean;
   createdAt!: string;
 }

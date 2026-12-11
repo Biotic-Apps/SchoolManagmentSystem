@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, ExternalLink } from "lucide-react";
+import { CircleCheck, CircleX, ExternalLink, Trash2 } from "lucide-react";
 import type { DataTableColumn } from "@/components/shared/DataTable";
 import { RowActions } from "@/components/shared/RowActions";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -9,9 +9,10 @@ import type { SchoolDocument } from "./types";
 interface DocumentRowHandlers {
   onVerify?: (doc: SchoolDocument) => void;
   onReject?: (doc: SchoolDocument) => void;
+  onDelete?: (doc: SchoolDocument) => void;
 }
 
-export function documentColumns({ onVerify, onReject }: DocumentRowHandlers): DataTableColumn<SchoolDocument>[] {
+export function documentColumns({ onVerify, onReject, onDelete }: DocumentRowHandlers): DataTableColumn<SchoolDocument>[] {
   return [
     { id: "type", header: "Document", cell: (row) => <span className="font-medium">{docTypeLabel(row.docType)}</span> },
     {
@@ -65,6 +66,15 @@ export function documentColumns({ onVerify, onReject }: DocumentRowHandlers): Da
               danger: true,
               onSelect: () => onReject?.(row),
               hidden: !onReject || row.status === "REJECTED",
+            },
+            {
+              id: "delete",
+              label: "Delete",
+              icon: Trash2,
+              danger: true,
+              onSelect: () => onDelete?.(row),
+              // A verified document was checked against the original: it stays.
+              hidden: !onDelete || row.status === "VERIFIED",
             },
           ]}
         />

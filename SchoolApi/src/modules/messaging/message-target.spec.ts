@@ -59,8 +59,12 @@ describe('message target', () => {
     );
   });
 
-  it('conflicts when there is no class teacher to default to', () => {
-    expect(codeOf(() => pickStaffTarget([options[2]]))).toBe(
+  it('falls back to the principal (office) without a class teacher', () => {
+    expect(pickStaffTarget([options[1], options[2]]).userId).toBe('p');
+  });
+
+  it('conflicts when there is neither a class teacher nor a principal', () => {
+    expect(codeOf(() => pickStaffTarget([options[1]]))).toBe(
       ErrorCode.CONFLICT,
     );
   });

@@ -40,6 +40,9 @@ export function useConcessionHeadOptions(schoolId: string | null) {
     queryFn: async () => (await http.get<FeeHead[]>("/fee-heads", { schoolId })).data ?? [],
     enabled: !!schoolId,
   });
-  const options: Option[] = (query.data ?? []).map((head) => ({ id: head.id, name: head.name }));
+  // Archived and system heads are refused by the API.
+  const options: Option[] = (query.data ?? [])
+    .filter((head) => !head.system && head.status !== "ARCHIVED")
+    .map((head) => ({ id: head.id, name: head.name }));
   return { options, isLoading: query.isLoading };
 }

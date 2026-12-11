@@ -49,6 +49,7 @@ function index(slots: BusySlot[] | undefined) {
 function placementConflicts(
   slot: PlannedSlot,
   input: ConflictInput,
+  allocated: ReadonlySet<string>,
 ): Conflict[] {
   const out: Conflict[] = [];
   if (!input.workingDays.has(slot.day))
@@ -80,10 +81,11 @@ function placementConflicts(
         'Subject is not taught in this class (or this section group)',
       ),
     );
-  const assigned =
-    input.teaching.has(teachingKey(slot.staffId, slot.subjectId)) ||
-    input.teaching.has(teachingKey(slot.staffId, '*'));
-  if (!assigned)
+  const subjectTeacher = input.teaching.has(
+    teachingKey(slot.staffId, slot.subjectId),
+  );
+  const classTeacher = input.teaching.has(teachingKey(slot.staffId, '*'));
+  if (!subjectTeacher && !classTeacher)
     out.push(
       conflictAt(
         slot,
@@ -91,17 +93,38 @@ function placementConflicts(
         'Teacher is not assigned to this subject in the section',
       ),
     );
+  else if (!subjectTeacher && allocated.has(slot.subjectId)) {
+    const subject = input.curriculum?.get(slot.subjectId)?.name;
+    out.push(
+      conflictAt(
+        slot,
+        'NOT_SUBJECT_TEACHER',
+        `${subject ?? 'This subject'} has its own subject teacher; this lesson uses the class teacher instead`,
+      ),
+    );
+  }
   return out;
+}
+
+/** Subjects of the section that have their own subject teacher. */
+function allocatedSubjects(teaching: ReadonlySet<string>): Set<string> {
+  const subjects = new Set<string>();
+  for (const key of teaching) {
+    const subjectId = key.slice(key.indexOf(':') + 1);
+    if (subjectId && subjectId !== '*') subjects.add(subjectId);
+  }
+  return subjects;
 }
 
 /** Pure timetable check (contract §5.5); no I/O, unit-tested. */
 export function findConflicts(input: ConflictInput): Conflict[] {
   const published = index(input.others);
   const drafts = index(input.otherDrafts);
+  const allocated = allocatedSubjects(input.teaching);
   const conflicts: Conflict[] = [];
 
   for (const slot of input.slots) {
-    conflicts.push(...placementConflicts(slot, input));
+    conflicts.push(...placementConflicts(slot, input, allocated));
     const teacherKey = `${slot.staffId}@${at(slot)}`;
     const roomKey = slot.roomId ? `${slot.roomId}@${at(slot)}` : null;
 

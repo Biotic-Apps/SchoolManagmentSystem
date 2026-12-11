@@ -50,7 +50,15 @@ export class RetentionProcessor
     });
   }
 
-  async process(now = new Date()): Promise<void> {
+  /**
+   * The runner passes the job's data (`{}` for a scheduled run), never a date:
+   * taking it as `now` made every nightly run fail with a TypeError (live QA M2).
+   */
+  async process(): Promise<void> {
+    await this.purge(new Date());
+  }
+
+  async purge(now: Date): Promise<void> {
     const done = new Date(now.getTime() - DONE_RETENTION_DAYS * DAY_MS);
     const failed = new Date(now.getTime() - FAILED_RETENTION_DAYS * DAY_MS);
     await this.inBatches(async () => {

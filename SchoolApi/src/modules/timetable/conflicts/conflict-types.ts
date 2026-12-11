@@ -2,6 +2,7 @@ export type ConflictType =
   | 'TEACHER_DOUBLE_BOOKED'
   | 'ROOM_DOUBLE_BOOKED'
   | 'TEACHER_NOT_ASSIGNED'
+  | 'NOT_SUBJECT_TEACHER'
   | 'NON_WORKING_DAY'
   | 'BREAK_PERIOD'
   | 'PERIOD_NOT_ON_DAY'
@@ -19,6 +20,8 @@ export const SEVERITY: Record<ConflictType, ConflictSeverity> = {
   TEACHER_DOUBLE_BOOKED: 'error',
   ROOM_DOUBLE_BOOKED: 'error',
   TEACHER_NOT_ASSIGNED: 'error',
+  // A class teacher may cover any subject (substitutions), so this only warns.
+  NOT_SUBJECT_TEACHER: 'warning',
   NON_WORKING_DAY: 'error',
   BREAK_PERIOD: 'error',
   PERIOD_NOT_ON_DAY: 'error',

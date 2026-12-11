@@ -1,6 +1,6 @@
 package com.schoolapp.feature.auth.reset
 
-/** Same rule as Change password (contract): at least 8 characters with a letter and a digit. */
+/** Same rule as Change password (contract): at least 8 characters with a letter, a number and a special character. */
 internal object ResetPasswordRules {
     private const val MIN_LENGTH = 8
 
@@ -9,7 +9,8 @@ internal object ResetPasswordRules {
     fun new(value: String): ResetFieldError? = when {
         value.isEmpty() -> ResetFieldError.REQUIRED
         value.length < MIN_LENGTH -> ResetFieldError.TOO_SHORT
-        value.none(Char::isLetter) || value.none(Char::isDigit) -> ResetFieldError.NEEDS_LETTER_AND_DIGIT
+        value.none(Char::isLetter) || value.none(Char::isDigit) || value.all(Char::isLetterOrDigit) ->
+            ResetFieldError.NEEDS_LETTER_AND_DIGIT
         else -> null
     }
 

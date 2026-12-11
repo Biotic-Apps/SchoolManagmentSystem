@@ -3,6 +3,7 @@
 import { FormDialog } from "@/components/shared/FormDialog";
 import { TextField } from "@/components/shared/form/TextField";
 import { StudentSearchField } from "@/features/students/components/StudentSearchField";
+import { todayIso } from "@/lib/dates";
 import { useInvoiceForm } from "../../use-invoice-form";
 import type { Invoice } from "../../types";
 import { InvoiceLinesFields } from "./InvoiceLinesFields";
@@ -35,7 +36,7 @@ export function InvoiceFormDialog({ branchId, schoolId, onCreated, onClose }: In
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <StudentSearchField name="studentId" required branchId={branchId} />
-        <TextField name="dueDate" label="Due date" type="date" required />
+        <TextField name="dueDate" label="Due date" type="date" min={todayIso()} required />
       </div>
       <InvoiceLinesFields schoolId={schoolId} />
     </FormDialog>

@@ -19,6 +19,7 @@ const row = (applicationNo: string) => ({
 
 function setup() {
   const findExisting = jest.fn();
+  const findOpen = jest.fn().mockResolvedValue([]);
   const create = jest.fn();
   const prisma = {
     school: { findUnique: jest.fn().mockResolvedValue({ id: SCHOOL }) },
@@ -35,7 +36,7 @@ function setup() {
     branch: {
       findUnique: jest.fn().mockResolvedValue({ id: BRANCH, schoolId: SCHOOL }),
     },
-    admissionApplication: { findUnique: findExisting },
+    admissionApplication: { findUnique: findExisting, findMany: findOpen },
     $transaction: jest.fn((fn: (tx: unknown) => unknown) =>
       fn({ admissionApplication: { create } }),
     ),
@@ -45,7 +46,7 @@ function setup() {
     prisma as unknown as PrismaService,
     sequences,
   );
-  return { controller, findExisting, create };
+  return { controller, findExisting, findOpen, create };
 }
 
 const dto = (clientRequestId?: string): PublicApplicationInputDto =>
@@ -53,7 +54,7 @@ const dto = (clientRequestId?: string): PublicApplicationInputDto =>
     branchId: BRANCH,
     sessionId: SESSION,
     classId: CLASS,
-    child: { firstName: 'Ali', lastName: 'Khan' },
+    child: { firstName: 'Ali', lastName: 'Khan', dob: '2019-05-01' },
     guardians: [{ name: 'Khan', phone: '03001234567', isPrimary: true }],
     clientRequestId,
   }) as unknown as PublicApplicationInputDto;
@@ -118,5 +119,42 @@ describe('PublicAdmissionsController.apply idempotency (audit W13)', () => {
 
     expect(findExisting).not.toHaveBeenCalled();
     expect(create).toHaveBeenCalled();
+  });
+});
+
+describe('PublicAdmissionsController.apply duplicates (live QA)', () => {
+  it('refuses a second open application for the same child and phone', async () => {
+    const { controller, findExisting, findOpen, create } = setup();
+    findExisting.mockResolvedValue(null);
+    findOpen.mockResolvedValue([
+      {
+        id: 'app-6',
+        applicationNo: 'APP-2026-0006',
+        child: { firstName: 'ali', lastName: 'KHAN ', dob: '2019-05-01' },
+        guardians: [{ phone: '+92 300 1234567' }],
+      },
+    ]);
+
+    await expect(
+      controller.apply('QATS', dto('0190b0b0-0000-7000-8000-0000000000bb')),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a child of the same name and birthday from another family', async () => {
+    const { controller, findOpen, create } = setup();
+    findOpen.mockResolvedValue([
+      {
+        id: 'app-6',
+        applicationNo: 'APP-2026-0006',
+        child: { firstName: 'Ali', lastName: 'Khan', dob: '2019-05-01' },
+        guardians: [{ phone: '03219999999' }],
+      },
+    ]);
+    create.mockResolvedValue(row('APP-2026-0010'));
+
+    const result = await controller.apply('QATS', dto());
+
+    expect(result.applicationNo).toBe('APP-2026-0010');
   });
 });

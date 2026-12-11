@@ -15,7 +15,7 @@ export function RecentExportRow({ item }: { item: RecentExport }) {
       <div className="flex min-w-0 flex-col gap-1">
         <span className="text-label font-medium text-fg">{item.name}</span>
         <span className="text-caption text-fg-muted">
-          {[item.format, formatDateTime(item.startedAt)].filter(Boolean).join(" · ")}
+          {[item.period, item.format, formatDateTime(item.startedAt)].filter(Boolean).join(" · ")}
         </span>
         {job.failed && job.errorText && <span className="text-caption text-error">{job.errorText}</span>}
       </div>

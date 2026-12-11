@@ -4,6 +4,7 @@ import type { OutboxService } from '../../core/outbox/outbox.service';
 import type { PrismaService } from '../../core/prisma/prisma.service';
 import type { AccessCache } from '../../core/rbac/access/access-cache';
 import { Scope } from '../../core/rbac/scope/scope';
+import type { AdmissionFeeBooking } from '../payments/admission-fee/admission-fee-booking';
 import type { StudentRegistrationService } from '../students/registration/student-registration.service';
 import { AdmissionConfirmService } from './admission-confirm.service';
 import type { ApplicationAccessService } from './application-access.service';
@@ -68,6 +69,11 @@ function setup(section: object | null, claimed = 1) {
     loadIn: jest.fn().mockResolvedValue(application),
     toDto: jest.fn().mockResolvedValue({ id: 'app-1', status: 'ENROLLED' }),
   };
+  const feePayment = { id: 'pay-1', receiptNo: 'RCT-MAIN-2026-0001' };
+  const fees = {
+    book: jest.fn().mockResolvedValue(feePayment),
+    afterCommit: jest.fn(),
+  };
   const service = new AdmissionConfirmService(
     prisma as unknown as PrismaService,
     access as unknown as ApplicationAccessService,
@@ -75,8 +81,9 @@ function setup(section: object | null, claimed = 1) {
     outbox as unknown as OutboxService,
     cache as unknown as AccessCache,
     { stage: jest.fn() } as unknown as AuditService,
+    fees as unknown as AdmissionFeeBooking,
   );
-  return { service, tx, registration, outbox, cache };
+  return { service, tx, registration, outbox, cache, fees, feePayment };
 }
 
 const matchingSection = {
@@ -118,6 +125,87 @@ describe('AdmissionConfirmService', () => {
     );
     expect(outbox.publish).toHaveBeenCalledWith(['evt-1']);
     expect(cache.invalidateUser).toHaveBeenCalledWith('parent-user');
+  });
+
+  it('books an admission fee paid at the desk in finance (audit students I-2)', async () => {
+    const { service, tx, fees, feePayment } = setup(matchingSection);
+    await service.confirm(user, scope, 'app-1', {
+      ...dto,
+      admissionFee: { status: 'PAID', amountMinor: 250000, reference: 'R-17' },
+    });
+    expect(fees.book).toHaveBeenCalledWith(tx, {
+      schoolId: 'school',
+      branchId: 'branch',
+      sessionId: 'session',
+      sectionId: 'section-1',
+      classId: 'class-1',
+      studentId: 'student-1',
+      amountMinor: 250000n,
+      method: 'CASH',
+      reference: 'R-17',
+      actorId: 'principal',
+    });
+    expect(fees.afterCommit).toHaveBeenCalledWith(user, feePayment, 'Ali Khan');
+  });
+
+  it('books the fee in the payment mode the desk chose and records it on the application', async () => {
+    const { service, tx, fees } = setup(matchingSection);
+    await service.confirm(user, scope, 'app-1', {
+      ...dto,
+      admissionFee: {
+        status: 'PAID',
+        amountMinor: 250000,
+        method: 'CHEQUE',
+        reference: 'CHQ-004512',
+      },
+    });
+    expect(fees.book).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({ method: 'CHEQUE', reference: 'CHQ-004512' }),
+    );
+    expect(tx.admissionApplication.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        data: expect.objectContaining({
+          admissionFee: {
+            status: 'PAID',
+            amountMinor: 250000,
+            method: 'CHEQUE',
+            reference: 'CHQ-004512',
+          },
+        }),
+      }),
+    );
+  });
+
+  it('records CASH for a paid fee without a method and no method for a waived one', async () => {
+    const { service, tx } = setup(matchingSection);
+    await service.confirm(user, scope, 'app-1', dto);
+    await service.confirm(user, scope, 'app-1', {
+      ...dto,
+      admissionFee: { status: 'WAIVED', method: 'BANK' },
+    });
+    const stored = tx.admissionApplication.updateMany.mock.calls.map(
+      ([args]: [{ data: { admissionFee: unknown } }]) => args.data.admissionFee,
+    );
+    expect(stored).toEqual([
+      { status: 'PAID', amountMinor: 500000, method: 'CASH' },
+      { status: 'WAIVED' },
+    ]);
+  });
+
+  it('books nothing for a waived or pending admission fee', async () => {
+    const { service, fees } = setup(matchingSection);
+    await service.confirm(user, scope, 'app-1', {
+      ...dto,
+      admissionFee: { status: 'WAIVED' },
+    });
+    await service.confirm(user, scope, 'app-1', {
+      ...dto,
+      admissionFee: { status: 'PENDING' },
+    });
+    expect(fees.book).not.toHaveBeenCalled();
+    expect(fees.afterCommit).not.toHaveBeenCalled();
   });
 
   it('rejects a section of another class', async () => {

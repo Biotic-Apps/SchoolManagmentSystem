@@ -34,6 +34,6 @@ export class AssignmentInputDto {
 
   /** ISO timestamp; must be in the future. */
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   validUntil?: string;
 }

@@ -83,7 +83,7 @@ export function useChangeSection(id: string) {
   return useApiMutation({
     mutationFn: (input: ChangeSectionInput) => http.post(`/students/${id}/change-section`, input),
     invalidate: INVALIDATE,
-    success: "Section changed",
+    success: "Section and roll number saved",
     toastError: false,
   });
 }

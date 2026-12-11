@@ -39,5 +39,5 @@
     <string name="admin_error_phone">Enter a valid phone number</string>
     <string name="admin_error_url">Enter a full web address, e.g. https://school.edu.pk</string>
     <string name="admin_error_contact">Enter an email or phone number so they can sign in</string>
-    <string name="admin_error_password">At least 8 characters with a letter and a digit</string>
+    <string name="admin_error_password">At least 8 characters with a letter, a number and a special character (e.g. @ # $ %)</string>
 </resources>

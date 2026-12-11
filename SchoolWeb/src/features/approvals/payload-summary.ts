@@ -95,12 +95,28 @@ function pick(payload: Payload, keys: string[]): Payload | null {
   return key ? (payload[key] as Payload) : null;
 }
 
+// One list entry of a change, e.g. an allergy "Peanuts (Severe)" or a contact "Sana (Mother)".
+function entry(value: unknown): string | null {
+  if (typeof value === "string") return value;
+  if (!isRecord(value) || typeof value.name !== "string") return show(value);
+  const detail = [value.severity, value.relation, value.dose].find((item) => typeof item === "string" && item);
+  return detail ? `${value.name} (${humanizeCode(detail as string)})` : value.name;
+}
+
+// Live QA: a health change read "Allergies 0 items -> 1 item"; the approver needs the values.
+function showChange(value: unknown): string | null {
+  if (!Array.isArray(value)) return show(value);
+  if (value.length === 0) return "None";
+  const entries = value.map(entry);
+  return entries.every((item) => item !== null) ? entries.join("; ") : show(value);
+}
+
 function changeLines(payload: Payload): PayloadLine[] | null {
   const before = pick(payload, OLD_KEYS);
   const after = pick(payload, NEW_KEYS);
   if (!after) return null;
   return Object.keys(after)
-    .map((key) => ({ key, from: show(before?.[key]), to: show(after[key]) }))
+    .map((key) => ({ key, from: showChange(before?.[key]), to: showChange(after[key]) }))
     .filter((change) => change.to !== null)
     .map((change) => ({ label: labelFor(change.key, ""), value: `${change.from ?? "—"} → ${change.to}` }));
 }

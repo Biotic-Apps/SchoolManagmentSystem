@@ -2,7 +2,11 @@ import { fullName } from '../../students/student.mapper';
 import { percent } from '../report-table';
 import { str, type ReportQuery } from './report-query';
 
-/** Per section and subject: average %, pass rate and top scorer. */
+/**
+ * Per section and subject: average %, pass rate and top scorer. Only mark
+ * sheets the coordinator accepted count: drafts, returned and not-entered
+ * sheets would show half-entered or empty figures.
+ */
 export const resultsAnalysis: ReportQuery = async ({ prisma, params }) => {
   const examId = str(params, 'examId');
   const exam = await prisma.exam.findUnique({
@@ -10,7 +14,7 @@ export const resultsAnalysis: ReportQuery = async ({ prisma, params }) => {
     select: { name: true },
   });
   const sheets = await prisma.markSheet.findMany({
-    where: { examId },
+    where: { examId, status: 'ACCEPTED' },
     select: {
       paper: { select: { maxMarks: true, passMarks: true } },
       sectionId: true,
@@ -84,7 +88,7 @@ export const resultsAnalysis: ReportQuery = async ({ prisma, params }) => {
       };
     });
   return {
-    title: `Results analysis — ${exam?.name ?? 'Exam'}`,
+    title: `Results analysis — ${exam?.name ?? 'Exam'} (accepted mark sheets)`,
     columns: [
       { key: 'className', header: 'Class' },
       { key: 'sectionName', header: 'Section' },

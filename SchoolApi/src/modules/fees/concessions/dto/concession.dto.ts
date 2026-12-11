@@ -34,7 +34,7 @@ export class CreateConcessionDto {
   /** PERCENT: whole percent 1–100; FIXED: minor units per invoice. */
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER)
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
   value!: number;
 
   @Matches(PERIOD, { message: 'from must be YYYY-MM' })

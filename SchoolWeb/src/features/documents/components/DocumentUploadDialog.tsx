@@ -4,7 +4,7 @@ import { FormDialog } from "@/components/shared/FormDialog";
 import { SelectField } from "@/components/shared/form/SelectField";
 import { TextField } from "@/components/shared/form/TextField";
 import { UploadField } from "@/features/files/components/UploadField";
-import { DOC_TYPE_OPTIONS } from "../options";
+import { docTypeOptions } from "../options";
 import type { DocumentOwnerType } from "../types";
 import { useDocumentUploadForm } from "../use-document-upload-form";
 
@@ -27,7 +27,7 @@ export function DocumentUploadDialog({ ownerType, ownerId, onClose }: DocumentUp
       form={form}
       error={formError}
     >
-      <SelectField name="docType" label="Document type" options={DOC_TYPE_OPTIONS} required />
+      <SelectField name="docType" label="Document type" options={docTypeOptions(ownerType)} required />
       <UploadField name="fileId" label="File" purpose="DOCUMENT" required />
       <TextField name="note" label="Note" placeholder="Optional" />
     </FormDialog>

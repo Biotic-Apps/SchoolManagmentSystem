@@ -4,6 +4,7 @@ import { ChildInputDto } from '../../students/dto/child-input.dto';
 import { PrimaryGuardianInputDto } from '../../students/dto/guardian-input.dto';
 import { MedicalInputDto } from '../../students/dto/medical-input.dto';
 import { ParentLoginDto } from '../../students/dto/parent-login.dto';
+import { AdmissionFeeDto } from './application-input.dto';
 
 export class EntranceTestDto {
   scheduledAt!: string;
@@ -31,6 +32,11 @@ export class ApplicationDto {
   test!: EntranceTestDto | null;
   documents!: DocumentDto[];
   decisionReason!: string | null;
+  /**
+   * What the office recorded at confirmation; a PAID fee is also booked in
+   * finance (invoice and receipt).
+   */
+  admissionFee!: AdmissionFeeDto | null;
   studentId!: string | null;
   createdAt!: string;
 }

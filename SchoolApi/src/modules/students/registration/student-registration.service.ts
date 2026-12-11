@@ -74,6 +74,7 @@ export class StudentRegistrationService {
         bForm: child.bForm,
         photoFileId: child.photoFileId,
         address: child.address,
+        previousSchool: child.previousSchool?.trim() || null,
         admissionDate,
         createdById: input.actorId,
       },

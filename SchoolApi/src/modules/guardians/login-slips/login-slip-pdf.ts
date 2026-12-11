@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../../core/pdf/pdf-document';
 import { toBuffer as qrToBuffer } from 'qrcode';
 import { pdfBuffer } from '../../students/id-card/id-card-pdf';
 
@@ -288,7 +288,11 @@ export async function renderLoginSlips(
   slips: LoginSlipContent[],
   onSlip?: (done: number) => Promise<void>,
 ): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 0, autoFirstPage: false });
+  const doc = createPdfDocument({
+    size: 'A4',
+    margin: 0,
+    autoFirstPage: false,
+  });
   const done = pdfBuffer(doc);
   const codes = new Map<string, Buffer>();
   const pitch = (PAGE_H - 2 * MARGIN) / SLIPS_PER_PAGE;

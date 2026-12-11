@@ -16,7 +16,7 @@ export function TodayTimetableStrip({ periods, href }: { periods: ParentPeriod[]
   return (
     <TodayCard title="Today's classes" icon={Clock} href={href} linkLabel="Timetable">
       {periods.length === 0 ? (
-        <p className="text-label text-fg-muted">No classes today. Weekends and holidays show here as free days.</p>
+        <p className="text-label text-fg-muted">No lessons on the timetable for today.</p>
       ) : (
         <ol className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
           {periods.map((period) => {

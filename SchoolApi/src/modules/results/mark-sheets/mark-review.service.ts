@@ -78,7 +78,7 @@ export class MarkReviewService {
     );
     if (outcome.status === 'APPLIED')
       await this.notifier.submitted(sheet, user.id);
-    return this.sheets.detail(id);
+    return this.sheets.detail(id, true);
   }
 
   async decide(
@@ -126,7 +126,10 @@ export class MarkReviewService {
     });
     if (decision === 'RETURNED')
       await this.notifier.returned(updated, updated.comment);
-    return this.sheets.detail(id);
+    return this.sheets.detail(
+      id,
+      await this.access.canWrite(user, scope, sheet),
+    );
   }
 
   /** Active roster students with neither marks nor Absent on this sheet. */

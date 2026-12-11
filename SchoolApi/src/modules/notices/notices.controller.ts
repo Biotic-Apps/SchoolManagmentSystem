@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -80,6 +81,16 @@ export class NoticesController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<NoticeDto> {
     return this.workflow.publish(user, scope, id);
+  }
+
+  @Delete(':id')
+  @RequirePermission('notices.add')
+  @ApiData(OkDto)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<OkDto> {
+    return this.notices.remove(user, id);
   }
 
   @Post(':id/withdraw')

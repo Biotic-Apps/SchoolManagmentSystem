@@ -1,5 +1,10 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../../core/pdf/pdf-document';
 import { toBuffer as qrToBuffer } from 'qrcode';
+import {
+  DEFAULT_PRIMARY_COLOR,
+  isHexColor,
+} from '../../../core/school-settings/contrast';
+import { fitLine } from './id-card-text';
 
 export interface IdCardContent {
   schoolName: string;
@@ -12,18 +17,38 @@ export interface IdCardContent {
   /** Card version printed in the footer; null on bulk sheets. */
   version: number | null;
   photo: Buffer | null;
+  /** The school's primary colour (#RRGGBB) for the header band. */
+  brandColor?: string | null;
 }
 
 // CR80 card, 85.6 x 54 mm in points.
 export const CARD_WIDTH = 242.6;
 export const CARD_HEIGHT = 153;
-const PRIMARY = '#0B7F74';
 const TEXT = '#1F2A2E';
 const MUTED = '#5F6E72';
 
 /** QR payload scanned at the gate / pickup. */
 export const idCardQr = (publicId: string): Promise<Buffer> =>
   qrToBuffer(`ESCHOOL:STUDENT:${publicId}`, { margin: 0, width: 160 });
+
+/** Writes `text` on one line at (x, y), shrunk or cut to fit `width`. */
+function fittedText(
+  doc: PDFKit.PDFDocument,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  sizes: { max: number; min: number },
+): void {
+  const line = fitLine(
+    (value, size) => doc.fontSize(size).widthOfString(value),
+    text,
+    width,
+    sizes.max,
+    sizes.min,
+  );
+  doc.fontSize(line.size).text(line.text, x, y, { lineBreak: false });
+}
 
 /** Draws one card with its top-left corner at (x, y). */
 export function drawIdCard(
@@ -37,18 +62,20 @@ export function drawIdCard(
   const H = CARD_HEIGHT;
   doc.save();
   doc.rect(x, y, W, H).clip();
-  doc.rect(x, y, W, 34).fill(PRIMARY);
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(11);
-  doc.text(content.schoolName, x + 10, y + 7, {
-    width: W - 20,
-    lineBreak: false,
-    ellipsis: true,
+  const header =
+    content.brandColor && isHexColor(content.brandColor)
+      ? content.brandColor
+      : DEFAULT_PRIMARY_COLOR;
+  doc.rect(x, y, W, 34).fill(header);
+  doc.fillColor('#FFFFFF').font('Helvetica-Bold');
+  fittedText(doc, content.schoolName, x + 10, y + 7, W - 20, {
+    max: 11,
+    min: 8,
   });
-  doc.font('Helvetica').fontSize(7.5);
-  doc.text(content.branchName, x + 10, y + 21, {
-    width: W - 20,
-    lineBreak: false,
-    ellipsis: true,
+  doc.font('Helvetica');
+  fittedText(doc, content.branchName, x + 10, y + 21, W - 20, {
+    max: 7.5,
+    min: 6.5,
   });
 
   doc
@@ -64,24 +91,24 @@ export function drawIdCard(
     });
   }
 
-  doc.fillColor(TEXT).font('Helvetica-Bold').fontSize(10);
-  doc.text(content.studentName, x + 74, y + 46, {
-    width: 110,
-    lineBreak: false,
-    ellipsis: true,
+  // Text column between the photo and the QR code.
+  const textWidth = 104;
+  doc.fillColor(TEXT).font('Helvetica-Bold');
+  fittedText(doc, content.studentName, x + 74, y + 46, textWidth, {
+    max: 10,
+    min: 7,
   });
   doc.font('Helvetica').fontSize(8).fillColor(MUTED);
   doc.text('Class', x + 74, y + 62, { lineBreak: false });
   doc.text('Admission No', x + 74, y + 84, { lineBreak: false });
-  doc.fillColor(TEXT).fontSize(8.5);
-  doc.text(content.classLabel, x + 74, y + 71, {
-    width: 110,
-    lineBreak: false,
-    ellipsis: true,
+  doc.fillColor(TEXT);
+  fittedText(doc, content.classLabel, x + 74, y + 71, textWidth, {
+    max: 8.5,
+    min: 7,
   });
-  doc.text(content.admissionNo, x + 74, y + 93, {
-    width: 110,
-    lineBreak: false,
+  fittedText(doc, content.admissionNo, x + 74, y + 93, textWidth, {
+    max: 8.5,
+    min: 7,
   });
 
   doc.image(qr, x + W - 58, y + 46, { width: 48 });
@@ -114,7 +141,7 @@ export function pdfBuffer(doc: PDFKit.PDFDocument): Promise<Buffer> {
 /** Renders a one-page student ID card (backendFlows.md §3.4). */
 export async function renderIdCard(content: IdCardContent): Promise<Buffer> {
   const qr = await idCardQr(content.publicId);
-  const doc = new PDFDocument({ size: [CARD_WIDTH, CARD_HEIGHT], margin: 0 });
+  const doc = createPdfDocument({ size: [CARD_WIDTH, CARD_HEIGHT], margin: 0 });
   const done = pdfBuffer(doc);
   drawIdCard(doc, 0, 0, content, qr);
   doc.end();

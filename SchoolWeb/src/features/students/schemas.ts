@@ -37,6 +37,7 @@ export const editStudentSchema = z.object({
   bForm: childSchema.shape.bForm,
   photoFileId: z.string(),
   address: optionalText(255),
+  previousSchool: childSchema.shape.previousSchool,
 });
 export type EditStudentValues = z.infer<typeof editStudentSchema>;
 
@@ -49,6 +50,7 @@ export const editStudentDefaults = (student: StudentDetail): EditStudentValues =
   bForm: "",
   photoFileId: "",
   address: student.address ?? "",
+  previousSchool: student.previousSchool ?? "",
 });
 
 export const toStudentUpdate = (values: EditStudentValues): StudentUpdate => ({
@@ -59,4 +61,5 @@ export const toStudentUpdate = (values: EditStudentValues): StudentUpdate => ({
   bForm: blankToUndefined(values.bForm),
   photoFileId: blankToUndefined(values.photoFileId),
   address: values.address.trim(),
+  previousSchool: values.previousSchool.trim(),
 });

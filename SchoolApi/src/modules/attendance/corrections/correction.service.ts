@@ -11,6 +11,13 @@ import type { CorrectionInputDto } from '../dto/register-input.dto';
 import type { CorrectionDto } from '../dto/register.dto';
 import { RegisterAccessService } from '../register-access.service';
 import { correctionApprover } from './correction-approver';
+import { printDate } from '../../fees/challans/challan-data';
+
+/** `HALF_DAY` → `Half day` for approval titles. */
+const statusWords = (status: string): string => {
+  const words = status.toLowerCase().replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /** Changes to a submitted/locked register go through principal approval. */
 @Injectable()
@@ -66,7 +73,7 @@ export class CorrectionService {
             schoolId: section.schoolId,
             branchId: route.branchId,
             requestedById: user.id,
-            title: `Attendance correction: ${name} ${formatDate(entry.register.date)} ${entry.status} -> ${dto.newStatus}`,
+            title: `Attendance correction: ${name}, ${printDate(entry.register.date)}, ${statusWords(entry.status)} to ${statusWords(dto.newStatus)}`,
             // Shown in the approval drawer: who, which day, old → new, why.
             payload: {
               correctionId: correction.id,

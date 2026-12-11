@@ -11,7 +11,7 @@ export function StudentActions({ onAction }: { onAction: (action: StudentAction)
       </Button>
       <Button variant="secondary" size="sm" onClick={() => onAction("section")}>
         <Shuffle />
-        Change section
+        Section / roll no
       </Button>
       <Button variant="secondary" size="sm" onClick={() => onAction("transfer")}>
         <ArrowRightLeft />

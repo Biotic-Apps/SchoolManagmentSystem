@@ -35,4 +35,10 @@ export class SystemHealthDto {
   @ApiProperty({ nullable: true, type: String, format: 'date-time' })
   lastRestoreVerified!: string | null;
   @ApiProperty() version!: string;
+  /** Channels with no real provider: messages are only logged, never delivered. */
+  @ApiProperty({
+    isArray: true,
+    enum: ['EMAIL', 'SMS', 'WHATSAPP', 'PUSH'],
+  })
+  logOnlyChannels!: ('EMAIL' | 'SMS' | 'WHATSAPP' | 'PUSH')[];
 }

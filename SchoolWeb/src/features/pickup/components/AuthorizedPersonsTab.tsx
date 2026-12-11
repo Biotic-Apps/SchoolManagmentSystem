@@ -1,11 +1,10 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { FormProvider } from "react-hook-form";
-import { EmptyState } from "@/components/shared/EmptyState";
 import { Card, CardContent } from "@/components/ui/Card";
 import { StudentSearchField } from "@/features/students/components/StudentSearchField";
 import { usePickupLookup } from "../use-pickup-lookup";
+import { PendingPickupPersons } from "./PendingPickupPersons";
 import { PickupPersonsTab } from "./PickupPersonsTab";
 
 export function AuthorizedPersonsTab({ branchId }: { branchId: string }) {
@@ -25,11 +24,9 @@ export function AuthorizedPersonsTab({ branchId }: { branchId: string }) {
         </Card>
       ) : (
         <Card>
-          <EmptyState
-            icon={Search}
-            title="Search for a student"
-            description="See and verify the people authorized to collect them."
-          />
+          <CardContent>
+            <PendingPickupPersons branchId={branchId} />
+          </CardContent>
         </Card>
       )}
     </div>

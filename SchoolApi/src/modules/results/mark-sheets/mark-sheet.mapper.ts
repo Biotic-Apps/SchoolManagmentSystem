@@ -24,11 +24,17 @@ export class MarkSheetMapper {
     private readonly roster: RosterService,
   ) {}
 
-  async one(sheet: SheetRow): Promise<MarkSheetDto> {
-    return (await this.many([sheet], true))[0];
+  async one(sheet: SheetRow, canWrite: boolean): Promise<MarkSheetDto> {
+    const writable = new Set(canWrite ? [sheet.id] : []);
+    return (await this.many([sheet], writable, true))[0];
   }
 
-  async many(sheets: SheetRow[], withRows = false): Promise<MarkSheetDto[]> {
+  /** `writable`: ids of the sheets the caller may enter marks on. */
+  async many(
+    sheets: SheetRow[],
+    writable: ReadonlySet<string>,
+    withRows = false,
+  ): Promise<MarkSheetDto[]> {
     const [classes, sections, subjects, staff, rosters] = await Promise.all([
       this.lookup.classes(sheets.map((s) => s.paper.classId)),
       this.lookup.sections(sheets.map((s) => s.sectionId)),
@@ -61,6 +67,7 @@ export class MarkSheetMapper {
         total: roster.length,
         comment: sheet.comment,
         approvalId: sheet.approvalId,
+        canWrite: writable.has(sheet.id),
         rows: withRows
           ? roster.map((r) => {
               const mark = marks.get(r.studentId);

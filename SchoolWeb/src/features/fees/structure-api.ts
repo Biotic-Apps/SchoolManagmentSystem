@@ -34,6 +34,29 @@ export function useCreateFeeHead() {
   });
 }
 
+export function useUpdateFeeHead() {
+  return useApiMutation({
+    mutationFn: withRowFlash(
+      async ({ id, input }: { id: string; input: Omit<FeeHeadInput, "schoolId"> }) =>
+        (await http.patch<FeeHead>(`/fee-heads/${id}`, input)).data,
+      (head) => head.id,
+    ),
+    invalidate: [feesKeys.all],
+    success: "Fee head updated",
+    toastError: false,
+  });
+}
+
+/** Archive (no longer offered for plans, invoices, concessions) or restore a fee head. */
+export function useFeeHeadStatus() {
+  return useApiMutation({
+    mutationFn: ({ id, archive }: { id: string; archive: boolean }) =>
+      http.post<FeeHead>(`/fee-heads/${id}/${archive ? "archive" : "restore"}`),
+    invalidate: [feesKeys.all],
+    success: (_, vars) => (vars.archive ? "Fee head archived" : "Fee head restored"),
+  });
+}
+
 export function useFeePlans(branchId: string | null, sessionId: string | null) {
   const params = { branchId, sessionId };
   return useQuery({

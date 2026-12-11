@@ -8,6 +8,7 @@ import type { Scope } from '../../../core/rbac/scope/scope';
 import { DiaryService } from '../../diary/diary.service';
 import { FeeSummaryService } from '../../fees/student-fees/fee-summary.service';
 import { childNoticeFilter } from '../../notices/notice-child-filter';
+import { liveNoticeWhere } from '../../notices/notice-live-audience';
 import { StudentPlacementService } from '../../school-day/student-placement.service';
 import { WeekViewService } from '../../timetable/week-view.service';
 import { noticeQuery, toNoticeBrief } from '../daily/briefs';
@@ -64,7 +65,7 @@ export class ParentHomeService {
       this.stats.latestResult(studentId),
       this.stats.homework(child.sectionId, studentId, day),
       this.weeks.forMe(user, scope, date, studentId),
-      this.diary.list(scope, {
+      this.diary.list(user, scope, {
         sectionId: child.sectionId,
         from: formatDate(new Date(day.getTime() - RECENT_DIARY_DAYS * DAY_MS)),
         to: date,
@@ -92,9 +93,12 @@ export class ParentHomeService {
 
   /** Notices of the selected child only (not those of the parent's other children). */
   private async childNotices(userId: string, studentId: string, day: Date) {
-    const only = await childNoticeFilter(this.prisma, userId, studentId);
-    return this.prisma.noticeRecipient.findMany(
-      noticeQuery(userId, day, 5, only ?? undefined),
+    const [only, joined] = await Promise.all([
+      childNoticeFilter(this.prisma, userId, studentId),
+      liveNoticeWhere(this.prisma, userId, day),
+    ]);
+    return this.prisma.notice.findMany(
+      noticeQuery(userId, day, 5, only ?? undefined, joined),
     );
   }
 }

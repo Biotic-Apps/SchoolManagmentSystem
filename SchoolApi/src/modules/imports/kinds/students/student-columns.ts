@@ -107,5 +107,5 @@ export const STUDENT_COLUMNS: ColumnSpec[] = [
 
 export const STUDENT_NOTES = [
   'One row per student. Students are enrolled (ACTIVE) in the section of the session chosen on upload.',
-  'A guardian with the same phone already in the school is reused and linked as the primary guardian.',
+  'A guardian with the same CNIC or phone already in the school is reused and linked as the primary guardian; a CNIC and phone of two different guardians are refused.',
 ];

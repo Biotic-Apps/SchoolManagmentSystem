@@ -19,7 +19,7 @@ interface KpiTileProps {
   hint?: ReactNode;
   icon: LucideIcon;
   tone?: IconTileTone;
-  /** Whole tile opens this page. */
+  /** The tile opens this page (all of it, or the figures when there is a footer action). */
   href?: string | null;
   /** Action under the figures (e.g. download challan). */
   footer?: ReactNode;
@@ -46,10 +46,14 @@ export function KpiTile({ label, value, hint, icon, tone = "neutral", href, foot
       </div>
     </>
   );
+  // With a footer action the link covers only the figures, so the action keeps its own tap target.
+  const cover = footer
+    ? "rounded-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    : "after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary";
   return (
-    <Card interactive={!!href && !footer} className="relative flex h-full flex-col gap-2 p-4 sm:gap-3 sm:p-5">
-      {href && !footer ? (
-        <Link href={href} className="flex flex-1 flex-col justify-between gap-2 outline-none sm:gap-3 after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-primary">
+    <Card interactive={!!href} className="relative flex h-full flex-col gap-2 p-4 sm:gap-3 sm:p-5">
+      {href ? (
+        <Link href={href} className={cn("flex flex-1 flex-col justify-between gap-2 outline-none sm:gap-3", cover)}>
           {body}
         </Link>
       ) : (

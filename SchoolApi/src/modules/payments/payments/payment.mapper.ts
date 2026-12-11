@@ -1,5 +1,6 @@
 import type { Prisma } from '../../../generated/prisma/client';
 import { formatDate } from '../../../core/common/dates';
+import { refundableMinor } from '../refunds/refundable';
 import type { PaymentDto } from './dto/payment.dto';
 
 export const PAYMENT_INCLUDE = {
@@ -8,11 +9,31 @@ export const PAYMENT_INCLUDE = {
     include: { invoice: { select: { invoiceNo: true } } },
     orderBy: { createdAt: 'asc' },
   },
+  // Rejected refunds change nothing; pending ones are promised, approved ones paid out.
+  refunds: {
+    where: { status: { in: ['PENDING', 'APPROVED'] } },
+    select: { amountMinor: true, status: true },
+  },
 } satisfies Prisma.PaymentInclude;
 
 export type PaymentRow = Prisma.PaymentGetPayload<{
   include: typeof PAYMENT_INCLUDE;
 }>;
+
+/** Refund totals of one payment: paid out, and what a new request may still take. */
+export function refundFigures(
+  unallocatedMinor: bigint,
+  refunds: readonly { amountMinor: bigint; status: string }[],
+): { refundedMinor: number; refundableMinor: number } {
+  const sum = (status: string) =>
+    refunds
+      .filter((r) => r.status === status)
+      .reduce((total, r) => total + r.amountMinor, 0n);
+  return {
+    refundedMinor: Number(sum('APPROVED')),
+    refundableMinor: Number(refundableMinor(unallocatedMinor, sum('PENDING'))),
+  };
+}
 
 export function toPaymentDto(
   row: PaymentRow,
@@ -28,6 +49,7 @@ export function toPaymentDto(
     },
     amountMinor: Number(row.amountMinor),
     unallocatedMinor: Number(row.unallocatedMinor),
+    ...refundFigures(row.unallocatedMinor, row.refunds),
     method: row.method,
     reference: row.reference,
     receivedOn: formatDate(row.receivedOn),

@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { ApprovalService } from '../../../core/approvals/approval.service';
 import { AuditService } from '../../../core/audit/audit.service';
 import { parseDate } from '../../../core/common/dates';
+import { ErrorCode } from '../../../core/common/errors/error-code.enum';
 import {
   conflict,
+  domainError,
   invalid,
   notFound,
 } from '../../../core/common/errors/errors';
@@ -30,7 +32,8 @@ export interface ChildLinkPayload {
   linkId: string;
 }
 
-const NO_MATCH = 'No student matches these details';
+// A full sentence: notFound() would append "not found" (live QA copy).
+const NO_MATCH = 'No student matches this admission number and date of birth';
 
 /**
  * security.md §4: admission no + DOB + OTP to the phone already on the
@@ -69,7 +72,7 @@ export class ChildLinkRequestService {
       },
     });
     if (!student || student.dob.getTime() !== parseDate(dto.dob).getTime())
-      throw notFound(NO_MATCH);
+      throw domainError(ErrorCode.NOT_FOUND, NO_MATCH);
     const phone = student.guardianLinks[0]?.guardian.phone;
     if (!phone)
       throw conflict('The student has no registered phone; contact the school');

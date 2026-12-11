@@ -28,7 +28,7 @@ function setup(eventIds: string[], runIds: string[]) {
 describe('RetentionProcessor', () => {
   it('deletes only dispatched events and finished job runs past retention', async () => {
     const { processor, prisma } = setup(['e1'], ['r1', 'r2']);
-    await processor.process(new Date('2026-12-09T00:00:00Z'));
+    await processor.purge(new Date('2026-12-09T00:00:00Z'));
 
     const [[eventQuery]] = prisma.domainEvent.findMany.mock.calls as [
       [{ where: { status: string; dispatchedAt: { lt: Date } } }],
@@ -46,6 +46,13 @@ describe('RetentionProcessor', () => {
     ]);
     expect(prisma.domainEvent.deleteMany).toHaveBeenCalledTimes(1);
     expect(prisma.jobRun.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs with the scheduled job data the runner passes', async () => {
+    const { processor, prisma } = setup([], []);
+    // JobRunner calls process(job.data); a scheduled run's data is `{}`.
+    await (processor as { process(data: unknown): Promise<void> }).process({});
+    expect(prisma.domainEvent.findMany).toHaveBeenCalled();
   });
 
   it('does nothing when there is nothing old', async () => {

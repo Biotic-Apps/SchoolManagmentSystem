@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { invalid, notFound } from '../../../core/common/errors/errors';
+import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import type { Scope } from '../../../core/rbac/scope/scope';
 import { ExamAccessService } from '../shared/exam-access.service';
@@ -26,24 +27,31 @@ export class MarkSheetsService {
   ) {}
 
   async list(
+    user: AuthUser,
     scope: Scope,
     examId: string,
     query: MarkSheetQueryDto,
   ): Promise<MarkSheetDto[]> {
-    return this.mapper.many(await this.visible(scope, examId, query));
+    const sheets = await this.visible(scope, examId, query);
+    const writable = await this.access.writableIds(user, scope, sheets);
+    return this.mapper.many(sheets, writable);
   }
 
-  async get(scope: Scope, id: string): Promise<MarkSheetDto> {
+  async get(user: AuthUser, scope: Scope, id: string): Promise<MarkSheetDto> {
     const { sheet } = await this.access.read(scope, id);
-    return this.mapper.one(sheet);
+    return this.mapper.one(
+      sheet,
+      await this.access.canWrite(user, scope, sheet),
+    );
   }
 
-  async detail(id: string): Promise<MarkSheetDto> {
+  /** The sheet after an action; `canWrite` as the caller's access decided. */
+  async detail(id: string, canWrite: boolean): Promise<MarkSheetDto> {
     const sheet = await this.prisma.markSheet.findUniqueOrThrow({
       where: { id },
       include: SHEET_INCLUDE,
     });
-    return this.mapper.one(sheet);
+    return this.mapper.one(sheet, canWrite);
   }
 
   async completeness(
@@ -52,7 +60,7 @@ export class MarkSheetsService {
     branchId?: string,
   ): Promise<CompletenessRowDto[]> {
     const sheets = await this.visible(scope, examId, {}, branchId);
-    const dtos = await this.mapper.many(sheets);
+    const dtos = await this.mapper.many(sheets, new Set());
     return dtos
       .map((d) => ({
         sheetId: d.id,

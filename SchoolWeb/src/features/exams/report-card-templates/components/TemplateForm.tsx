@@ -17,6 +17,7 @@ import {
   templateSchema,
   templateDefaults,
   templateToValues,
+  PAPER_SIZES,
   valuesToInput,
   type TemplateFormValues,
 } from "../template-schema";
@@ -32,11 +33,7 @@ const ORIENTATION_OPTIONS = [
   { id: "landscape", name: "Landscape" },
 ];
 
-const PAPER_SIZE_OPTIONS = [
-  { id: "A4", name: "A4" },
-  { id: "Letter", name: "Letter" },
-  { id: "Legal", name: "Legal" },
-];
+const PAPER_SIZE_OPTIONS = PAPER_SIZES.map((size) => ({ id: size, name: size }));
 
 export function TemplateForm({ template, onClose }: TemplateFormProps) {
   const save = useSaveReportCardTemplate();

@@ -4,7 +4,14 @@ import type { ChildInput, Gender, GuardianEntry, MedicalInfo, PersonRef } from "
 
 export type StudentStatus = "ACTIVE" | "WITHDRAWN" | "TRANSFERRED" | "GRADUATED";
 
-export type EnrollmentStatus = "ACTIVE" | "WITHDRAWN" | "TRANSFERRED_OUT" | "PROMOTED" | "REPEATED" | "GRADUATED";
+export type EnrollmentStatus =
+  | "ACTIVE"
+  | "WITHDRAWN"
+  | "TRANSFERRED_OUT"
+  | "SECTION_CHANGED"
+  | "PROMOTED"
+  | "REPEATED"
+  | "GRADUATED";
 
 export interface StudentSummary {
   id: string;
@@ -44,6 +51,7 @@ export interface StudentDetail extends StudentSummary {
   /** Masked unless the caller holds people.sensitive.view. */
   bForm: string | null;
   address: string | null;
+  previousSchool: string | null;
   admissionDate: string | null;
   enrollment: Enrollment | null;
   guardians: GuardianLink[];
@@ -67,6 +75,7 @@ export interface StudentUpdate {
   bForm?: string;
   photoFileId?: string;
   address?: string;
+  previousSchool?: string;
 }
 
 export interface WithdrawInput {
@@ -78,6 +87,8 @@ export interface ChangeSectionInput {
   sectionId: string;
   effectiveDate: string;
   reason: string;
+  /** Omit to take the next free roll number of the section. */
+  rollNo?: number;
 }
 
 export interface TransferRequestInput {

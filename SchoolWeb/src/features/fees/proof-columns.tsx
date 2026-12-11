@@ -15,7 +15,19 @@ export function proofColumns({ withStudent = true } = {}): DataTableColumn<Payme
     { id: "method", header: "Method", className: "whitespace-nowrap", cell: (row) => proofMethodLabel(row.method) },
     { id: "reference", header: "Reference", className: "min-w-28", cell: (row) => row.reference || EMPTY_VALUE },
     { id: "submitted", header: "Submitted", className: "whitespace-nowrap", cell: (row) => formatDateTime(row.createdAt) },
-    { id: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
+    {
+      id: "status",
+      header: "Status",
+      className: "min-w-28",
+      cell: (row) => (
+        <>
+          <StatusBadge status={row.status} />
+          {row.status === "REJECTED" && row.rejectReason ? (
+            <span className="mt-1 block text-caption text-fg-muted">{row.rejectReason}</span>
+          ) : null}
+        </>
+      ),
+    },
   ];
   return withStudent ? columns : columns.filter((column) => column.id !== "student");
 }

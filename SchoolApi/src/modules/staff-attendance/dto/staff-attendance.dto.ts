@@ -91,6 +91,9 @@ export class StaffAttendanceRowDto {
 export class StaffAttendanceDayDto {
   branchId!: string;
   date!: string;
+  /** Set when a finalised payroll run freezes the month; the register is read-only. */
+  @ApiProperty({ type: String, nullable: true })
+  lockedReason!: string | null;
   entries!: StaffAttendanceRowDto[];
 }
 

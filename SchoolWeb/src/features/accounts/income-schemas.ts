@@ -9,7 +9,7 @@ export const incomeSchema = z.object({
   title: requiredText("a title", 150),
   description: optionalText(500),
   amount: moneyText("the amount"),
-  receivedOn: isoDate,
+  receivedOn: isoDate.refine((value) => value <= todayIso(), { message: "The date received can't be in the future" }),
   receiptFileId: z.string(),
   notes: optionalText(1000),
 });

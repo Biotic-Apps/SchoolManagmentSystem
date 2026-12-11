@@ -6,6 +6,7 @@ import type { CreatedUser } from "../types";
 import { useAssignmentOptions } from "../use-assignment-options";
 import { useCreateUserForm } from "../use-create-user-form";
 import { AssignmentsBuilder } from "./AssignmentsBuilder";
+import { NewPasswordField } from "@/features/auth/components/NewPasswordField";
 
 interface CreateUserDialogProps {
   onClose: () => void;
@@ -33,12 +34,11 @@ export function CreateUserDialog({ onClose, onCreated }: CreateUserDialogProps) 
         <TextField name="name" label="Full name" required className="sm:col-span-2" />
         <TextField name="email" label="Email" type="email" autoComplete="off" />
         <TextField name="phone" label="Phone" type="tel" autoComplete="off" />
-        <TextField
+        <NewPasswordField
           name="password"
           label="Initial password"
-          type="password"
-          autoComplete="new-password"
           className="sm:col-span-2"
+          hideHintsWhenEmpty
           hint="Optional. Leave empty to generate a temporary password. Either way, the user must change it at first sign-in."
         />
       </div>

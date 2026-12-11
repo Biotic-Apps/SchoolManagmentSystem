@@ -58,6 +58,26 @@ export class MeRepository {
     });
   }
 
+  /** Which of the new login email / phone another account already uses. */
+  async contactsTaken(
+    id: string,
+    contact: { email?: string; phone?: string },
+  ): Promise<{ email: boolean; phone: boolean }> {
+    const or = [
+      ...(contact.email ? [{ email: contact.email }] : []),
+      ...(contact.phone ? [{ phone: contact.phone }] : []),
+    ];
+    if (or.length === 0) return { email: false, phone: false };
+    const rows = await this.prisma.user.findMany({
+      where: { OR: or, NOT: { id } },
+      select: { email: true, phone: true },
+    });
+    return {
+      email: !!contact.email && rows.some((r) => r.email === contact.email),
+      phone: !!contact.phone && rows.some((r) => r.phone === contact.phone),
+    };
+  }
+
   updateUser(
     id: string,
     data: { name?: string; email?: string; phone?: string },

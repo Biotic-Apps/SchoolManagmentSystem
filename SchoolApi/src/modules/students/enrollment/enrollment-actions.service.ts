@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../../core/audit/audit.service';
 import { parseDate } from '../../../core/common/dates';
 import { conflict, invalid } from '../../../core/common/errors/errors';
+import { schoolDate } from '../../../core/common/school-time';
 import type { AuthUser } from '../../../core/common/types/auth-user';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import { LeaverInvoicesService } from '../../finance-core/leaver-invoices.service';
@@ -11,11 +12,13 @@ import type {
   WithdrawStudentDto,
 } from '../dto/enrollment-actions.dto';
 import type { EnrollmentDto } from '../dto/student.dto';
+import { IdCardService } from '../id-card/id-card.service';
 import { StudentAccessService } from '../student-access.service';
 import { toEnrollmentDto } from '../student.mapper';
 import type { StudentRow } from '../students.repository';
 import { ENROLLMENT_INCLUDE } from '../students.repository';
 import { EnrollmentWriter } from './enrollment-writer';
+import { sectionChangeMode } from './section-change';
 
 @Injectable()
 export class EnrollmentActionsService {
@@ -25,6 +28,7 @@ export class EnrollmentActionsService {
     private readonly writer: EnrollmentWriter,
     private readonly audit: AuditService,
     private readonly leavers: LeaverInvoicesService,
+    private readonly idCards: IdCardService,
   ) {}
 
   async withdraw(
@@ -84,7 +88,11 @@ export class EnrollmentActionsService {
     return toEnrollmentDto(row);
   }
 
-  /** Same session and branch; the enrollment row moves (history in audit). */
+  /**
+   * Same session and branch. A move closes the current enrollment on the
+   * effective date and opens one in the new section, so the history keeps
+   * both; a roll-number fix or a same-day correction edits the row.
+   */
   async changeSection(
     user: AuthUser,
     scope: Scope,
@@ -103,33 +111,71 @@ export class EnrollmentActionsService {
     ) {
       throw invalid('Target section must be in the same session and branch');
     }
-    if (target.id === current.sectionId && dto.rollNo === undefined)
-      throw invalid('Student is already in this section');
+    const effective = parseDate(dto.effectiveDate);
+    const mode = sectionChangeMode({
+      current,
+      targetSectionId: target.id,
+      effective,
+      today: parseDate(schoolDate()),
+      rollNo: dto.rollNo,
+    });
 
     const row = await this.prisma.$transaction(async (tx) => {
-      const seat = await this.writer.reserveSeat(tx, target.id, {
-        rollNo: dto.rollNo,
-        excludeEnrollmentId: current.id,
-      });
-      return tx.enrollment.update({
-        where: { id: current.id },
+      if (mode === 'CORRECT') {
+        const seat = await this.writer.reserveSeat(tx, target.id, {
+          rollNo: dto.rollNo,
+          excludeEnrollmentId: current.id,
+        });
+        return tx.enrollment.update({
+          where: { id: current.id },
+          data: {
+            sectionId: target.id,
+            rollNo: seat.rollNo,
+            reason: dto.reason,
+            updatedById: user.id,
+          },
+          include: ENROLLMENT_INCLUDE,
+        });
+      }
+      const ended = await tx.enrollment.updateMany({
+        where: { id: current.id, status: 'ACTIVE' },
         data: {
-          sectionId: target.id,
-          rollNo: seat.rollNo,
+          status: 'SECTION_CHANGED',
+          endDate: effective,
           reason: dto.reason,
           updatedById: user.id,
         },
+      });
+      if (ended.count === 0) throw conflict('Student has no active enrollment');
+      const created = await this.writer.enroll(tx, {
+        studentId,
+        sectionId: target.id,
+        startDate: effective,
+        actorId: user.id,
+        rollNo: dto.rollNo,
+        reason: dto.reason,
+      });
+      return tx.enrollment.findUniqueOrThrow({
+        where: { id: created.id },
         include: ENROLLMENT_INCLUDE,
       });
     });
+    // The card prints the class: the newest one must not show the old section.
+    if (row.sectionId !== current.sectionId)
+      await this.idCards.refresh(student.schoolId, studentId, user.id);
     this.audit.stage({
       action: 'student.change_section',
       entityType: 'Student',
       entityId: studentId,
       schoolId: student.schoolId,
       branchId: current.branchId,
-      before: { sectionId: current.sectionId, rollNo: current.rollNo },
+      before: {
+        enrollmentId: current.id,
+        sectionId: current.sectionId,
+        rollNo: current.rollNo,
+      },
       after: {
+        enrollmentId: row.id,
         sectionId: row.sectionId,
         rollNo: row.rollNo,
         effectiveDate: dto.effectiveDate,

@@ -14,7 +14,7 @@ describe('assertExpenseDates', () => {
     }
     expect(error).toMatchObject({
       code: ErrorCode.VALIDATION_FAILED,
-      message: 'billDate cannot be in the future',
+      message: 'The bill date cannot be in the future',
     });
   });
 

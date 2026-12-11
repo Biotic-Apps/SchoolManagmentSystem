@@ -54,7 +54,12 @@ export class ConcessionsService {
     const feeHeadId = dto.feeHeadId ?? null;
     if (feeHeadId) {
       const head = await this.prisma.feeHead.findFirst({
-        where: { id: feeHeadId, schoolId: student.schoolId, system: false },
+        where: {
+          id: feeHeadId,
+          schoolId: student.schoolId,
+          status: 'ACTIVE',
+          system: false,
+        },
       });
       if (!head) throw invalid('Unknown fee head');
     }

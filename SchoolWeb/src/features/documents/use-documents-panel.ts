@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useCan } from "@/features/auth/use-can";
 import { errorMessage } from "@/lib/error-messages";
 import { useDialogState } from "@/lib/use-dialog-state";
-import { useDocuments, useRejectDocument, useVerifyDocument } from "./api";
+import { useDeleteDocument, useDocuments, useRejectDocument, useVerifyDocument } from "./api";
 import { documentColumns } from "./document-columns";
 import { editPermission, verifyPermission } from "./options";
 import type { DocumentOwnerType, SchoolDocument } from "./types";
@@ -20,8 +20,10 @@ export function useDocumentsPanel({ ownerType, ownerId, readOnly }: PanelOptions
   const upload = useDialogState<true>();
   const verifyTarget = useDialogState<SchoolDocument>();
   const rejectTarget = useDialogState<SchoolDocument>();
+  const deleteTarget = useDialogState<SchoolDocument>();
   const verify = useVerifyDocument();
   const reject = useRejectDocument();
+  const remove = useDeleteDocument();
   const [rejectError, setRejectError] = useState<string | null>(null);
 
   const canUpload = !readOnly && can(editPermission(ownerType));
@@ -32,8 +34,9 @@ export function useDocumentsPanel({ ownerType, ownerId, readOnly }: PanelOptions
       documentColumns({
         onVerify: canVerify ? verifyTarget.show : undefined,
         onReject: canVerify ? rejectTarget.show : undefined,
+        onDelete: canUpload ? deleteTarget.show : undefined,
       }),
-    [canVerify, verifyTarget.show, rejectTarget.show],
+    [canVerify, canUpload, verifyTarget.show, rejectTarget.show, deleteTarget.show],
   );
 
   const confirmVerify = (note: string) => {
@@ -50,6 +53,10 @@ export function useDocumentsPanel({ ownerType, ownerId, readOnly }: PanelOptions
     );
   };
 
+  const confirmDelete = () => {
+    if (deleteTarget.item) remove.mutate(deleteTarget.item.id, { onSuccess: deleteTarget.close });
+  };
+
   return {
     query,
     rows: query.data,
@@ -60,6 +67,9 @@ export function useDocumentsPanel({ ownerType, ownerId, readOnly }: PanelOptions
     rejectTarget,
     confirmVerify,
     confirmReject,
+    deleteTarget,
+    confirmDelete,
+    deleting: remove.isPending,
     verifying: verify.isPending,
     rejecting: reject.isPending,
     rejectError,

@@ -27,6 +27,7 @@ function setup(
     manage: jest
       .fn()
       .mockResolvedValue({ sheet, exam: { status: examStatus } }),
+    canWrite: jest.fn().mockResolvedValue(true),
   };
   const roster = {
     of: jest.fn().mockResolvedValue([

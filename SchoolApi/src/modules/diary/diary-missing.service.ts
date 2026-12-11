@@ -3,7 +3,7 @@ import { parseDate } from '../../core/common/dates';
 import { notFound } from '../../core/common/errors/errors';
 import { isoWeekday, today } from '../../core/common/week';
 import { PrismaService } from '../../core/prisma/prisma.service';
-import type { Scope } from '../../core/rbac/scope/scope';
+import { type Scope, subjectSectionKey } from '../../core/rbac/scope/scope';
 import type { MissingDiaryDto } from './dto/diary.dto';
 
 /** Published timetable slots of the day without a PUBLISHED diary entry. */
@@ -15,6 +15,8 @@ export class DiaryMissingService {
     scope: Scope,
     branchId: string,
     date?: string,
+    /** Teachers: only the subjects they teach (owner rule 2026-12-11). */
+    ownSubjects = false,
   ): Promise<MissingDiaryDto[]> {
     const branch = await this.prisma.branch.findUnique({
       where: { id: branchId },
@@ -22,6 +24,12 @@ export class DiaryMissingService {
     if (!branch || scope.guardian) throw notFound('Branch');
     scope.assertReadBranch(branch);
     const rows = await this.missing(branchId, date ? parseDate(date) : today());
+    if (ownSubjects)
+      return rows.filter((r) =>
+        scope.subjectSectionKeys.has(
+          subjectSectionKey(r.sectionId, r.subject.id),
+        ),
+      );
     return scope.sectionLimited
       ? rows.filter((r) => scope.sectionIds.has(r.sectionId))
       : rows;

@@ -20,9 +20,10 @@ const PROFILE = {
   mustChangePassword: false,
 };
 
-function setup(profile = PROFILE, passwordOk = true) {
+function setup(profile = PROFILE, passwordOk = true, taken = false) {
   const repository = {
     findUser: jest.fn().mockResolvedValue(profile),
+    contactsTaken: jest.fn().mockResolvedValue({ email: taken, phone: false }),
     credentials: jest
       .fn()
       .mockResolvedValue({ passwordHash: 'hash', lockedUntil: null }),
@@ -128,6 +129,37 @@ describe('MeService.update (audit S15)', () => {
     expect(sessions.revokeAllForUser).toHaveBeenCalledWith('u1', {
       exceptFamilyId: 'fam1',
     });
+  });
+
+  it('puts an email used by another account on the email field', async () => {
+    const { service, repository } = setup(PROFILE, true, true);
+    const error = await service
+      .update(USER, { email: 'taken@x.pk', currentPassword: 'right' })
+      .catch((e: { code: string; details: unknown }) => e);
+    expect(error).toMatchObject({
+      code: ErrorCode.VALIDATION_FAILED,
+      details: [
+        {
+          field: 'email',
+          message: 'This email is already used by another account',
+        },
+      ],
+    });
+    expect(repository.contactsTaken).toHaveBeenCalledWith('u1', {
+      email: 'taken@x.pk',
+      phone: undefined,
+    });
+    expect(repository.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('does not look up a taken contact before the password is checked', async () => {
+    const { service, repository } = setup(PROFILE, false, true);
+    expect(
+      await codeOf(
+        service.update(USER, { email: 'taken@x.pk', currentPassword: 'x' }),
+      ),
+    ).toBe(ErrorCode.INVALID_CREDENTIALS);
+    expect(repository.contactsTaken).not.toHaveBeenCalled();
   });
 
   it('refuses a contact change on a temporary password', async () => {

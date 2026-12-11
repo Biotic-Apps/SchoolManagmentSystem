@@ -73,6 +73,7 @@ export function useStaffAttendanceEditor(branchId: string, date: string) {
   return {
     query,
     rows,
+    lockedReason: query.data?.lockedReason ?? null,
     loading: query.isLoading || (!hasSaved && staff.isLoading),
     counts: countStatuses(rows.map((row) => row.status)),
     dirty: Object.keys(edits).length > 0,

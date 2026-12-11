@@ -3,15 +3,27 @@
 import { RotateCw } from "lucide-react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
+import { InlineNotice } from "@/components/shared/InlineNotice";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { Button } from "@/components/ui/Button";
 import { formatNumber } from "@/lib/format";
+import { useSystemHealth } from "../../support-api";
+import { channelList } from "../../support-format";
 import { useSupportNotifications } from "../../use-support-notifications";
 import { NotificationFilters } from "./NotificationFilters";
 
-export function FailedNotificationsSection({ schoolId, canEdit }: { schoolId: string; canEdit: boolean }) {
+interface FailedNotificationsSectionProps {
+  schoolId: string;
+  canEdit: boolean;
+  /** The caller may read system health (which says which channels only log). */
+  showHealth: boolean;
+}
+
+export function FailedNotificationsSection({ schoolId, canEdit, showHealth }: FailedNotificationsSectionProps) {
   const section = useSupportNotifications(schoolId, canEdit);
   const { query } = section;
+  // Live QA: "every message was delivered" while email/SMS only wrote to the server log.
+  const logOnly = useSystemHealth(showHealth).data?.logOnlyChannels ?? [];
   const count = formatNumber(section.total);
   const noun = section.total === 1 ? "notification" : "notifications";
 
@@ -31,6 +43,13 @@ export function FailedNotificationsSection({ schoolId, canEdit }: { schoolId: st
         />
         <p className="text-caption text-fg-muted">Emails, SMS and push messages that could not be delivered.</p>
       </div>
+      {logOnly.length > 0 && (
+        <InlineNotice tone="warning">
+          {channelList(logOnly)} {logOnly.length === 1 ? "is" : "are"} in log-only mode: messages are written to the
+          server log and never reach anyone, so they do not appear here as failed. Configure a provider on the server
+          to send them for real.
+        </InlineNotice>
+      )}
       <NotificationFilters list={section.list} />
       <DataTable
         columns={section.columns}
@@ -40,7 +59,11 @@ export function FailedNotificationsSection({ schoolId, canEdit }: { schoolId: st
         error={query.error}
         onRetry={() => query.refetch()}
         emptyTitle="No failed notifications in this period"
-        emptyDescription="Every message in the selected range was delivered."
+        emptyDescription={
+          logOnly.length > 0
+            ? `No message failed. ${channelList(logOnly)} messages were only logged, not delivered.`
+            : "Every message in the selected range was delivered."
+        }
         pagination={section.pagination}
       />
       <ConfirmDialog

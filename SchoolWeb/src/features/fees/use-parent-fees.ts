@@ -23,6 +23,11 @@ export function useParentFees() {
   const proofCols = useMemo(() => proofColumns({ withStudent: false }), []);
   const detail = useDialogState<Invoice>();
   const upload = useDialogState<string>();
+  // The API takes one proof per invoice at a time: say so before the parent fills the form.
+  const pendingProofInvoiceIds = useMemo(
+    () => new Set((proofs.data ?? []).filter((proof) => proof.status === "SUBMITTED").map((proof) => proof.invoiceId)),
+    [proofs.data],
+  );
 
   // Live QA: cancelled Rs 0.00 invoices cluttered the parent's list.
   const rows = (invoices.data ?? []).filter((invoice) => invoice.status !== "CANCELLED");
@@ -46,6 +51,8 @@ export function useParentFees() {
     proofCols,
     // null: the API keeps the proof list to staff, so the section is hidden.
     showProofs: proofs.data !== null && !proofs.isLoading,
+    /** Invoices with a proof still awaiting the school's review (a second one is refused). */
+    pendingProofInvoiceIds,
     detail,
     upload,
   };

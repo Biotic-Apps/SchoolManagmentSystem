@@ -36,6 +36,7 @@ export function EditStudentDialog({ student, onClose }: { student: StudentDetail
           hint="Leave blank to keep the current number."
         />
         <TextField name="address" label="Address" />
+        <TextField name="previousSchool" label="Previous school" />
         <div className="sm:col-span-2">
           <UploadField name="photoFileId" label="Photo" purpose="STUDENT_PHOTO" currentUrl={student.photoUrl} />
         </div>

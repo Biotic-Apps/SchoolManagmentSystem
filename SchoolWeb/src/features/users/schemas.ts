@@ -38,7 +38,7 @@ export const createUserSchema = z
   .object({
     ...contactFields,
     password: z.string().refine((value) => !value || passwordRule.safeParse(value).success, {
-      message: "At least 8 characters with a letter and a digit",
+      message: "At least 8 characters with a letter, a number and a special character (e.g. @ # $ %)",
     }),
     assignments: z.array(assignmentSchema).min(1, "Add at least one role"),
   })

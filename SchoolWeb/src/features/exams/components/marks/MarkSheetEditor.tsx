@@ -33,7 +33,7 @@ export function MarkSheetEditor({ exam, sheetId }: { exam: Exam; sheetId: string
         <MarkSheetSummary sheet={sheet} editor={panel.editor} />
         <MarkSheetActions panel={panel} />
       </div>
-      <MarkSheetBanner exam={exam} sheet={sheet} editable={panel.canEdit} />
+      <MarkSheetBanner exam={exam} sheet={sheet} editable={panel.canEdit} viewOnly={panel.viewOnly} />
       {panel.notice && <InlineNotice tone="error">{panel.notice}</InlineNotice>}
       <MarkGrid editor={panel.editor} editable={panel.canEdit} flagged={panel.flagged} />
     </div>

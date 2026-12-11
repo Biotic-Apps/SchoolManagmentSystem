@@ -25,3 +25,14 @@ export function canEditBankItem(
   if (!canWriteSchoolBank(scope, item.schoolId)) return false;
   return !scope.sectionLimited || item.createdById === userId;
 }
+
+/**
+ * Teachers (section-limited) add questions only for a subject they teach in
+ * some section (audit L8); principals and coordinators add for any subject.
+ */
+export function canWriteSubject(scope: Scope, subjectId: string): boolean {
+  if (!scope.sectionLimited) return true;
+  for (const key of scope.subjectSectionKeys)
+    if (key.endsWith(`:${subjectId}`)) return true;
+  return false;
+}

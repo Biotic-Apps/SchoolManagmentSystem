@@ -176,6 +176,7 @@ export class ExamScheduleService {
         date: { in: dates },
         exam: { branchId: exam.branchId, id: { not: exam.id } },
       },
+      include: { exam: { select: { name: true } } },
     });
     const slots: SlotPaper[] = papers.map((p) => ({
       examId: exam.id,
@@ -185,6 +186,7 @@ export class ExamScheduleService {
       startTime: p.startTime,
       endTime: p.endTime,
       roomId: p.roomId ?? null,
+      examName: exam.name,
     }));
     const otherSlots: SlotPaper[] = others.map((p) => ({
       examId: p.examId,
@@ -194,6 +196,7 @@ export class ExamScheduleService {
       startTime: p.startTime,
       endTime: p.endTime,
       roomId: p.roomId,
+      examName: p.exam.name,
     }));
     const clashes = findClashes(slots, otherSlots);
     if (clashes.length > 0)

@@ -57,6 +57,8 @@ const TITLES: Record<string, string> = {
   "auth.2fa_recovery_used": "Used a recovery code",
   "auth.account_locked": "Account locked after failed sign-ins",
   "auth.session_timeout": "Session timed out",
+  "auth.otp_verified": "Signed in with an email code",
+  "auth.refresh_reuse_detected": "Session ended: an old sign-in token was reused",
   "staff.create": "Added staff member",
   "staff.update": "Updated staff details",
   "staff.account.create": "Created sign-in account",

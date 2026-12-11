@@ -60,7 +60,7 @@ export class ProofSubmitService {
     if (!allowed) throw forbidden('Proof upload is turned off for this branch');
     const paidOn = parseDate(dto.paidOn);
     if (paidOn > parseDate(schoolDate()))
-      throw invalid('paidOn cannot be in the future');
+      throw invalid('The payment date cannot be in the future');
     await this.files.assertUsable(dto.fileId, {
       schoolId: invoice.schoolId,
       userId: user.id,

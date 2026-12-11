@@ -18,7 +18,7 @@ interface SectionsCardProps {
 
 // Columns that are empty for every section (no groups, no rooms) are left out.
 function columns(card: SectionsCardState) {
-  const list: [string, string][] = [["Section", "3.5rem"]];
+  const list: [string, string][] = [["Section", "minmax(3.5rem,7rem)"]];
   if (card.showGroups) list.push(["Group", "minmax(8rem,10rem)"]);
   list.push(["Seats", "8.5rem"]);
   if (card.showRooms) list.push(["Room", "minmax(9rem,12rem)"]);

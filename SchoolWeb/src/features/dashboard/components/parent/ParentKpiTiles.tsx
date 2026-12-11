@@ -91,7 +91,8 @@ export function ParentKpiTiles({ data, links }: { data: ParentHome; links: Paren
     <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <AttendanceTile data={data} href={links.attendance} />
       {data.fees && <FeeTile fees={data.fees} href={links.fees} />}
-      <ResultTile data={data} href={links.exams} />
+      {/* Parents read results under "Progress & Results"; exams is a staff menu. */}
+      <ResultTile data={data} href={links.progress ?? links.exams} />
       <HomeworkTile data={data} href={links.diary} />
     </div>
   );

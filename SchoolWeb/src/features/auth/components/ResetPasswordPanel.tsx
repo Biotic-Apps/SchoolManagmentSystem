@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/Button";
 import { useResetPasswordForm } from "../use-reset-password-form";
 import { AuthFooterLink } from "./AuthFooterLink";
 import { AuthLayout } from "./AuthLayout";
-import { PasswordHints } from "./PasswordHints";
+import { NewPasswordField } from "./NewPasswordField";
 
 export function ResetPasswordPanel() {
-  const { form, submit, submitting, formError, hasLinkToken, newPassword } = useResetPasswordForm();
+  const { form, submit, submitting, formError, hasLinkToken } = useResetPasswordForm();
+  // A link token that fails (e.g. cut short) is shown so the error is visible and the code can be fixed.
+  const showToken = !hasLinkToken || !!form.formState.errors.token;
 
   return (
     <AuthLayout
@@ -21,11 +23,8 @@ export function ResetPasswordPanel() {
       <FormProvider {...form}>
         <form method="post" onSubmit={submit} noValidate className="flex flex-col gap-5">
           <FormAlert message={formError} />
-          {!hasLinkToken && <TextField name="token" label="Reset code" autoComplete="one-time-code" required />}
-          <div className="flex flex-col gap-2">
-            <TextField name="newPassword" label="New password" type="password" autoComplete="new-password" required />
-            <PasswordHints value={newPassword ?? ""} />
-          </div>
+          {showToken && <TextField name="token" label="Reset code" autoComplete="one-time-code" required />}
+          <NewPasswordField name="newPassword" label="New password" required />
           <TextField name="confirmPassword" label="Repeat new password" type="password" autoComplete="new-password" required />
           <Button type="submit" size="lg" loading={submitting} className="w-full">
             Set new password

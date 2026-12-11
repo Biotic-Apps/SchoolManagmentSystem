@@ -40,12 +40,13 @@ export class ReportCardsComposer {
 
     // One logo read for the whole run.
     const logos: LogoCache = new Map();
-    // Load the first result to determine landscape orientation from template
+    // Load the first result to read the template's orientation and paper size
     const firstContent = ordered.length
       ? await this.loader.load(ordered[0].id, templateId ?? undefined, logos)
       : null;
     const pdf = new PdfBuilder({
       landscape: firstContent?.landscape ?? false,
+      size: firstContent?.pageSize,
     });
     const stamp = `generated ${today()}`;
     for (const [index, result] of ordered.entries()) {

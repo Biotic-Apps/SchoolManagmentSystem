@@ -12,6 +12,7 @@ export function profileItems(student: StudentDetail): DetailItem[] {
     { label: "B-Form", value: textOrDash(student.bForm) },
     { label: "Address", value: textOrDash(student.address) },
     { label: "Admission date", value: formatDate(student.admissionDate) },
+    { label: "Previous school", value: textOrDash(student.previousSchool) },
     { label: "Branch", value: textOrDash(student.enrollment?.branchName ?? student.branchName) },
     { label: "Session", value: textOrDash(student.enrollment?.sessionName) },
   ];

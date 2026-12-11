@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { toMinor } from "@/lib/money";
+import { MAX_AMOUNT_MINOR, toMinor } from "@/lib/money";
 import { currentPeriod, isPeriod } from "@/lib/period";
 import { blankToUndefined, requiredText } from "@/lib/validation";
 import type { ConcessionInput } from "./concessions-api";
@@ -24,6 +24,8 @@ export const concessionSchema = z
       }
     } else if ((toMinor(values.amount) ?? 0) <= 0) {
       ctx.addIssue({ code: "custom", path: ["amount"], message: "Enter the concession amount, e.g. 1500" });
+    } else if ((toMinor(values.amount) ?? 0) > MAX_AMOUNT_MINOR) {
+      ctx.addIssue({ code: "custom", path: ["amount"], message: "The amount must be at most Rs 9,999,999,999.99" });
     }
     if (values.to && (!isPeriod(values.to) || values.to < values.from)) {
       ctx.addIssue({ code: "custom", path: ["to"], message: "The last month must be on or after the first month" });

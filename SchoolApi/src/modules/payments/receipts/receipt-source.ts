@@ -6,6 +6,7 @@ import { amountInWords } from '../../fees/challans/amount-in-words';
 import { LedgerService } from '../../finance-core/ledger.service';
 import { sumMinor } from '../../finance-core/money';
 import { SchoolPeopleService } from '../../school-day/school-people.service';
+import { paymentMethodLabel } from '../shared/payment-method-label';
 import type { ReceiptData } from './receipt-data';
 
 /** Loads one payment as printed on its receipts (A4 and 80 mm thermal). */
@@ -58,7 +59,7 @@ export class ReceiptSource {
       studentName: `${payment.student.firstName} ${payment.student.lastName}`,
       admissionNo: payment.student.admissionNo,
       classLabel,
-      method: payment.method,
+      method: paymentMethodLabel(payment.method),
       reference: payment.reference,
       amountMinor: payment.amountMinor,
       advanceMinor: payment.amountMinor - allocated - refunded,

@@ -45,6 +45,15 @@ export function useVerifyDocument() {
   });
 }
 
+/** Removes a wrong upload; verified documents are kept (the API refuses them). */
+export function useDeleteDocument() {
+  return useApiMutation({
+    mutationFn: (id: string) => http.delete(`/documents/${id}`),
+    invalidate: [documentKeys.all, ["students"], ["staff"], ["admissions"]],
+    success: "Document deleted",
+  });
+}
+
 export function useRejectDocument() {
   return useApiMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string }) =>

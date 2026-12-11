@@ -33,7 +33,7 @@ const invoiceLineSchema = z.object({
 
 export const adHocInvoiceSchema = z.object({
   studentId: z.string().min(1, "Choose a student"),
-  dueDate: isoDate,
+  dueDate: isoDate.refine((value) => value >= todayIso(), { message: "The due date can't be in the past" }),
   lines: z.array(invoiceLineSchema).min(1, "Add at least one line"),
 });
 export type AdHocInvoiceValues = z.infer<typeof adHocInvoiceSchema>;

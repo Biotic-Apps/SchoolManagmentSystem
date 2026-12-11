@@ -1,5 +1,5 @@
 import { PdfBuilder } from '../../generated-docs/pdf-builder';
-import type { ReportTable } from '../report-table';
+import { rowsWithTotal, type ReportTable } from '../report-table';
 import { displayText } from './cell-format';
 
 const NUMERIC = new Set(['int', 'money', 'percent']);
@@ -20,9 +20,10 @@ export function renderPdf(
       align: c.kind && NUMERIC.has(c.kind) ? ('right' as const) : 'left',
       weight: c.kind && NUMERIC.has(c.kind) ? 1 : 1.6,
     })),
-    table.rows.map((row) =>
+    rowsWithTotal(table).map((row) =>
       table.columns.map((c) => displayText(c, row[c.key])),
     ),
+    { boldLastRow: !!table.total && table.rows.length > 0 },
   );
   if (table.rows.length === 0) pdf.paragraph('No data for these filters.');
   pdf.footer(`${table.rows.length} rows`);

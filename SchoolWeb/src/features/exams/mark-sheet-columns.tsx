@@ -1,13 +1,16 @@
-import { MessageSquareWarning } from "lucide-react";
+import { Eye, MessageSquareWarning } from "lucide-react";
 import type { DataTableColumn } from "@/components/shared/DataTable";
 import { ProgressBar } from "@/components/shared/ProgressBar";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EMPTY_VALUE } from "@/lib/format";
 import { NUMERIC_COLUMN } from "@/lib/table";
 import { MARK_SHEET_STATUS_LABEL } from "./mark-options";
-import type { MarkSheet } from "./types";
+import type { MarkSheet, MarkSheetStatus } from "./types";
 
-export function markSheetColumns(): DataTableColumn<MarkSheet>[] {
+const EDITABLE: ReadonlySet<MarkSheetStatus> = new Set(["NOT_ENTERED", "DRAFT", "RETURNED"]);
+
+/** `entryOpen`: the user enters marks and the exam is open, so sheets they can't write are flagged. */
+export function markSheetColumns({ entryOpen }: { entryOpen: boolean }): DataTableColumn<MarkSheet>[] {
   return [
     {
       id: "section",
@@ -27,6 +30,15 @@ export function markSheetColumns(): DataTableColumn<MarkSheet>[] {
             <MessageSquareWarning className="size-4 text-warning" aria-label={`Returned: ${sheet.comment}`}>
               <title>{sheet.comment}</title>
             </MessageSquareWarning>
+          )}
+          {entryOpen && !sheet.canWrite && EDITABLE.has(sheet.status) && (
+            <span
+              className="flex items-center gap-1 text-label text-fg-muted"
+              title="Marks for this subject are entered by its subject teacher"
+            >
+              <Eye className="size-4" aria-hidden />
+              View only
+            </span>
           )}
         </span>
       ),

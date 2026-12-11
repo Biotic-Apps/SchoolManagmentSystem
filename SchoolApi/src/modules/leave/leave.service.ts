@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { ApprovalService } from '../../core/approvals/approval.service';
 import { AuditService } from '../../core/audit/audit.service';
-import { formatDate, parseDate } from '../../core/common/dates';
+import { parseDate } from '../../core/common/dates';
 import { today } from '../../core/common/week';
 import {
   conflict,
@@ -23,6 +23,7 @@ import { WorkingDayService } from '../school-day/working-day.service';
 import type { CreateLeaveDto, LeaveDto } from './dto/leave.dto';
 import { LEAVE_INCLUDE, toLeaveDto } from './leave.mapper';
 import { assertLeaveWindow, monthsBetween } from './leave-rules';
+import { printDate } from '../fees/challans/challan-data';
 import { assertPayrollOpen } from '../staff-attendance/staff-entry-rules';
 
 /** Student leave (parent) and staff leave (self); decided via LEAVE approvals. */
@@ -231,7 +232,7 @@ export class LeaveService {
     const clash = await this.prisma.leaveRequest.findFirst({ where });
     if (clash) {
       throw conflict(
-        `Overlaps leave ${formatDate(clash.fromDate)} to ${formatDate(clash.toDate)}`,
+        `Overlaps leave ${printDate(clash.fromDate)} to ${printDate(clash.toDate)}`,
       );
     }
   }

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdmissionFeeBooking } from './admission-fee/admission-fee-booking';
 import { CollectionsController } from './collections/collections.controller';
 import { CollectionsService } from './collections/collections.service';
 import { FinanceDashboardController } from './dashboard/finance-dashboard.controller';
@@ -43,6 +44,7 @@ import { FinanceAccess } from './shared/finance-access';
     FinanceDashboardController,
   ],
   providers: [
+    AdmissionFeeBooking,
     FinanceAccess,
     PaymentRecorder,
     PaymentReader,
@@ -69,6 +71,6 @@ import { FinanceAccess } from './shared/finance-access';
     CollectionsService,
     FinanceDashboardService,
   ],
-  exports: [PaymentRecorder, PaymentGatewayRegistry],
+  exports: [PaymentRecorder, PaymentGatewayRegistry, AdmissionFeeBooking],
 })
 export class PaymentsModule {}

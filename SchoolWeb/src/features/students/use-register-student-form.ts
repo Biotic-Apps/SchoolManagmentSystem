@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import type { ParentLogin } from "@/features/guardians/types";
-import { useWatch } from "react-hook-form";
+import { useWatch, type Path } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { useSectionOptions } from "@/features/classes/sections-api";
+import { conflictPath } from "@/lib/form-errors";
 import { useServerForm } from "@/lib/use-server-form";
 import { useRegisterStudent } from "./api";
 import {
@@ -21,6 +22,13 @@ interface RegisterScope {
 
 type Registered = StudentDetail & { parentLogins: ParentLogin[] };
 
+/** `guardians.1.cnic`: a CNIC of another guardian than the phone, shown on that guardian's CNIC. */
+const GUARDIAN_CNIC = /^guardians\.\d+\.cnic$/;
+const guardianCnicConflict = (error: unknown) => {
+  const path = conflictPath(error);
+  return path && GUARDIAN_CNIC.test(path) ? (path as Path<RegisterStudentValues>) : null;
+};
+
 /**
  * Direct registration (bypassing admissions). Guardians get parent sign-ins;
  * new ones are shown once, then the new student's page opens.
@@ -35,6 +43,7 @@ export function useRegisterStudentForm(scope: RegisterScope) {
     defaultValues: registerStudentDefaults(scope.classId),
     onSubmit: (values) => register.mutateAsync(toRegisterStudentInput(values)),
     onSuccess: (student) => (student.parentLogins.length > 0 ? setRegistered(student) : open(student)),
+    conflictField: guardianCnicConflict,
   });
 
   const { control, setValue, getValues } = server.form;

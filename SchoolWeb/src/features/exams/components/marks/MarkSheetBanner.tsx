@@ -8,7 +8,26 @@ const withFullStop = (comment: string) => {
 };
 
 /** Reviewer's return comment, or why the sheet is read-only. */
-export function MarkSheetBanner({ exam, sheet, editable }: { exam: Exam; sheet: MarkSheet; editable: boolean }) {
+export function MarkSheetBanner({
+  exam,
+  sheet,
+  editable,
+  viewOnly,
+}: {
+  exam: Exam;
+  sheet: MarkSheet;
+  editable: boolean;
+  /** Entry is open, but the sheet belongs to another subject teacher. */
+  viewOnly: boolean;
+}) {
+  if (viewOnly) {
+    return (
+      <InlineNotice>
+        View only. Marks for {sheet.paper.subject.name} are entered by its subject teacher
+        {sheet.teacher ? ` (${sheet.teacher.name})` : ""}.
+      </InlineNotice>
+    );
+  }
   if (sheet.status === "RETURNED") {
     return (
       <InlineNotice tone="warning">

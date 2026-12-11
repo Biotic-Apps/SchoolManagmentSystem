@@ -28,10 +28,12 @@ export function EarlyLeaveTab({ branchId, date, linkedId, onLinkedClose }: Early
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <FilterSelect label="Status" options={EARLY_LEAVE_STATUS_OPTIONS} value={tab.status} onChange={tab.setStatus} />
-        <Button className="md:ml-auto" onClick={() => tab.setCreating(true)}>
-          <Plus />
-          New request
-        </Button>
+        {tab.canRequest && (
+          <Button className="md:ml-auto" onClick={() => tab.setCreating(true)}>
+            <Plus />
+            New request
+          </Button>
+        )}
       </div>
       <DataTable
         columns={tab.columns}

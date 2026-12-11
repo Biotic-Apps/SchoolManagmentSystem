@@ -54,6 +54,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/src ./src
 COPY --from=build /app/package.json /app/package-lock.json /app/prisma.config.ts /app/tsconfig.json ./
 COPY --from=build /app/prisma ./prisma
+# Fonts embedded in PDFs (Noto Naskh Arabic for Urdu text, SIL OFL 1.1).
+COPY assets ./assets
 RUN mkdir -p /app/storage && chown node:node /app/storage
 
 USER node

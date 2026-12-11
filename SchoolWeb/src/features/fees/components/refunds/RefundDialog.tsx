@@ -36,6 +36,12 @@ function RefundForm({ payment, onOpenChange }: { payment: Payment; onOpenChange:
     >
       <p className="text-label text-fg-muted">
         Payment amount <MoneyText amountMinor={payment.amountMinor} currency={payment.currency} className="font-medium text-fg" />
+        {" · "}
+        Can be refunded <MoneyText amountMinor={refund.maxMinor} currency={payment.currency} className="font-medium text-fg" />
+      </p>
+      <p className="text-caption text-fg-muted">
+        Only advance credit not used for invoices can be refunded. To return money that paid an invoice, reverse the
+        payment instead.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <MoneyField name="amount" label="Refund amount" required />

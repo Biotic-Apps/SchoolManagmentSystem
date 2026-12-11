@@ -19,6 +19,11 @@ interface TeachersCardProps {
   preferred: Set<string>;
 }
 
+/** Desktop table widths (rem): subject names, "Same for all", and the narrowest useful teacher picker. */
+const SUBJECT_COL_REM = 9;
+const ACTIONS_COL_REM = 8.5;
+const SECTION_COL_MIN_REM = 11;
+
 /** Who teaches each subject in each section: rows = subjects, columns = sections (cards on phones). */
 export function TeachersCard({ setup, branchId, staff, preferred }: TeachersCardProps) {
   const card = useTeachersCard(setup, staff, preferred);
@@ -49,19 +54,31 @@ export function TeachersCard({ setup, branchId, staff, preferred }: TeachersCard
       ) : (
         <>
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full border-collapse text-label">
+            {/* Fixed layout: section columns share the width and long teacher names truncate, so the
+                "Same for all" column stays on screen; past ~5 sections the table scrolls instead. */}
+            <table
+              className="w-full table-fixed border-collapse text-label"
+              style={{ minWidth: `${SUBJECT_COL_REM + ACTIONS_COL_REM + card.sections.length * SECTION_COL_MIN_REM}rem` }}
+            >
+              <colgroup>
+                <col style={{ width: `${SUBJECT_COL_REM}rem` }} />
+                {card.sections.map((section) => (
+                  <col key={section.id} />
+                ))}
+                <col style={{ width: `${ACTIONS_COL_REM}rem` }} />
+              </colgroup>
               <thead>
                 <tr className="border-b border-border text-left text-caption font-semibold text-fg-muted">
                   <th scope="col" className="py-2 pr-3">
                     Subject
                   </th>
                   {card.sections.map((section) => (
-                    <th key={section.id} scope="col" className="px-2 py-2">
+                    <th key={section.id} scope="col" className="break-words px-2 py-2">
                       Section {section.name}
                       {section.group && <span className="font-normal"> · {section.group}</span>}
                     </th>
                   ))}
-                  <th scope="col" className="w-32 py-2">
+                  <th scope="col" className="py-2">
                     <span className="sr-only">Quick actions</span>
                   </th>
                 </tr>
@@ -69,7 +86,7 @@ export function TeachersCard({ setup, branchId, staff, preferred }: TeachersCard
               <tbody>
                 {card.subjects.map((subject) => (
                   <tr key={subject.subjectId} className="border-b border-border last:border-b-0">
-                    <th scope="row" className="py-2 pr-3 text-left font-medium text-fg">
+                    <th scope="row" className="break-words py-2 pr-3 text-left font-medium text-fg">
                       {subject.name}
                       {subject.periodsPerWeek != null && (
                         <span className="block text-caption font-normal text-fg-muted">{subject.periodsPerWeek} periods / week</span>
@@ -77,10 +94,10 @@ export function TeachersCard({ setup, branchId, staff, preferred }: TeachersCard
                     </th>
                     {card.sections.map((section) => (
                       <td key={section.id} className="px-2 py-2">
-                        <AllocationCell card={card} section={section} subject={subject} />
+                        <AllocationCell card={card} section={section} subject={subject} className="w-full min-w-0" />
                       </td>
                     ))}
-                    <td className="py-2 text-right">
+                    <td className="whitespace-nowrap py-2 pl-2 text-right">
                       <SameTeacherButton card={card} subject={subject} />
                     </td>
                   </tr>

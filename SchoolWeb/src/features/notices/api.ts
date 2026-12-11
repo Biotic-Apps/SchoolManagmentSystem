@@ -68,6 +68,15 @@ export function useWithdrawNotice() {
   });
 }
 
+/** Only the author's own draft; a sent notice is withdrawn instead. */
+export function useDeleteNoticeDraft() {
+  return useApiMutation({
+    mutationFn: (id: string) => http.delete(`/notices/${id}`),
+    invalidate: [noticeKeys.all],
+    success: "Draft deleted",
+  });
+}
+
 export function useMarkNoticeRead() {
   return useApiMutation({
     mutationFn: (id: string) => http.post(`/notices/${id}/read`),

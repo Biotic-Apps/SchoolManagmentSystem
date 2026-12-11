@@ -20,8 +20,8 @@ import {
 
 jest.setTimeout(180_000);
 
-const START = 'Start1234x';
-const PASSWORD = 'Changed1234x';
+const START = 'Start@1234x';
+const PASSWORD = 'Changed@1234x';
 
 /** Next TOTP the server accepts: newer than the last used step, within ±1. */
 class TotpClock {

@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../../core/pdf/pdf-document';
 import { toBuffer as qrToBuffer } from 'qrcode';
 import { CHALLAN_COPIES, type ChallanView } from './challan-data';
 import { drawChallanCopy, type CopyBox } from './challan-copy';
@@ -27,7 +27,7 @@ export function copyBoxes(
  * bulk print never holds every invoice in memory.
  */
 export class ChallanPdf {
-  private readonly doc = new PDFDocument({
+  private readonly doc = createPdfDocument({
     size: 'A4',
     layout: 'landscape',
     margin: 0,

@@ -16,16 +16,18 @@ export interface OpenComplaint {
 export function useComplaintsRoute() {
   const can = useCan();
   const role = useSession().session?.activeRole ?? "";
-  const boxes: ComplaintBox[] = ["mine"];
-  if (role !== "PARENT") boxes.push("assigned");
+  // Staff work from "Assigned to me" (live QA: they landed on an empty "My complaints"); parents only file.
+  const boxes: ComplaintBox[] = role === "PARENT" ? ["mine"] : ["assigned", "mine"];
   if (can("complaints.view") && BRANCH_WIDE_ROLES.has(role)) boxes.push("all");
+  const defaultBox = boxes[0];
 
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   // `?tab=all` (dashboard tiles) opens the branch-wide list when the role has it.
-  const [box, setBox] = useState<ComplaintBox>(() => (params.get("tab") as ComplaintBox | null) ?? "mine");
-  const activeBox = boxes.includes(box) ? box : "mine";
+  const [box, setBox] = useState<ComplaintBox | null>(() => params.get("tab") as ComplaintBox | null);
+  // The session may load after the first render, so an unset or unknown tab follows the role's default.
+  const activeBox = box && boxes.includes(box) ? box : defaultBox;
   // `?open=<complaintId>` (notification deep link) opens that complaint.
   const [open, setOpen] = useState<OpenComplaint | null>(() => {
     const id = params.get("open");

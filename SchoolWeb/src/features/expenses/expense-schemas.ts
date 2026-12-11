@@ -91,7 +91,7 @@ export const paymentSchema = (balanceMinor: number) =>
     }),
     method: z.string().min(1, "Choose a method"),
     reference: optionalText(100),
-    paidOn: isoDate,
+    paidOn: isoDate.refine((value) => value <= todayIso(), { message: "The payment date can't be in the future" }),
   });
 export type PaymentFormValues = z.infer<ReturnType<typeof paymentSchema>>;
 

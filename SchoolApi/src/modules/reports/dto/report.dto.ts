@@ -87,6 +87,9 @@ export class ReportJobSummaryDto extends ReportStatusDto {
   @ApiProperty() jobId!: string;
   @ApiProperty({ example: 'fees.aging' }) key!: string;
   @ApiProperty({ example: 'Fee aging' }) name!: string;
+  /** Month or date range of the run; null for "as of today" reports. */
+  @ApiProperty({ type: String, nullable: true, example: 'Nov 2026' })
+  period!: string | null;
   @ApiProperty({ enum: REPORT_FORMATS, nullable: true })
   format!: ReportFormatName | null;
   @ApiProperty() startedAt!: string;

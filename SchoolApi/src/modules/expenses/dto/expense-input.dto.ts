@@ -61,7 +61,7 @@ export class CreateExpenseDto {
 
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER)
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
   amountMinor!: number;
 
   @IsDateOnly()
@@ -120,7 +120,7 @@ export class ExpenseQueryDto extends PaginationQueryDto {
 export class ExpensePaymentInputDto {
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER)
+  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
   amountMinor!: number;
 
   @ApiProperty({ enum: PaymentMethod })

@@ -34,8 +34,14 @@ data class TestResultBodyDto(val score: Double, val maxScore: Double, val remark
 @Serializable
 data class WithdrawBodyDto(val reason: String)
 
+/** [method]: how a PAID fee was received (CASH, BANK, CHEQUE, ONLINE); the API takes CASH when left out. */
 @Serializable
-data class AdmissionFeeBodyDto(val status: String, val reference: String? = null, val amountMinor: Long? = null)
+data class AdmissionFeeBodyDto(
+    val status: String,
+    val reference: String? = null,
+    val amountMinor: Long? = null,
+    val method: String? = null,
+)
 
 @Serializable
 data class ConfirmBodyDto(val admissionFee: AdmissionFeeBodyDto, val sectionId: String, val admissionDate: String)

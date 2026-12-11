@@ -51,6 +51,33 @@ export class IdCardService {
     return { jobId: queued.idCardId };
   }
 
+  /**
+   * After a change to what the card prints (name, photo, class, branch):
+   * renders the next version so the newest card is never stale (live QA: the
+   * old name and section stayed "Ready" until someone pressed Reprint). A
+   * student without a card yet, or with one still rendering, is left alone.
+   */
+  async refresh(
+    schoolId: string,
+    studentId: string,
+    actorId: string,
+  ): Promise<void> {
+    const latest = await this.prisma.idCard.findFirst({
+      where: { studentId },
+      orderBy: { version: 'desc' },
+      select: { status: true },
+    });
+    if (!latest || latest.status === 'PENDING') return;
+    const queued = await this.prisma.$transaction((tx) =>
+      queueIdCard(tx, this.outbox, {
+        schoolId,
+        studentId,
+        requestedById: actorId,
+      }),
+    );
+    await this.outbox.publish([queued.outboxId]);
+  }
+
   async status(scope: Scope, studentId: string): Promise<IdCardStatusDto> {
     await this.access.read(scope, studentId);
     const card = await this.prisma.idCard.findFirst({

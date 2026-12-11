@@ -20,8 +20,9 @@ export function LessonWarnings({ dialog }: { dialog: LessonDialogState }) {
       )}
       {otherTeacher && lesson && (
         <InlineNotice tone="warning">
-          {otherTeacher.name} teaches {lesson.subject.name} in this section. This lesson is flagged until the teacher matches;
-          change it in Class setup if needed.
+          {otherTeacher.name} teaches {lesson.subject.name} in this section. The section&apos;s class teacher can still
+          take this lesson (it shows as a warning); any other teacher must be fixed before publishing. Change the
+          subject&apos;s teacher in Class setup if needed.
         </InlineNotice>
       )}
     </div>

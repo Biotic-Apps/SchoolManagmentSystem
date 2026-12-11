@@ -106,6 +106,8 @@ export interface MarkSheet {
   entered: number;
   total: number;
   comment: string | null;
+  /** The caller may save and submit marks: marks belong to the subject teacher (or a proxy). */
+  canWrite: boolean;
   rows?: MarkRow[];
 }
 

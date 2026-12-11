@@ -27,6 +27,10 @@ import {
   sectionKey,
   type AcademicRefs,
 } from '../shared/academic-refs';
+import {
+  loadGuardianMatcher,
+  type GuardianMatcher,
+} from '../shared/guardian-matcher';
 import { STUDENT_COLUMNS, STUDENT_NOTES } from './student-columns';
 
 export const GENDERS: Gender[] = ['MALE', 'FEMALE', 'OTHER'];
@@ -61,6 +65,7 @@ export interface StudentContext {
   refs: AcademicRefs;
   takenAdmissionNos: Set<string>;
   today: string;
+  guardians: GuardianMatcher;
 }
 
 @Injectable()
@@ -125,7 +130,7 @@ export class StudentValidator implements KindValidator<
     const given = rows
       .map((row) => row.data.admissionNo)
       .filter((n): n is string => !!n);
-    const [refs, taken] = await Promise.all([
+    const [refs, taken, guardians] = await Promise.all([
       loadAcademicRefs(db, target.schoolId, target.sessionId),
       given.length
         ? db.student.findMany({
@@ -133,11 +138,17 @@ export class StudentValidator implements KindValidator<
             select: { admissionNo: true },
           })
         : [],
+      loadGuardianMatcher(
+        db,
+        target.schoolId,
+        rows.flatMap((row) => row.data.guardian ?? []),
+      ),
     ]);
     return {
       refs,
       takenAdmissionNos: new Set(taken.map((s) => s.admissionNo)),
       today: schoolDate(),
+      guardians,
     };
   }
 
@@ -170,6 +181,9 @@ export class StudentValidator implements KindValidator<
       if (d.admissionDate && d.admissionDate > ctx.today) {
         addError(row, 'Admission date', 'Admission date is in the future');
       }
+      const clash =
+        d.guardian && ctx.guardians.conflict(d.guardian.cnic, d.guardian.phone);
+      if (clash) addError(row, 'Guardian CNIC', clash);
       if (!d.className || !d.sectionName) continue;
       const key = sectionKey(d.className, d.sectionName);
       const section = ctx.refs.sections.get(key);
@@ -182,6 +196,15 @@ export class StudentValidator implements KindValidator<
         continue;
       }
       d.sectionId = section.id;
+      // Checked on every row, so a taken roll number is reported together with
+      // the row's other problems (live QA: it only showed once those were fixed).
+      if (d.rollNo && section.rollNos.has(d.rollNo)) {
+        addError(
+          row,
+          'Roll no',
+          `Roll no ${d.rollNo} is already taken in ${section.label}`,
+        );
+      }
       if (!isValid(row)) continue;
       const used = seats.get(key) ?? section.active;
       if (section.capacity !== null && used >= section.capacity) {
@@ -195,7 +218,7 @@ export class StudentValidator implements KindValidator<
       seats.set(key, used + 1);
       if (d.rollNo) {
         const inFile = rolls.get(key) ?? new Set<number>();
-        if (section.rollNos.has(d.rollNo) || inFile.has(d.rollNo)) {
+        if (inFile.has(d.rollNo)) {
           addError(
             row,
             'Roll no',
@@ -204,6 +227,10 @@ export class StudentValidator implements KindValidator<
         }
         inFile.add(d.rollNo);
         rolls.set(key, inFile);
+      }
+      if (d.guardian && isValid(row)) {
+        const g = d.guardian;
+        ctx.guardians.record(`row:${row.row}`, g.name, g.cnic, g.phone);
       }
     }
   }

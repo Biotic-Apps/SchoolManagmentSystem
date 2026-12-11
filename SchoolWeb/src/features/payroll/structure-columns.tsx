@@ -22,7 +22,14 @@ export const structureStaffColumns: DataTableColumn<PayrollStaffRow>[] = [
     id: "basic",
     header: "Basic",
     className: cn(NUMERIC_COLUMN, "whitespace-nowrap"),
-    cell: (row) => (row.salary ? <MoneyText amountMinor={row.salary.basicMinor} /> : <Badge tone="warning">No salary set</Badge>),
+    cell: (row) =>
+      row.salary ? (
+        <MoneyText amountMinor={row.salary.basicMinor} />
+      ) : row.salaryStartsFrom ? (
+        <Badge tone="info">Starts {formatPeriod(row.salaryStartsFrom)}</Badge>
+      ) : (
+        <Badge tone="warning">No salary set</Badge>
+      ),
   },
   {
     id: "gross",

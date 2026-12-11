@@ -10,6 +10,8 @@ import type { Standing } from '../results/standings';
 import { StandingsReader } from '../results/standings.reader';
 import type { StudentSkillDto } from '../skills/dto/skill.dto';
 import { SkillCardReader } from '../skills/skill-card.reader';
+import type { PdfPageSize } from '../../generated-docs/pdf-builder';
+import { pdfPageSize } from './report-card-paper';
 import { showsLogo } from './report-card.layout';
 
 /** Logos already read during one print run, by school id. */
@@ -48,6 +50,8 @@ export interface ReportCardContent {
   showAttendance: boolean;
   showPosition: boolean;
   landscape: boolean;
+  /** pdfkit page size from the template (A4 by default). */
+  pageSize: PdfPageSize;
   customSignatures: string[] | null;
   customFooterText: string | null;
   customHeaderOverrides: {
@@ -212,6 +216,7 @@ export class ReportCardLoader {
       showAttendance: template?.showAttendance ?? false,
       showPosition: template?.showPosition ?? true,
       landscape: layout.orientation === 'landscape',
+      pageSize: pdfPageSize(layout.paperSize),
       customSignatures: template ? (template.signatures as string[]) : null,
       customFooterText: template?.footerText ?? null,
       customHeaderOverrides,

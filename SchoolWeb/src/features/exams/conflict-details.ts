@@ -75,15 +75,21 @@ export function scheduleClashes(items: unknown[]): ScheduleClash[] {
     if (typeof item === "string") return [{ message: item }];
     const raw = (item ?? {}) as Raw;
     if (raw.first && typeof raw.first === "object") {
-      const message = CLASH_TEXT[String(raw.kind)] ?? "Clashes with another paper";
-      return [raw.first, raw.second]
-        .filter((paper): paper is Raw => !!paper && typeof paper === "object")
-        .map((paper) => ({
-          classId: id(paper.classId),
-          subjectId: id(paper.subjectId),
-          date: id(paper.date) ?? id(raw.date),
-          message,
-        }));
+      const base = CLASH_TEXT[String(raw.kind)] ?? "Clashes with another paper";
+      const pair = [raw.first, raw.second].filter((paper): paper is Raw => !!paper && typeof paper === "object");
+      // Name the paper in the way, e.g. "… (Mid-Term 2026, 09:00–11:00)".
+      const describe = (other: Raw | undefined) => {
+        if (!other) return base;
+        const when = id(other.startTime) && id(other.endTime) ? `${other.startTime}–${other.endTime}` : undefined;
+        const detail = [text(other.examName), when].filter(Boolean).join(", ");
+        return detail ? `${base} (${detail})` : base;
+      };
+      return pair.map((paper, index) => ({
+        classId: id(paper.classId),
+        subjectId: id(paper.subjectId),
+        date: id(paper.date) ?? id(raw.date),
+        message: describe(pair[1 - index]),
+      }));
     }
     return [{
       classId: id(raw.classId),

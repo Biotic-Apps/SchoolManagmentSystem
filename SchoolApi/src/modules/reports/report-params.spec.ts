@@ -36,6 +36,13 @@ describe('validateParams', () => {
         to: '2026-01-01',
       }),
     ).toThrow('from must not be after to');
+    expect(() =>
+      validateParams(collection, {
+        branchId: BRANCH,
+        from: '2026-02-30',
+        to: '2026-03-31',
+      }),
+    ).toThrow('from must be a valid date');
   });
 
   it('parses optional integers', () => {

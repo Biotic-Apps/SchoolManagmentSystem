@@ -41,7 +41,7 @@ export function ImportCommitBar({ flow }: { flow: ImportFlow }) {
         title={skipping ? "Commit valid rows only?" : `Commit ${rowsLabel(valid)}?`}
         description={
           skipping
-            ? `${rowsLabel(invalid)} with problems will be skipped and not imported. The ${rowsLabel(valid)} that passed are applied in one transaction.`
+            ? `${rowsLabel(invalid)} with problems will be skipped and not imported. ${valid === 1 ? "The row that passed is" : `The ${rowsLabel(valid)} that passed are`} applied in one transaction.`
             : `All ${rowsLabel(valid)} are applied in one transaction. If anything fails, nothing is saved.`
         }
         confirmLabel={skipping ? `Commit ${rowsLabel(valid)}` : "Commit"}

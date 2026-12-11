@@ -13,6 +13,14 @@ export interface PickupPerson {
   status: PickupPersonStatus;
 }
 
+/** GET /pickup-persons: a branch-wide row with the student it belongs to. */
+export interface BranchPickupPerson extends PickupPerson {
+  student: PersonRef;
+  admissionNo: string;
+  classLabel: string | null;
+  createdAt: string;
+}
+
 export interface PickupPersonInput {
   name: string;
   relation: string;
@@ -33,6 +41,8 @@ export interface EarlyLeave {
   status: EarlyLeaveStatus;
   requestedBy: PersonRef | null;
   decidedBy?: PersonRef | null;
+  /** Awaiting a decision and in the reader's scope (class teacher of the section, or the office/principal). */
+  canDecide?: boolean;
 }
 
 export interface EarlyLeaveInput {

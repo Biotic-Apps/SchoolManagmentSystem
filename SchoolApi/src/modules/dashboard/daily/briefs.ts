@@ -6,14 +6,13 @@ import type {
 } from '../dto/daily-dashboard.dto';
 
 interface NoticeRow {
-  readAt: Date | null;
-  notice: {
-    id: string;
-    title: string;
-    body: string;
-    pinned: boolean;
-    publishedAt: Date | null;
-  };
+  id: string;
+  title: string;
+  body: string;
+  pinned: boolean;
+  publishedAt: Date | null;
+  /** The user's own recipient row; none for a late joiner who has not opened it. */
+  recipients: { readAt: Date | null }[];
 }
 
 interface MeetingRow {
@@ -29,12 +28,12 @@ interface MeetingRow {
 }
 
 export const toNoticeBrief = (r: NoticeRow): NoticeBriefDto => ({
-  id: r.notice.id,
-  title: r.notice.title,
-  body: r.notice.body,
-  pinned: r.notice.pinned,
-  publishedAt: r.notice.publishedAt?.toISOString() ?? null,
-  read: r.readAt !== null,
+  id: r.id,
+  title: r.title,
+  body: r.body,
+  pinned: r.pinned,
+  publishedAt: r.publishedAt?.toISOString() ?? null,
+  read: (r.recipients[0]?.readAt ?? null) !== null,
 });
 
 export const toMeetingBrief = (m: MeetingRow): MeetingBriefDto => ({
@@ -50,27 +49,40 @@ export const toMeetingBrief = (m: MeetingRow): MeetingBriefDto => ({
 });
 
 /**
- * Published notices addressed to the user, pinned first. `only` narrows them
- * further (a parent's selected child: see `childNoticeWhere`).
+ * Published notices addressed to the user (recipient rows frozen at
+ * publishing, plus `joined`: active notices whose audience they joined later,
+ * see `liveNoticeWhere`), pinned first. `only` narrows them further (a
+ * parent's selected child: see `childNoticeWhere`).
  */
 export const noticeQuery = (
   userId: string,
   day: Date,
   take = 5,
   only?: Prisma.NoticeWhereInput,
-) => ({
-  where: {
-    userId,
-    notice: {
-      status: 'PUBLISHED' as const,
+  joined?: Prisma.NoticeWhereInput | null,
+) =>
+  ({
+    where: {
+      status: 'PUBLISHED',
       OR: [{ expiresOn: null }, { expiresOn: { gte: day } }],
-      ...(only ? { AND: [only] } : {}),
+      AND: [
+        {
+          OR: [
+            { recipients: { some: { userId } } },
+            ...(joined ? [joined] : []),
+          ],
+        },
+        ...(only ? [only] : []),
+      ],
     },
-  },
-  include: { notice: true },
-  orderBy: [
-    { notice: { pinned: 'desc' as const } },
-    { notice: { publishedAt: 'desc' as const } },
-  ],
-  take,
-});
+    select: {
+      id: true,
+      title: true,
+      body: true,
+      pinned: true,
+      publishedAt: true,
+      recipients: { where: { userId }, select: { readAt: true } },
+    },
+    orderBy: [{ pinned: 'desc' }, { publishedAt: 'desc' }],
+    take,
+  }) satisfies Prisma.NoticeFindManyArgs;

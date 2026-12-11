@@ -50,7 +50,7 @@ export class PaymentsService {
 
     const receivedOn = parseDate(dto.receivedOn);
     if (receivedOn > parseDate(schoolDate()))
-      throw invalid('receivedOn cannot be in the future');
+      throw invalid('The date received cannot be in the future');
     const student = await this.access.payingStudent(dto.studentId);
     if (!student) throw notFound('Student');
     scope.assertManageBranch({

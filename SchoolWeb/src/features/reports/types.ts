@@ -71,6 +71,8 @@ export interface RecentExport extends ReportJob {
   jobId: string;
   key: string;
   name: string;
+  /** Month or date range of the run, e.g. "Nov 2026"; null for "as of today" reports. */
+  period?: string | null;
   format: ReportFormat | null;
   startedAt: string;
 }

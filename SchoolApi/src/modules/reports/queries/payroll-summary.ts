@@ -1,3 +1,4 @@
+import { totalRow } from '../report-table';
 import { branchName, str, type ReportQuery } from './report-query';
 
 /** Lines of the branch's payroll run for the month (empty when none). */
@@ -55,5 +56,14 @@ export const payrollSummary: ReportQuery = async ({ prisma, params }) => {
       { key: 'status', header: 'Status' },
     ],
     rows,
+    total: totalRow(rows, 'employeeNo', [
+      'basic',
+      'allowances',
+      'deductions',
+      'adjustments',
+      'net',
+      'paid',
+      'balance',
+    ]),
   };
 };

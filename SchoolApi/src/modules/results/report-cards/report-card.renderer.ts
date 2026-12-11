@@ -36,7 +36,10 @@ export class ReportCardRenderer implements DocumentRenderer, OnModuleInit {
       resultId,
       card?.templateId ?? undefined,
     );
-    const pdf = new PdfBuilder({ landscape: content.landscape });
+    const pdf = new PdfBuilder({
+      landscape: content.landscape,
+      size: content.pageSize,
+    });
     drawReportCard(
       pdf,
       content,

@@ -17,7 +17,7 @@ export function PasswordHints({ value }: { value: string }) {
           </li>
         );
       })}
-      <li className="text-caption text-fg-muted">Common passwords such as Password1 are refused.</li>
+      <li className="text-caption text-fg-muted">Common passwords such as Password@123 are refused.</li>
     </ul>
   );
 }

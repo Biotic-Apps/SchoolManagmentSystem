@@ -3,6 +3,7 @@ import {
   assertPayrollOpen,
   assertStaffEntries,
   capAtToday,
+  payrollLockReason,
   type StaffRef,
 } from './staff-entry-rules';
 
@@ -187,7 +188,7 @@ describe('assertPayrollOpen', () => {
   it('locks a month whose payroll is approved, paid or closed (423)', () => {
     for (const status of ['APPROVED', 'PARTIALLY_PAID', 'PAID', 'CLOSED']) {
       expect(() => assertPayrollOpen(day, { status })).toThrow(
-        /Payroll for 2026-11 is .*can no longer be changed/,
+        /Payroll for Nov 2026 is .*can no longer be changed/,
       );
     }
     try {
@@ -195,5 +196,20 @@ describe('assertPayrollOpen', () => {
     } catch (e) {
       expect(e).toMatchObject({ status: 423 });
     }
+  });
+});
+
+describe('payrollLockReason', () => {
+  const day = parseDate('2026-12-10');
+
+  it('names the month in words for the up-front notice', () => {
+    expect(payrollLockReason(day, { status: 'PARTIALLY_PAID' })).toBe(
+      'Payroll for Dec 2026 is partially paid, so staff attendance of that month can no longer be changed.',
+    );
+  });
+
+  it('is null while the month is open', () => {
+    expect(payrollLockReason(day, null)).toBeNull();
+    expect(payrollLockReason(day, { status: 'CALCULATED' })).toBeNull();
   });
 });

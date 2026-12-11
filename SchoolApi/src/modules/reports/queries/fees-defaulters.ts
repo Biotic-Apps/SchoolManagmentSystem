@@ -1,6 +1,7 @@
 import { formatDate } from '../../../core/common/dates';
 import { ageBalances } from './aging-buckets';
 import { openBalances, studentLabels } from './open-invoices';
+import { totalRow } from '../report-table';
 import { branchName, daysBetween, str, type ReportQuery } from './report-query';
 
 /** Students whose overdue balance is at least `minDays` (default 1) past due. */
@@ -19,6 +20,18 @@ export const feesDefaulters: ReportQuery = async ({
     prisma,
     aged.map((r) => r.studentId),
   );
+  const rows = aged.map((r) => {
+    const label = labels.get(r.studentId);
+    return {
+      admissionNo: label?.admissionNo ?? null,
+      student: label?.name ?? null,
+      className: label?.className ?? null,
+      invoices: r.invoices,
+      oldestDue: formatDate(r.oldestDue),
+      daysOverdue: r.maxDays,
+      overdue: r.total,
+    };
+  });
   return {
     title: `Fee defaulters (${minDays}+ days overdue) — ${await branchName(prisma, branchId)}`,
     columns: [
@@ -30,17 +43,7 @@ export const feesDefaulters: ReportQuery = async ({
       { key: 'daysOverdue', header: 'Days overdue', kind: 'int' },
       { key: 'overdue', header: 'Overdue amount', kind: 'money' },
     ],
-    rows: aged.map((r) => {
-      const label = labels.get(r.studentId);
-      return {
-        admissionNo: label?.admissionNo ?? null,
-        student: label?.name ?? null,
-        className: label?.className ?? null,
-        invoices: r.invoices,
-        oldestDue: formatDate(r.oldestDue),
-        daysOverdue: r.maxDays,
-        overdue: r.total,
-      };
-    }),
+    rows,
+    total: totalRow(rows, 'admissionNo', ['invoices', 'overdue']),
   };
 };

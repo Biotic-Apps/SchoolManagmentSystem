@@ -81,7 +81,10 @@ export class TwoFactorService {
       throw new AppError(ErrorCode.UNAUTHENTICATED, 'Not authenticated');
     this.lockout.assertNotLocked(user);
     if (!(await this.hasher.verify(user.passwordHash, password))) {
-      await this.lockout.registerFailure(userId);
+      await this.lockout.registerFailure(
+        userId,
+        'Current password is incorrect',
+      );
     }
     await this.policies.invalidateUser(userId);
     if (await this.policies.twoFactorRequired(userId)) {

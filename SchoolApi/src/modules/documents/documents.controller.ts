@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -48,6 +49,16 @@ export class DocumentsController {
     @Body() body: CreateDocumentDto,
   ): Promise<DocumentDto> {
     return this.documents.create(user, scope, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.documents.remove(user, scope, id);
   }
 
   @Post(':id/verify')

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ApplicationStatus } from '../../generated/prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
 import { invalid } from '../../core/common/errors/errors';
+import { schoolDate } from '../../core/common/school-time';
 import type { AuthUser } from '../../core/common/types/auth-user';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import type { Scope } from '../../core/rbac/scope/scope';
@@ -51,6 +52,9 @@ export class ApplicationWorkflowService {
       'TEST_SCHEDULED',
     ]);
     const scheduledAt = new Date(dto.scheduledAt);
+    // Earlier today is allowed (a walk-in test); an earlier day is a typo.
+    if (schoolDate(scheduledAt) < schoolDate())
+      throw invalid('The test date cannot be in the past');
     const data = {
       scheduledAt,
       venue: dto.venue,

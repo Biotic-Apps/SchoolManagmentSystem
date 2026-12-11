@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/shared/StatusBadge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDateTime, formatNumber, humanize } from "@/lib/format";
 import { useApproval } from "../api";
+import { approvalTypeLabel } from "../options";
 import type { ApprovalRequest } from "../types";
 import { ApprovalDecisionPanel } from "./ApprovalDecisionPanel";
 import { ApprovalPayloadSummary } from "./ApprovalPayloadSummary";
@@ -33,7 +34,7 @@ export function ApprovalDetailDrawer({ request, onClose }: ApprovalDetailDrawerP
       {summary && (
         <DetailList
           items={[
-            { label: "Type", value: humanize(summary.type) },
+            { label: "Type", value: approvalTypeLabel(summary) },
             { label: "Requested by", value: summary.requestedBy.name },
             { label: "Created", value: formatDateTime(summary.createdAt) },
             { label: "Current step", value: formatNumber(summary.currentStep) },

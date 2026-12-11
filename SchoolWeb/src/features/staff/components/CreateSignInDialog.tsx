@@ -9,6 +9,7 @@ import { STAFF_ROLE_OPTIONS } from "../options";
 import type { StaffAccount, StaffDetail } from "../types";
 import { useStaffAccountForm } from "../use-staff-account-form";
 import { SignInResultDialog } from "./SignInResultDialog";
+import { NewPasswordField } from "@/features/auth/components/NewPasswordField";
 
 interface CreateSignInDialogProps {
   staff: StaffDetail;
@@ -62,14 +63,7 @@ export function CreateSignInDialog({ staff, onClose }: CreateSignInDialogProps) 
         hint="Otherwise a temporary password is created; they choose their own at first sign-in."
       />
       {form.setPassword && (
-        <TextField
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          required
-          hint="At least 8 characters with a letter and a digit"
-        />
+        <NewPasswordField name="password" label="Password" required />
       )}
     </FormDialog>
   );

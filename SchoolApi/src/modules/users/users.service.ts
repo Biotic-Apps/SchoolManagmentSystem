@@ -62,7 +62,7 @@ export class UsersService {
         ? [
             {
               field: 'email',
-              message: `${value.email} is already used by another account`,
+              message: 'This email is already used by another account',
             },
           ]
         : []),
@@ -70,7 +70,7 @@ export class UsersService {
         ? [
             {
               field: 'phone',
-              message: `${value.phone} is already used by another account`,
+              message: 'This phone number is already used by another account',
             },
           ]
         : []),

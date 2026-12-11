@@ -11,6 +11,8 @@ import { createTestApp } from './support/test-app';
  */
 const AUTHENTICATED_ONLY: Record<string, string> = {
   'DELETE /auth/sessions/:id': 'own sessions only (SessionsService, userId)',
+  'DELETE /documents/:id':
+    'DocumentsService: <module>.edit on owner + scope; verified documents kept',
   'GET /auth/2fa': 'caller own 2FA status',
   'GET /auth/sessions': 'caller own sessions',
   'GET /complaints/subjects':

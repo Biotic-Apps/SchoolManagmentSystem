@@ -5,17 +5,29 @@ import { CheckboxField } from "@/components/shared/form/CheckboxField";
 import { SelectField } from "@/components/shared/form/SelectField";
 import { TextField } from "@/components/shared/form/TextField";
 import { FEE_HEAD_KIND_OPTIONS } from "../../structure-options";
+import type { FeeHead } from "../../types";
 import { useFeeHeadForm } from "../../use-fee-head-form";
 
-export function FeeHeadDialog({ schoolId, onClose }: { schoolId: string | null; onClose: () => void }) {
-  const { form, submit, submitting, formError } = useFeeHeadForm(schoolId, onClose);
+interface FeeHeadDialogProps {
+  schoolId: string | null;
+  /** Set when editing; null adds a new head. */
+  head: FeeHead | null;
+  onClose: () => void;
+}
+
+export function FeeHeadDialog({ schoolId, head, onClose }: FeeHeadDialogProps) {
+  const { form, submit, submitting, formError } = useFeeHeadForm(schoolId, head, onClose);
   return (
     <FormDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title="Add fee head"
-      description="Available to every branch of this school."
-      submitLabel="Add fee head"
+      title={head ? "Edit fee head" : "Add fee head"}
+      description={
+        head
+          ? "Changes apply to every branch. Invoices already made keep the name they were printed with."
+          : "Available to every branch of this school."
+      }
+      submitLabel={head ? "Save changes" : "Add fee head"}
       submitting={submitting}
       onSubmit={submit}
       form={form}

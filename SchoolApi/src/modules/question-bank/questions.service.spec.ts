@@ -80,6 +80,7 @@ describe('QuestionsService.create for branch-scoped staff', () => {
       sectionIds: sectionLimited ? ['sec-1'] : [],
       memberSchoolIds: ['school-1'],
       memberBranchIds: ['branch-1'],
+      subjectSectionKeys: sectionLimited ? ['sec-1:subject-1'] : [],
       sectionLimited,
     });
 
@@ -93,6 +94,19 @@ describe('QuestionsService.create for branch-scoped staff', () => {
     const { service, repository } = setup();
     await service.create(user, branchScope(true), dto);
     expect(repository.create).toHaveBeenCalled();
+  });
+
+  it('refuses a teacher a subject they do not teach (audit L8)', async () => {
+    const { service, repository } = setup();
+    await expect(
+      service.create(user, branchScope(true), {
+        ...dto,
+        subjectId: 'subject-2',
+      }),
+    ).rejects.toMatchObject({
+      message: 'You can only add questions for subjects you teach',
+    });
+    expect(repository.create).not.toHaveBeenCalled();
   });
 
   it('still refuses another school', async () => {

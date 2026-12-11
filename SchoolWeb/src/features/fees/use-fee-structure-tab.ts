@@ -4,8 +4,8 @@ import { useCan, useCurrentUserId } from "@/features/auth/use-can";
 import { useClassOptions } from "@/features/classes/api";
 import { useSessionOptions } from "@/features/sessions/api";
 import { useDialogState } from "@/lib/use-dialog-state";
-import { useApproveFeePlan, useArchiveFeePlan, useFeeHeads, useFeePlans } from "./structure-api";
-import type { FeePlan } from "./types";
+import { useApproveFeePlan, useArchiveFeePlan, useFeeHeads, useFeeHeadStatus, useFeePlans } from "./structure-api";
+import type { FeeHead, FeePlan } from "./types";
 import { useFeeHeadOptions } from "./use-fee-head-options";
 
 interface StructureScope {
@@ -26,7 +26,9 @@ export function useFeeStructureTab({ branchId, schoolId }: StructureScope) {
   const plans = useFeePlans(branchId, sessionId);
   const classes = useClassOptions(schoolId);
   const approve = useApproveFeePlan();
-  const headDialog = useDialogState<null>();
+  const headDialog = useDialogState<FeeHead | null>();
+  const archiveHeadDialog = useDialogState<FeeHead>();
+  const headStatus = useFeeHeadStatus();
   const planDialog = useDialogState<FeePlan>();
   const archiveDialog = useDialogState<FeePlan>();
   const archive = useArchiveFeePlan();
@@ -57,6 +59,8 @@ export function useFeeStructureTab({ branchId, schoolId }: StructureScope) {
     canApprove: can("fees.approve"),
     currentUserId,
     headDialog,
+    archiveHeadDialog,
+    headStatus,
     planDialog,
     archiveDialog,
     archive,

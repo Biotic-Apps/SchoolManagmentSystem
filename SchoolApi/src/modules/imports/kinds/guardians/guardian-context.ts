@@ -1,10 +1,9 @@
 import { phoneVariants } from '../../validation/fields';
 import type { Db, ImportTarget } from '../kind-handler';
-
-interface GuardianRef {
-  id: string;
-  userId: string | null;
-}
+import {
+  loadGuardianMatcher,
+  type GuardianMatcher,
+} from '../shared/guardian-matcher';
 
 export interface GuardianContext {
   /** admissionNo → student enrolled (ACTIVE) in the import's branch */
@@ -12,7 +11,7 @@ export interface GuardianContext {
     string,
     { id: string; hasPrimary: boolean; guardianIds: Set<string> }
   >;
-  findGuardian(cnic: string | null, phone: string | null): GuardianRef | null;
+  guardians: GuardianMatcher;
   usersByPhone: Map<string, string>;
   usersByEmail: Map<string, string>;
   /** userId → guardian id holding that login */
@@ -33,7 +32,6 @@ export async function loadGuardianContext(
 ): Promise<GuardianContext> {
   const admissionNos = [...new Set(rows.flatMap((r) => r.admissionNo ?? []))];
   const phones = rows.flatMap((r) => (r.phone ? phoneVariants(r.phone) : []));
-  const cnics = rows.flatMap((r) => r.cnic ?? []);
   const emails = rows.flatMap((r) => r.email ?? []);
   const [students, guardians, users] = await Promise.all([
     db.student.findMany({
@@ -51,15 +49,7 @@ export async function loadGuardianContext(
         },
       },
     }),
-    db.guardian.findMany({
-      where: {
-        schoolId: target.schoolId,
-        status: 'ACTIVE',
-        OR: [{ phone: { in: phones } }, { cnic: { in: cnics } }],
-      },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, userId: true, phone: true, cnic: true },
-    }),
+    loadGuardianMatcher(db, target.schoolId, rows),
     db.user.findMany({
       where: { OR: [{ phone: { in: phones } }, { email: { in: emails } }] },
       select: {
@@ -70,12 +60,6 @@ export async function loadGuardianContext(
       },
     }),
   ]);
-  const byCnic = new Map<string, GuardianRef>();
-  const byPhone = new Map<string, GuardianRef>();
-  for (const g of guardians) {
-    if (g.cnic && !byCnic.has(g.cnic)) byCnic.set(g.cnic, g);
-    if (!byPhone.has(g.phone)) byPhone.set(g.phone, g);
-  }
   return {
     students: new Map(
       students.map((s) => [
@@ -89,14 +73,7 @@ export async function loadGuardianContext(
         },
       ]),
     ),
-    findGuardian(cnic, phone) {
-      if (cnic && byCnic.has(cnic)) return byCnic.get(cnic)!;
-      for (const variant of phone ? phoneVariants(phone) : []) {
-        const found = byPhone.get(variant);
-        if (found) return found;
-      }
-      return null;
-    },
+    guardians,
     usersByPhone: new Map(
       users.flatMap((u) => (u.phone ? [[u.phone, u.id]] : [])),
     ),

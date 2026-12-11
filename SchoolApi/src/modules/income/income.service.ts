@@ -86,7 +86,7 @@ export class IncomeService {
     scope: Scope,
     dto: CreateIncomeDto,
   ): Promise<IncomeDto> {
-    assertNotFutureDay(dto.receivedOn, 'receivedOn');
+    assertNotFutureDay(dto.receivedOn, 'The date received');
     const branch = await this.access.manage(scope, dto.branchId);
     await this.assertActiveCategory(branch.schoolId, dto.categoryId);
     await this.finance.assertOpen(
@@ -130,7 +130,7 @@ export class IncomeService {
     id: string,
     dto: UpdateIncomeDto,
   ): Promise<IncomeDto> {
-    if (dto.receivedOn) assertNotFutureDay(dto.receivedOn, 'receivedOn');
+    if (dto.receivedOn) assertNotFutureDay(dto.receivedOn, 'The date received');
     const before = await this.findManaged(scope, id);
     if (dto.categoryId && dto.categoryId !== before.categoryId) {
       await this.assertActiveCategory(before.schoolId, dto.categoryId);

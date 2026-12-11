@@ -34,6 +34,10 @@ export class DocumentsRepository {
     return this.prisma.document.create({ data, include: DOCUMENT_INCLUDE });
   }
 
+  delete(id: string) {
+    return this.prisma.document.delete({ where: { id } });
+  }
+
   update(id: string, data: Prisma.DocumentUncheckedUpdateInput) {
     return this.prisma.document.update({
       where: { id },

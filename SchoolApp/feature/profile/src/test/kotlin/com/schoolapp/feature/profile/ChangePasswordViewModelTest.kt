@@ -53,16 +53,16 @@ class ChangePasswordViewModelTest {
 
     @Test
     fun confirmation_must_match() {
-        fill("Demo@1234", "NewPass123", "NewPass124")
+        fill("Demo@1234", "NewPass@123", "NewPass@124")
         viewModel.onSubmit()
         assertEquals(PasswordFieldError.MISMATCH, viewModel.uiState.value.confirmError)
     }
 
     @Test
     fun valid_change_calls_server_and_completes() {
-        fill("Demo@1234", "NewPass123")
+        fill("Demo@1234", "NewPass@123")
         viewModel.onSubmit()
-        assertEquals(listOf("Demo@1234" to "NewPass123"), auth.changePasswordCalls)
+        assertEquals(listOf("Demo@1234" to "NewPass@123"), auth.changePasswordCalls)
         val state = viewModel.uiState.value
         assertTrue(state.done)
         assertEquals("", state.new)
@@ -71,7 +71,7 @@ class ChangePasswordViewModelTest {
     @Test
     fun wrong_current_password_is_shown_on_the_field() {
         auth.nextError = AppError.Unauthorized
-        fill("Wrong1234", "NewPass123")
+        fill("Wrong1234", "NewPass@123")
         viewModel.onSubmit()
         assertEquals(PasswordFieldError.WRONG_CURRENT, viewModel.uiState.value.currentError)
         assertNull(viewModel.uiState.value.failure)
@@ -80,7 +80,7 @@ class ChangePasswordViewModelTest {
     @Test
     fun network_failure_is_reported_generally() {
         auth.nextError = AppError.Network
-        fill("Demo@1234", "NewPass123")
+        fill("Demo@1234", "NewPass@123")
         viewModel.onSubmit()
         assertEquals(AppError.Network, viewModel.uiState.value.failure)
     }

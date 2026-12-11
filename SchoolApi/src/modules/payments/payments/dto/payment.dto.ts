@@ -100,6 +100,10 @@ export class PaymentDto {
   amountMinor!: number;
   /** Advance credit still on this payment. */
   unallocatedMinor!: number;
+  /** Paid back to the family through approved refunds. */
+  refundedMinor!: number;
+  /** Advance credit a new refund request may take (minus pending refunds). */
+  refundableMinor!: number;
   method!: string;
   reference!: string | null;
   receivedOn!: string;

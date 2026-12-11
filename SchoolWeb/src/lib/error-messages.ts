@@ -53,6 +53,19 @@ const SERVER_MESSAGE_CODES = new Set([
   "TIMETABLE_CONFLICTS",
 ]);
 
+/**
+ * INVALID_CREDENTIALS is shared by sign-in, 2-step codes and password re-checks
+ * (the Android app keys on the code), so the API message tells them apart.
+ * Sign-in itself keeps the generic text: it must not reveal which part was wrong.
+ */
+const CREDENTIAL_MESSAGES: Record<string, string> = {
+  "Current password is incorrect": "Your current password is incorrect.",
+  "Invalid code":
+    "That code is wrong or has expired. Enter the current code from your authenticator app, or one of your recovery codes.",
+  "Invalid or expired challenge": "This sign-in attempt has expired. Go back and sign in again.",
+  "Invalid or expired code": "The code is wrong or has expired.",
+};
+
 const FALLBACK = "Something went wrong. Please try again.";
 /** The API's default text for a missing permission. */
 const GENERIC_FORBIDDEN = "Permission denied";
@@ -78,6 +91,8 @@ export function errorMessage(error: unknown): string {
   if (isRouteMissing(error)) return OUT_OF_DATE;
   if (SERVER_MESSAGE_CODES.has(error.code) && error.message)
     return error.message;
+  if (error.code === "INVALID_CREDENTIALS" && CREDENTIAL_MESSAGES[error.message])
+    return CREDENTIAL_MESSAGES[error.message];
   // A business rule (e.g. "You cannot change your own salary structure") says more than the generic text.
   if (
     error.code === "FORBIDDEN" &&

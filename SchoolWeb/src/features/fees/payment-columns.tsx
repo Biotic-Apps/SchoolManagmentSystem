@@ -25,7 +25,16 @@ export function paymentColumns({ onReceipt, onRefund, onReverse }: PaymentRowHan
       id: "amount",
       header: "Amount",
       className: NUMERIC_COLUMN,
-      cell: (row) => <MoneyText amountMinor={row.amountMinor} currency={row.currency} />,
+      cell: (row) => (
+        <>
+          <MoneyText amountMinor={row.amountMinor} currency={row.currency} />
+          {row.refundedMinor ? (
+            <span className="block text-caption text-fg-muted">
+              <MoneyText amountMinor={row.refundedMinor} currency={row.currency} /> refunded
+            </span>
+          ) : null}
+        </>
+      ),
     },
     { id: "status", header: "Status", cell: (row) => <StatusBadge status={row.status} /> },
     {

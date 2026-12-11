@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { AdmissionApplication } from '../../generated/prisma/client';
 import { isPrismaKnownError } from '../../core/common/errors/prisma-error.mapper';
 import { Public } from '../../core/common/decorators/public.decorator';
-import { invalid, notFound } from '../../core/common/errors/errors';
+import { conflict, invalid, notFound } from '../../core/common/errors/errors';
 import { toJson } from '../../core/common/prisma-json';
 import { AuthThrottle } from '../../core/throttling/auth-throttle.decorator';
 import { PrismaService } from '../../core/prisma/prisma.service';
@@ -24,6 +24,7 @@ import {
   type PublicSchoolInfoDto,
 } from './dto/public-admission.dto';
 import { newPublicRef } from './application-ref';
+import { findOpenDuplicate } from './duplicate-application';
 import {
   guardianPhoneMatches,
   maskName,
@@ -158,6 +159,14 @@ export class PublicAdmissionsController {
       dto.clientRequestId,
     );
     if (replay) return replay;
+    // The reference is not repeated here: knowing a child's name, birthday
+    // and phone must not reveal another family's application.
+    if (
+      await findOpenDuplicate(this.prisma, school.id, dto.child, dto.guardians)
+    )
+      throw conflict(
+        'An application for this child is already in progress. Check its status with the reference you were given, or contact the school office.',
+      );
 
     const childFullName = fullName(dto.child);
     const year = new Date().getUTCFullYear();

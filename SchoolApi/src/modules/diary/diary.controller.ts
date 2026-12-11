@@ -16,6 +16,8 @@ import type { AuthUser } from '../../core/common/types/auth-user';
 import { RequirePermission } from '../../core/rbac/require-permission.decorator';
 import { CurrentScope } from '../../core/rbac/scope/current-scope.decorator';
 import type { Scope } from '../../core/rbac/scope/scope';
+import { IdNameDto } from '../../core/common/dto/id-name.dto';
+import { DiaryAccessService, ownSubjectsOnly } from './diary-access.service';
 import { DiaryMissingService } from './diary-missing.service';
 import { DiaryPublishService } from './diary-publish.service';
 import { DiaryService } from './diary.service';
@@ -37,16 +39,30 @@ export class DiaryController {
     private readonly diary: DiaryService,
     private readonly publishing: DiaryPublishService,
     private readonly missingDiaries: DiaryMissingService,
+    private readonly access: DiaryAccessService,
   ) {}
 
   @Get()
   @RequirePermission('diary.view')
   @ApiData(DiaryEntryDto, { isArray: true })
   list(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Query() query: DiaryQueryDto,
   ): Promise<DiaryEntryDto[]> {
-    return this.diary.list(scope, query);
+    return this.diary.list(user, scope, query);
+  }
+
+  /** Subjects of a section the caller may write: a teacher gets only their own. */
+  @Get('subjects')
+  @RequirePermission('diary.edit')
+  @ApiData(IdNameDto, { isArray: true })
+  subjects(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Query('sectionId', ParseUUIDPipe) sectionId: string,
+  ): Promise<IdNameDto[]> {
+    return this.access.writableSubjects(user, scope, sectionId);
   }
 
   @Put()
@@ -64,10 +80,16 @@ export class DiaryController {
   @RequirePermission('diary.view')
   @ApiData(MissingDiaryDto, { isArray: true })
   missing(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Query() query: MissingDiaryQueryDto,
   ): Promise<MissingDiaryDto[]> {
-    return this.missingDiaries.forScope(scope, query.branchId, query.date);
+    return this.missingDiaries.forScope(
+      scope,
+      query.branchId,
+      query.date,
+      ownSubjectsOnly(user, scope),
+    );
   }
 
   @Post(':id/publish')

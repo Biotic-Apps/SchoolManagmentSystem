@@ -399,7 +399,7 @@ describe('SchoolSetupService', () => {
         principal: {
           name: 'Ayesha',
           phone: '+923001234567',
-          password: 'Chosen123',
+          password: 'Chosen@123',
         },
       }),
     );

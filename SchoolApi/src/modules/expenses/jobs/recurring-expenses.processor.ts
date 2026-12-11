@@ -15,6 +15,7 @@ import { QUEUES } from '../../../core/jobs/queues';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { PrismaService } from '../../../core/prisma/prisma.service';
 import { periodOf } from '../../finance-core/period';
+import { monthLabel } from '../../fees/challans/challan-data';
 import { isDuplicate } from '../unique-conflict';
 import { copyDates, dueTemplates } from './recurring-due';
 
@@ -102,7 +103,7 @@ export class RecurringExpensesProcessor
       userIds: [template.createdById],
       category: 'EXPENSE',
       title: 'Recurring expense drafted',
-      body: `${template.title} for ${month} is ready to review and submit.`,
+      body: `${template.title} for ${monthLabel(month)} is ready to review and submit.`,
       data: { expenseId: row.id, month },
     });
   }

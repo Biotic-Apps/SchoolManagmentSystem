@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useWatch } from "react-hook-form";
 import { useServerForm } from "@/lib/use-server-form";
 import { resetPassword } from "./api";
 import { resetPasswordSchema, type ResetPasswordValues } from "./schemas";
@@ -21,7 +20,5 @@ export function useResetPasswordForm() {
     onSubmit: ({ token, newPassword }) => resetPassword(token.trim(), newPassword),
     onSuccess: () => router.replace("/login?reason=reset"),
   });
-  const newPassword = useWatch({ control: result.form.control, name: "newPassword" });
-
-  return { ...result, hasLinkToken: !!linkToken, newPassword };
+  return { ...result, hasLinkToken: !!linkToken };
 }

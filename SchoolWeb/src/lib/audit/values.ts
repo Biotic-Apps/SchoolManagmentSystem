@@ -98,6 +98,8 @@ export function formatCompactRange(from: string, to: string): string {
 
 function formatString(key: string, value: string): string {
   if (!value.trim()) return EMPTY_VALUE;
+  // 3520212345671 → 35202-1234567-1, as printed on the card.
+  if (key === "cnic" && /^\d{13}$/.test(value)) return `${value.slice(0, 5)}-${value.slice(5, 12)}-${value.slice(12)}`;
   if (TIME.test(value)) return formatTime(value);
   if (DATE_ONLY.test(value)) return formatAuditDate(value);
   if (DATE_TIME.test(value) && !Number.isNaN(Date.parse(value))) return formatAuditDateTime(value);

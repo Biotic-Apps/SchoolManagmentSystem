@@ -69,30 +69,31 @@ export class UsersRepository {
         },
       ],
     };
-    return {
+    const senior: Prisma.RoleAssignmentWhereInput = {
+      role: { key: { in: [RoleKey.SUPER_ADMIN, RoleKey.PRINCIPAL] } },
+    };
+    const withRoles: Prisma.UserWhereInput = {
       roleAssignments: { some: { AND: [active, inScope] } },
       AND: [
-        {
-          NOT: {
-            roleAssignments: {
-              some: {
-                AND: [
-                  active,
-                  {
-                    role: {
-                      key: { in: [RoleKey.SUPER_ADMIN, RoleKey.PRINCIPAL] },
-                    },
-                  },
-                ],
-              },
-            },
-          },
-        },
+        { NOT: { roleAssignments: { some: { AND: [active, senior] } } } },
         // Security (audit H1): a user who also holds a role outside the caller's
         // schools/branches is not theirs to see, edit, disable or reset.
         { NOT: { roleAssignments: { some: { AND: [active, outOfScope] } } } },
       ],
     };
+    // Live QA (I-9): a user whose roles were all ended (often also disabled)
+    // vanished from the school's list and could not be re-enabled there. Such
+    // a user stays visible only if every role they ever held was in scope and
+    // none was Super Admin / Principal, so no other school's or senior account
+    // becomes reachable.
+    const withoutRoles: Prisma.UserWhereInput = {
+      roleAssignments: { some: inScope, none: active },
+      AND: [
+        { NOT: { roleAssignments: { some: senior } } },
+        { NOT: { roleAssignments: { some: outOfScope } } },
+      ],
+    };
+    return { OR: [withRoles, withoutRoles] };
   }
 
   async list(scope: Scope, query: UserQueryDto) {

@@ -15,6 +15,10 @@ enum DocumentType {
   PREVIOUS_RESULT
   LEAVING_CERTIFICATE
   MEDICAL
+  /// Staff records: employment contract, degree / certificates, experience letter.
+  CONTRACT
+  DEGREE
+  EXPERIENCE_LETTER
   OTHER
 
   @@map("document_type")

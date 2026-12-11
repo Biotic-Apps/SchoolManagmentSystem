@@ -117,15 +117,15 @@ describe('StaffAccountService.create', () => {
     });
     const result = await service.create(PRINCIPAL, scope, 'staff-1', {
       roleKey: 'TEACHER',
-      password: 'Chosen1234x',
+      password: 'Chosen@1234x',
     });
     expect(policy.assertForSchools).toHaveBeenCalledWith(
       ['school-1'],
-      'Chosen1234x',
+      'Chosen@1234x',
     );
     expect(accounts.provision).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ roleKey: 'TEACHER', password: 'Chosen1234x' }),
+      expect.objectContaining({ roleKey: 'TEACHER', password: 'Chosen@1234x' }),
     );
     expect(result.temporaryPassword).toBeUndefined();
   });

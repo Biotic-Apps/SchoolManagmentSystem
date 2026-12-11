@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addDays, todayIso } from "@/lib/dates";
 import { blankToUndefined, isoDate, optionalEmail, optionalPhone, optionalText, requiredText } from "@/lib/validation";
 import type { StaffDetail, StaffInput, StaffRoleKey, StaffUpdate } from "./types";
 
@@ -7,13 +8,18 @@ const optionalCnic = z
   .trim()
   .refine((value) => !value || /^\d{5}-?\d{7}-?\d$/.test(value), { message: "Use 13 digits, e.g. 35202-1234567-1" });
 
+/** Same limit as the API: staff can be added ahead of their first day, not years ahead. */
+const MAX_JOIN_DAYS_AHEAD = 180;
+
 const profileFields = {
-  name: requiredText("the full name"),
+  name: requiredText("the full name", 100).refine((value) => value.length >= 2, { message: "Use at least 2 characters" }),
   email: optionalEmail,
   phone: optionalPhone,
   employeeNo: optionalText(40),
   designation: z.string().min(1, "Choose a designation"),
-  joinDate: isoDate,
+  joinDate: isoDate.refine((value) => value <= addDays(todayIso(), MAX_JOIN_DAYS_AHEAD), {
+    message: `Join date can be at most ${MAX_JOIN_DAYS_AHEAD} days from today`,
+  }),
   cnic: optionalCnic,
   qualification: optionalText(160),
   photoFileId: z.string(),

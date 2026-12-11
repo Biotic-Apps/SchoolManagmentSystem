@@ -21,12 +21,13 @@ export const optionalUrl = z.string().trim().refine((value) => !value || /^https
   message: "Enter a full web address, e.g. https://school.edu.pk",
 });
 
-/** Min 8 chars with at least one letter and one digit. */
+/** Min 8 chars with at least one letter, one number and one special character (same rule as the API). */
 export const passwordRule = z
   .string()
   .min(8, "Use at least 8 characters")
   .regex(/[A-Za-z]/, "Include at least one letter")
-  .regex(/[0-9]/, "Include at least one digit");
+  .regex(/[0-9]/, "Include at least one number")
+  .regex(/[^A-Za-z0-9]/, "Include at least one special character, e.g. @ # $ %");
 
 export const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24-hour)");
 

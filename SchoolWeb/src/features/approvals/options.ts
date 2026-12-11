@@ -30,3 +30,9 @@ const APPROVAL_TYPES = [
 ];
 
 export const APPROVAL_TYPE_OPTIONS: Option[] = APPROVAL_TYPES.map((id) => ({ id, name: humanize(id) }));
+
+/** A parent's health-record change travels as CONTACT_CHANGE on a HEALTH record. */
+export function approvalTypeLabel(request: { type: string; entityType?: string | null }): string {
+  if (request.type === "CONTACT_CHANGE" && request.entityType === "HEALTH") return "Health record change";
+  return humanize(request.type);
+}

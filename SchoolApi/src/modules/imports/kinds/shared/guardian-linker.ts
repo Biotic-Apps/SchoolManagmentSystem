@@ -4,7 +4,6 @@ import type {
   GuardianRelation,
 } from '../../../../generated/prisma/client';
 import { GuardianWriter } from '../../../students/registration/guardian-writer';
-import { phoneVariants } from '../../validation/fields';
 import type { Db, ImportTarget } from '../kind-handler';
 
 export interface GuardianFields {
@@ -13,30 +12,6 @@ export interface GuardianFields {
   phone: string;
   cnic: string | null;
   email: string | null;
-}
-
-/** Active guardian of the school with this CNIC, else this phone. */
-export async function findGuardian(
-  db: Db,
-  schoolId: string,
-  key: { cnic: string | null; phone: string | null },
-): Promise<Guardian | null> {
-  if (key.cnic) {
-    const byCnic = await db.guardian.findFirst({
-      where: { schoolId, status: 'ACTIVE', cnic: key.cnic },
-      orderBy: { createdAt: 'asc' },
-    });
-    if (byCnic) return byCnic;
-  }
-  if (!key.phone) return null;
-  return db.guardian.findFirst({
-    where: {
-      schoolId,
-      status: 'ACTIVE',
-      phone: { in: phoneVariants(key.phone) },
-    },
-    orderBy: { createdAt: 'asc' },
-  });
 }
 
 export interface LinkInput {
@@ -53,28 +28,25 @@ export interface Linked {
   linkId: string;
 }
 
-/** Reuses (CNIC/phone) or creates the guardian, then links it VERIFIED. */
+/** Reuses (phone/CNIC) or creates the guardian, then links it VERIFIED. */
 @Injectable()
 export class GuardianLinker {
   constructor(private readonly writer: GuardianWriter) {}
 
   async link(tx: Db, target: ImportTarget, input: LinkInput): Promise<Linked> {
     const g = input.guardian;
-    const existing = await findGuardian(tx, target.schoolId, g);
-    const guardian =
-      existing ??
-      (await this.writer.findOrCreate(
-        tx,
-        target.schoolId,
-        {
-          name: g.name,
-          relation: g.relation,
-          phone: g.phone,
-          cnic: g.cnic ?? undefined,
-          email: g.email ?? undefined,
-        },
-        target.actorId,
-      ));
+    const { guardian, created } = await this.writer.resolve(
+      tx,
+      target.schoolId,
+      {
+        name: g.name,
+        relation: g.relation,
+        phone: g.phone,
+        cnic: g.cnic ?? undefined,
+        email: g.email ?? undefined,
+      },
+      target.actorId,
+    );
     const link = await tx.studentGuardian.create({
       data: {
         schoolId: target.schoolId,
@@ -91,7 +63,7 @@ export class GuardianLinker {
     return {
       guardian,
       guardianId: guardian.id,
-      guardianCreated: !existing,
+      guardianCreated: created,
       linkId: link.id,
     };
   }

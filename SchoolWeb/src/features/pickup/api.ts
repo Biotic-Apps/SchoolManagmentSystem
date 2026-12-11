@@ -8,6 +8,7 @@ import type {
   EarlyLeave,
   EarlyLeaveFilters,
   EarlyLeaveInput,
+  BranchPickupPerson,
   PickupPerson,
   PickupPersonInput,
 } from "./types";
@@ -15,6 +16,8 @@ import type {
 export const pickupKeys = {
   all: ["pickup"] as const,
   persons: (studentId: string) => ["pickup", "persons", studentId] as const,
+  // Under "persons" so verify / revoke refresh it too.
+  pendingPersons: (branchId: string) => ["pickup", "persons", "pending", branchId] as const,
   earlyLeave: ["pickup", "early-leave"] as const,
   earlyLeaveList: (filters: EarlyLeaveFilters) => ["pickup", "early-leave", filters] as const,
   departures: ["pickup", "departures"] as const,
@@ -26,6 +29,14 @@ export function usePickupPersons(studentId: string | null) {
     queryKey: pickupKeys.persons(studentId ?? ""),
     queryFn: async () => (await http.get<PickupPerson[]>(`/students/${studentId}/pickup-persons`)).data,
     enabled: !!studentId,
+  });
+}
+
+/** People of a branch still waiting for the office to check them. */
+export function usePendingPickupPersons(branchId: string) {
+  return useQuery({
+    queryKey: pickupKeys.pendingPersons(branchId),
+    queryFn: async () => (await http.get<BranchPickupPerson[]>("/pickup-persons", { branchId })).data,
   });
 }
 

@@ -11,6 +11,11 @@ export function classSectionOf(student: EarlyLeave["student"]): string | null {
   return [student.className, student.sectionName].filter(Boolean).join(" ") || null;
 }
 
+/** Owner decision 2026-12-11: a teacher decides only for their class-teacher sections (the API says per row). */
+export function canDecideRow(row: EarlyLeave): boolean {
+  return row.status === "REQUESTED" && row.canDecide !== false;
+}
+
 interface DecisionHandlers {
   onApprove: (item: EarlyLeave) => void;
   onReject: (item: EarlyLeave) => void;
@@ -50,13 +55,13 @@ export function earlyLeaveColumns(decide: DecisionHandlers | null): DataTableCol
         <RowActions
           label={`Actions for ${row.student.name}`}
           actions={[
-            { id: "approve", label: "Approve", icon: Check, hidden: row.status !== "REQUESTED", onSelect: () => decide.onApprove(row) },
+            { id: "approve", label: "Approve", icon: Check, hidden: !canDecideRow(row), onSelect: () => decide.onApprove(row) },
             {
               id: "reject",
               label: "Reject",
               icon: X,
               danger: true,
-              hidden: row.status !== "REQUESTED",
+              hidden: !canDecideRow(row),
               onSelect: () => decide.onReject(row),
             },
           ]}

@@ -43,7 +43,7 @@ export class ExpenseActionsService {
         throw conflict(`Expense is already ${expense.status}`);
       }
       // Drafts saved before the bill-date check existed may still be future-dated.
-      assertNotFutureDay(formatDate(expense.billDate), 'billDate');
+      assertNotFutureDay(formatDate(expense.billDate), 'The bill date');
       await this.submission.submit(tx, user, expense);
     });
     return this.reader.viewById(id);
@@ -55,7 +55,7 @@ export class ExpenseActionsService {
     id: string,
     dto: ExpensePaymentInputDto,
   ): Promise<ExpenseDto> {
-    assertNotFutureDay(dto.paidOn, 'paidOn');
+    assertNotFutureDay(dto.paidOn, 'The payment date');
     const key = {
       userId: user.id,
       clientRequestId: dto.clientRequestId,

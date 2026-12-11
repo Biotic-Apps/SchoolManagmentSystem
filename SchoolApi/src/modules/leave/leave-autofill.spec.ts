@@ -52,7 +52,7 @@ function setup(runStatus: Record<string, string>, checkedIn: Date[] = []) {
 describe('LeaveAutofill staff leave (audit #9)', () => {
   it('refuses to change a month whose payroll is finalised', async () => {
     const { tx, run } = setup({ '2026-11': 'APPROVED' });
-    await expect(run()).rejects.toThrow('Payroll for 2026-11 is approved');
+    await expect(run()).rejects.toThrow('Payroll for Nov 2026 is approved');
     expect(tx.staffAttendance.upsert).not.toHaveBeenCalled();
   });
 

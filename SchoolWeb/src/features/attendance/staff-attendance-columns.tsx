@@ -1,19 +1,22 @@
 import type { DataTableColumn } from "@/components/shared/DataTable";
 import { PersonCell } from "@/components/shared/PersonCell";
 import { Input } from "@/components/ui/Input";
+import { designationLabel } from "@/features/staff/options";
 import { InlineTimeSelect } from "./components/InlineTimeSelect";
 import { StatusChips } from "./components/StatusChips";
 import type { StaffRow, StaffAttendanceEditor } from "./use-staff-attendance-editor";
 
 const NO_TIMES = new Set(["ABSENT", "LEAVE"]);
 
-export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]): DataTableColumn<StaffRow>[] {
+/** `locked`: the month's payroll is finalised, so every row is read-only. */
+export function staffAttendanceColumns(update: StaffAttendanceEditor["update"], locked = false): DataTableColumn<StaffRow>[] {
+  const readOnly = (row: StaffRow) => locked || !!row.self;
   const chips = (row: StaffRow) => (
     <StatusChips
       value={row.status}
       onChange={(status) => update(row.staffId, { status })}
       label={row.name}
-      disabled={row.self}
+      disabled={readOnly(row)}
     />
   );
   return [
@@ -26,7 +29,11 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
         <div className="flex flex-col gap-2">
           <PersonCell
             name={row.name}
-            caption={row.self ? `${row.designation} · You (marked by someone else)` : row.designation}
+            caption={
+              row.self
+                ? `${designationLabel(row.designation)} · You (marked by someone else)`
+                : designationLabel(row.designation)
+            }
             photoUrl={row.photoUrl}
           />
           <div className="sm:hidden">{chips(row)}</div>
@@ -48,7 +55,7 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
           label={`Check-in for ${row.name}`}
           value={row.checkIn}
           onChange={(checkIn) => update(row.staffId, { checkIn })}
-          disabled={row.self || !row.status || NO_TIMES.has(row.status)}
+          disabled={readOnly(row) || !row.status || NO_TIMES.has(row.status)}
         />
       ),
     },
@@ -61,7 +68,7 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
           label={`Check-out for ${row.name}`}
           value={row.checkOut}
           onChange={(checkOut) => update(row.staffId, { checkOut })}
-          disabled={row.self || !row.status || NO_TIMES.has(row.status)}
+          disabled={readOnly(row) || !row.status || NO_TIMES.has(row.status)}
         />
       ),
     },
@@ -77,7 +84,7 @@ export function staffAttendanceColumns(update: StaffAttendanceEditor["update"]):
           value={row.remark ?? ""}
           onChange={(event) => update(row.staffId, { remark: event.target.value })}
           className="h-9"
-          disabled={row.self}
+          disabled={readOnly(row)}
         />
       ),
     },

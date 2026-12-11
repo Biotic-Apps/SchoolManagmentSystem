@@ -1,13 +1,21 @@
 import { z } from "zod";
 import type { ReportCardTemplate, ReportCardTemplateInput } from "./types";
 
+/** Sizes the report-card PDF prints; the API refuses anything else. */
+export const PAPER_SIZES = ["A4", "Letter", "Legal"] as const;
+type PaperSize = (typeof PAPER_SIZES)[number];
+
+/** Templates saved before sizes were checked may hold any text: they print (and edit) as A4. */
+const knownPaperSize = (value: string): PaperSize =>
+  (PAPER_SIZES as readonly string[]).includes(value) ? (value as PaperSize) : "A4";
+
 export const templateSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
   branchId: z.string().uuid().optional().or(z.literal("")),
   isDefault: z.boolean(),
   layout: z.object({
     orientation: z.enum(["portrait", "landscape"]),
-    paperSize: z.string(),
+    paperSize: z.enum(PAPER_SIZES, { message: "Choose a paper size" }),
   }),
   header: z.object({
     showLogo: z.boolean(),
@@ -50,7 +58,7 @@ export function templateToValues(t: ReportCardTemplate): TemplateFormValues {
     name: t.name,
     branchId: t.branchId ?? "",
     isDefault: t.isDefault,
-    layout: { orientation: t.layout.orientation, paperSize: t.layout.paperSize },
+    layout: { orientation: t.layout.orientation, paperSize: knownPaperSize(t.layout.paperSize) },
     header: {
       // Default on: templates saved before the option count as showing the logo.
       showLogo: t.header.showLogo !== false,

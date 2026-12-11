@@ -19,6 +19,8 @@ enum EnrollmentStatus {
   ACTIVE
   WITHDRAWN
   TRANSFERRED_OUT
+  /// Ended by a move to another section of the same branch and session.
+  SECTION_CHANGED
   PROMOTED
   REPEATED
   GRADUATED
@@ -72,22 +74,23 @@ enum IdCardStatus {
 }
 
 model Student {
-  id            String        @id @default(uuid(7)) @db.Uuid
-  schoolId      String        @map("school_id") @db.Uuid
-  admissionNo   String        @map("admission_no")
-  firstName     String        @map("first_name")
-  lastName      String        @map("last_name")
-  dob           DateTime      @db.Date
-  gender        Gender
-  bForm         String?       @map("b_form")
-  photoFileId   String?       @map("photo_file_id") @db.Uuid
-  address       String?
-  admissionDate DateTime      @map("admission_date") @db.Date
-  status        StudentStatus @default(ACTIVE)
-  createdById   String?       @map("created_by_id") @db.Uuid
-  updatedById   String?       @map("updated_by_id") @db.Uuid
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id             String        @id @default(uuid(7)) @db.Uuid
+  schoolId       String        @map("school_id") @db.Uuid
+  admissionNo    String        @map("admission_no")
+  firstName      String        @map("first_name")
+  lastName       String        @map("last_name")
+  dob            DateTime      @db.Date
+  gender         Gender
+  bForm          String?       @map("b_form")
+  photoFileId    String?       @map("photo_file_id") @db.Uuid
+  address        String?
+  previousSchool String?       @map("previous_school") @db.VarChar(150)
+  admissionDate  DateTime      @map("admission_date") @db.Date
+  status         StudentStatus @default(ACTIVE)
+  createdById    String?       @map("created_by_id") @db.Uuid
+  updatedById    String?       @map("updated_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   school            School                @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   photoFile         File?                 @relation("StudentPhoto", fields: [photoFileId], references: [id], onDelete: Restrict)

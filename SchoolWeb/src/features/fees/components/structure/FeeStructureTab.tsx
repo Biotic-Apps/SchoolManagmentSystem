@@ -27,7 +27,9 @@ export function FeeStructureTab({ branchId, schoolId }: FeeStructureTabProps) {
         canAdd={tab.canAdd && tab.manageSchool}
         canEdit={tab.canEdit && tab.manageSchool}
       />
-      {tab.headDialog.open && <FeeHeadDialog schoolId={schoolId} onClose={tab.headDialog.close} />}
+      {tab.headDialog.open && (
+        <FeeHeadDialog schoolId={schoolId} head={tab.headDialog.item ?? null} onClose={tab.headDialog.close} />
+      )}
       {tab.planDialog.open && tab.sessionId && (
         <FeePlanDialog
           plan={tab.planDialog.item}

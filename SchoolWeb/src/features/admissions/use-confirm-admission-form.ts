@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import { useSectionOptions } from "@/features/classes/sections-api";
+import { REFERENCE_METHODS } from "@/features/fees/payment-options";
 import { ApiError, hasErrorCode } from "@/lib/api-error";
+import { conflictPath } from "@/lib/form-errors";
 import { useServerForm } from "@/lib/use-server-form";
 import { useConfirmApplication } from "./api";
 import { confirmFormDefaults, confirmSchema, toConfirmInput, type ConfirmFormValues } from "./schemas";
@@ -26,15 +28,18 @@ export function useConfirmAdmissionForm(app: Application) {
       try {
         return await confirm.mutateAsync({ id: app.id, body: toConfirmInput(values) });
       } catch (error) {
-        // The contract's only 409 here is a full section (someone took the last seat meanwhile).
-        throw hasErrorCode(error, "CONFLICT") ? sectionFull() : error;
+        // A 409 naming a field is about a guardian (CNIC of another guardian than the
+        // phone); any other is a full section (someone took the last seat meanwhile).
+        throw hasErrorCode(error, "CONFLICT") && !conflictPath(error) ? sectionFull() : error;
       }
     },
     onSuccess: setConfirmed,
-    conflictField: "sectionId",
+    // The guardian conflict has no field on this form: it is shown as the form alert.
+    conflictField: (error) => (conflictPath(error) ? null : "sectionId"),
   });
 
   const feeStatus = useWatch({ control: server.form.control, name: "feeStatus" });
+  const feeMethod = useWatch({ control: server.form.control, name: "feeMethod" });
   const sectionOptions = sections.options.map((option) =>
     sections.isFull(option.id) ? { ...option, name: `${option.name} — full` } : option,
   );
@@ -42,6 +47,7 @@ export function useConfirmAdmissionForm(app: Application) {
   return {
     ...server,
     paid: feeStatus === "PAID",
+    referenceRequired: REFERENCE_METHODS.has(feeMethod),
     sectionOptions,
     sectionsLoading: sections.isLoading,
     noSections: !sections.isLoading && sections.options.length === 0,

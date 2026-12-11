@@ -42,11 +42,12 @@ export class MarkSheetsController {
   @RequirePermission('exams.view')
   @ApiData(MarkSheetDto, { isArray: true })
   list(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: MarkSheetQueryDto,
   ): Promise<MarkSheetDto[]> {
-    return this.sheets.list(scope, id, query);
+    return this.sheets.list(user, scope, id, query);
   }
 
   @Get('exams/:id/completeness')
@@ -64,10 +65,11 @@ export class MarkSheetsController {
   @RequirePermission('exams.view')
   @ApiData(MarkSheetDto)
   get(
+    @CurrentUser() user: AuthUser,
     @CurrentScope() scope: Scope,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<MarkSheetDto> {
-    return this.sheets.get(scope, id);
+    return this.sheets.get(user, scope, id);
   }
 
   @Put('mark-sheets/:id')

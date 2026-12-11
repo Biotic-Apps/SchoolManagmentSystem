@@ -110,3 +110,15 @@ export function missingDependencies(catalogue: Permission[], selected: ReadonlyS
   }
   return result;
 }
+
+/** Every signed-in user needs these: without them there is no menu and no way to change one's own password. */
+export const BASIC_PERMISSIONS = ["dashboard.view", "profile.view"] as const;
+
+/** Basic permissions (in the catalogue) a non-empty role is missing. */
+export function missingBasics(catalogue: Permission[], selected: ReadonlySet<string>): Permission[] {
+  if (selected.size === 0) return [];
+  return BASIC_PERMISSIONS.filter((key) => !selected.has(key)).flatMap((key) => {
+    const permission = catalogue.find((entry) => entry.key === key);
+    return permission ? [permission] : [];
+  });
+}

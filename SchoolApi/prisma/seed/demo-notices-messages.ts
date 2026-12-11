@@ -28,7 +28,7 @@ export async function seedNotices(
     {
       title: 'School closed on Friday',
       body: 'The school will remain closed on Friday for maintenance. جمعہ کو سکول بند رہے گا۔',
-      audience: { schoolWide: true },
+      audience: { schoolWide: true, staffOnly: false },
       branchId: null,
       author: 'principal@eschool.local',
       pinned: true,
@@ -40,7 +40,7 @@ export async function seedNotices(
     {
       title: '5-A: Science project due',
       body: 'Please help your child finish the science model by next Monday.',
-      audience: { sectionIds: [ctx.org.sections.get('5-A')!] },
+      audience: { sectionIds: [ctx.org.sections.get('5-A')!], staffOnly: false },
       branchId: ctx.org.branchId,
       author: 'teacher@eschool.local',
       pinned: false,

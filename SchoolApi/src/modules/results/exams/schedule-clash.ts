@@ -8,6 +8,8 @@ export interface SlotPaper {
   startTime: string;
   endTime: string;
   roomId: string | null;
+  /** Shown in the clash message so the user knows which exam is in the way. */
+  examName?: string;
 }
 
 export interface ScheduleClash {

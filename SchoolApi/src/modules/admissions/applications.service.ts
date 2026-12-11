@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../../core/audit/audit.service';
-import { invalid } from '../../core/common/errors/errors';
+import { conflict, invalid } from '../../core/common/errors/errors';
 import type { PageResult } from '../../core/common/pagination/page-result';
 import { toPageResult } from '../../core/common/pagination/paginate';
 import { toJson } from '../../core/common/prisma-json';
@@ -18,6 +18,7 @@ import type { DocumentDto } from '../documents/dto/document.dto';
 import { assertOnePrimary } from '../students/registration/guardian-writer';
 import { fullName } from '../students/student.mapper';
 import { newPublicRef } from './application-ref';
+import { findOpenDuplicate } from './duplicate-application';
 import { ApplicationAccessService } from './application-access.service';
 import { toApplicationDto } from './application.mapper';
 import {
@@ -83,6 +84,18 @@ export class ApplicationsService {
     });
     if (!schoolClass || schoolClass.schoolId !== session.schoolId)
       throw invalid('Class does not belong to the school');
+    const duplicate = await findOpenDuplicate(
+      db,
+      session.schoolId,
+      dto.child,
+      dto.guardians,
+    );
+    if (duplicate) {
+      throw conflict(
+        `Application ${duplicate.applicationNo} for this child is still open`,
+        { applicationId: duplicate.id },
+      );
+    }
 
     const run = async (t: Prisma.TransactionClient) => {
       const year = new Date().getUTCFullYear();

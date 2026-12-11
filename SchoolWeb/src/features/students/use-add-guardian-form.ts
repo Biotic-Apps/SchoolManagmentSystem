@@ -5,6 +5,7 @@ import { useGuardians, useLinkGuardian } from "@/features/guardians/api";
 import type { AddedGuardianLink, ParentLogin } from "@/features/guardians/types";
 import { ADD_GUARDIAN_DEFAULTS, addGuardianSchema, toLinkGuardianInput, type AddGuardianValues } from "@/features/guardians/schemas";
 import { useDebouncedValue } from "@/lib/use-debounced-value";
+import { conflictPath } from "@/lib/form-errors";
 import { useServerForm } from "@/lib/use-server-form";
 import type { StudentDetail } from "./types";
 
@@ -23,6 +24,8 @@ export function useAddGuardianForm(student: StudentDetail, onDone: () => void) {
     defaultValues: ADD_GUARDIAN_DEFAULTS,
     onSubmit: (values) => link.mutateAsync(toLinkGuardianInput(values)),
     onSuccess: (added) => (worthShowing(added.parentLogin) ? setParentLogin(added.parentLogin) : onDone()),
+    // A CNIC of another guardian than the phone goes on the CNIC field.
+    conflictField: (error) => (conflictPath(error) === "guardian.cnic" ? "guardian.cnic" : null),
   });
   const { control, setValue, formState } = server.form;
   const mode = useWatch({ control, name: "mode" });

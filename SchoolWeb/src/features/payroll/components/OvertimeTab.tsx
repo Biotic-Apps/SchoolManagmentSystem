@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { CheckCheck, Plus, ScanSearch } from "lucide-react";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DataTable } from "@/components/shared/DataTable";
 import { InlineNotice } from "@/components/shared/InlineNotice";
 import { PeriodStepper } from "@/components/shared/PeriodStepper";
@@ -13,6 +15,7 @@ import { OvertimeFormDialog } from "./OvertimeFormDialog";
 export function OvertimeTab({ branchId }: { branchId: string | null }) {
   const tab = useOvertimeTab(branchId);
   const { data } = tab;
+  const [confirmAll, setConfirmAll] = useState(false);
 
   return (
     <div className="flex flex-col gap-4">
@@ -32,7 +35,7 @@ export function OvertimeTab({ branchId }: { branchId: string | null }) {
             </Button>
           )}
           {tab.canApproveAll && (
-            <Button loading={tab.approving} onClick={tab.approveAll}>
+            <Button loading={tab.approving} onClick={() => setConfirmAll(true)}>
               <CheckCheck />
               Approve all pending
             </Button>
@@ -61,6 +64,15 @@ export function OvertimeTab({ branchId }: { branchId: string | null }) {
         onRetry={() => tab.query.refetch()}
         emptyTitle="No overtime this month"
         emptyDescription="Record check-out times in staff attendance, then press Find in attendance. Or add extra hours by hand."
+      />
+      <ConfirmDialog
+        open={confirmAll}
+        onOpenChange={setConfirmAll}
+        title={`Approve ${tab.pendingCount} pending overtime ${tab.pendingCount === 1 ? "entry" : "entries"}?`}
+        description="Approved overtime is paid with this month's salary once the payroll run is recalculated."
+        confirmLabel="Approve all"
+        loading={tab.approving}
+        onConfirm={() => tab.approveAll(() => setConfirmAll(false))}
       />
       {tab.create.open && (
         <OvertimeFormDialog date={todayIso().startsWith(tab.month) ? todayIso() : `${tab.month}-01`} staffOptions={tab.staffOptions} onClose={tab.create.close} />

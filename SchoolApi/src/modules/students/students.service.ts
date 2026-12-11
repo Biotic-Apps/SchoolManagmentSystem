@@ -23,6 +23,7 @@ import type {
 } from './dto/student.dto';
 import type { StudentQueryDto } from './dto/student-query.dto';
 import type { UpdateStudentDto } from './dto/update-student.dto';
+import { IdCardService } from './id-card/id-card.service';
 import { assertOnePrimary } from './registration/guardian-writer';
 import { auditedLogins } from './registration/parent-login-audit';
 import { StudentRegistrationService } from './registration/student-registration.service';
@@ -43,6 +44,7 @@ export class StudentsService {
     private readonly outbox: OutboxService,
     private readonly accessCache: AccessCache,
     private readonly audit: AuditService,
+    private readonly idCards: IdCardService,
   ) {}
 
   async list(
@@ -140,8 +142,14 @@ export class StudentsService {
       bForm: dto.bForm,
       photoFileId: dto.photoFileId,
       address: dto.address,
+      previousSchool:
+        dto.previousSchool === undefined
+          ? undefined
+          : dto.previousSchool.trim() || null,
       updatedById: user.id,
     });
+    if (printedDetailsChanged(before, row))
+      await this.idCards.refresh(row.schoolId, id, user.id);
     this.audit.stage({
       action: 'student.update',
       entityType: 'Student',
@@ -207,6 +215,16 @@ export class StudentsService {
       bForm: row.bForm,
       photoFileId: row.photoFileId,
       address: row.address,
+      previousSchool: row.previousSchool,
     };
   }
+}
+
+/** The ID card prints the name and photo (class changes refresh it elsewhere). */
+function printedDetailsChanged(before: StudentRow, after: StudentRow): boolean {
+  return (
+    before.firstName !== after.firstName ||
+    before.lastName !== after.lastName ||
+    before.photoFileId !== after.photoFileId
+  );
 }

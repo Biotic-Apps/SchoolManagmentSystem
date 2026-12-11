@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { toIsoDate } from "@/lib/dates";
+import { toIsoDate, todayIso } from "@/lib/dates";
+import { REFERENCE_METHODS } from "@/features/fees/payment-options";
+import type { PaymentMethod } from "@/features/fees/types";
 import { pad } from "@/lib/time";
 import { blankToUndefined, isoDate, optionalText, timeOfDay } from "@/lib/validation";
 import type { AdmissionFeeStatus, ApplicationTest, ConfirmInput, Decision, TestInput, TestResultInput } from "./types";
@@ -13,7 +15,8 @@ const decimalText = (label: string) =>
     .refine((value) => DECIMAL.test(value), { message: `Enter ${label} as a number` });
 
 export const testSchema = z.object({
-  date: isoDate,
+  // Same rule as the API: earlier today is fine (walk-in test), an earlier day is not.
+  date: isoDate.refine((value) => value >= todayIso(), { message: "The test date can't be in the past" }),
   time: timeOfDay,
   venue: optionalText(120),
   notes: optionalText(500),
@@ -76,6 +79,7 @@ export const toDecideInput = (values: DecideFormValues) => ({
 export const confirmSchema = z
   .object({
     feeStatus: z.string().min(1, "Choose the admission fee status"),
+    feeMethod: z.string(),
     feeReference: optionalText(80),
     feeAmount: z.string().trim(),
     sectionId: z.string().min(1, "Choose a section"),
@@ -84,11 +88,21 @@ export const confirmSchema = z
   .refine((values) => values.feeStatus !== "PAID" || DECIMAL.test(values.feeAmount), {
     path: ["feeAmount"],
     message: "Enter the amount received in rupees",
-  });
+  })
+  .refine((values) => values.feeStatus !== "PAID" || !!values.feeMethod, {
+    path: ["feeMethod"],
+    message: "Choose how it was paid",
+  })
+  // Same rule as Record payment: bank and cheque payments need their reference to reconcile.
+  .refine(
+    (values) => values.feeStatus !== "PAID" || !REFERENCE_METHODS.has(values.feeMethod) || !!values.feeReference.trim(),
+    { path: ["feeReference"], message: "Enter the bank or cheque reference" },
+  );
 export type ConfirmFormValues = z.infer<typeof confirmSchema>;
 
 export const confirmFormDefaults = (): ConfirmFormValues => ({
   feeStatus: "",
+  feeMethod: "CASH",
   feeReference: "",
   feeAmount: "",
   sectionId: "",
@@ -101,7 +115,11 @@ export function toConfirmInput(values: ConfirmFormValues): ConfirmInput {
     admissionFee: {
       status: values.feeStatus as AdmissionFeeStatus,
       ...(paid
-        ? { reference: blankToUndefined(values.feeReference), amountMinor: Math.round(Number(values.feeAmount) * 100) }
+        ? {
+            method: values.feeMethod as PaymentMethod,
+            reference: blankToUndefined(values.feeReference),
+            amountMinor: Math.round(Number(values.feeAmount) * 100),
+          }
         : {}),
     },
     sectionId: values.sectionId,

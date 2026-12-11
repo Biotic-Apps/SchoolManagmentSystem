@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../core/prisma/prisma.service';
+import { RoleKey } from '../../core/rbac/role-key.enum';
 import type { Scope } from '../../core/rbac/scope/scope';
 import { studentScopeWhere } from '../students/student-scope';
 import { activeAssignmentWhere } from '../users/active-assignment-where';
@@ -30,20 +31,22 @@ export class DashboardRepository {
     });
   }
 
+  /**
+   * "Admin users": active sign-ins holding a staff role in force. Parent
+   * logins and accounts whose roles all ended are not counted (live QA: the
+   * super admin's unfiltered count included every parent and orphan account).
+   */
   users(scope: Scope, q: DashboardQueryDto) {
     const assignment: Prisma.RoleAssignmentWhereInput = {
       AND: [
         activeAssignmentWhere(),
         scope.branchFilter(),
         { schoolId: q.schoolId, branchId: q.branchId },
+        { role: { key: { not: RoleKey.PARENT } } },
       ],
     };
-    const filtered = scope.global && !q.schoolId && !q.branchId;
     return this.prisma.user.count({
-      where: {
-        status: 'ACTIVE',
-        ...(filtered ? {} : { roleAssignments: { some: assignment } }),
-      },
+      where: { status: 'ACTIVE', roleAssignments: { some: assignment } },
     });
   }
 

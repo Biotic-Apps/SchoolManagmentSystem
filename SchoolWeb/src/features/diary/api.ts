@@ -7,7 +7,17 @@ export const diaryKeys = {
   all: ["diary"] as const,
   list: (params: Query) => ["diary", "list", params] as const,
   missing: (branchId: string | null, date: string) => ["diary", "missing", branchId, date] as const,
+  subjects: (sectionId: string | null) => ["diary", "subjects", sectionId] as const,
 };
+
+/** Subjects of the section this user may write: a teacher gets only the subjects they teach. */
+export function useWritableDiarySubjects(sectionId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: diaryKeys.subjects(sectionId),
+    queryFn: async () => (await http.get<{ id: string; name: string }[]>("/diary/subjects", { sectionId })).data,
+    enabled: enabled && !!sectionId,
+  });
+}
 
 export function useDiaryEntries(params: Query, enabled = true) {
   return useQuery({

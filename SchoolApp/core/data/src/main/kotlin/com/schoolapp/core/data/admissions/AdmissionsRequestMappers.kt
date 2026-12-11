@@ -66,6 +66,12 @@ internal fun TestResult.toBody() = TestResultBodyDto(score, maxScore, remarks.cl
 
 internal fun ConfirmAdmissionInput.toBody(): ConfirmBodyDto {
     val paid = feeStatus == AdmissionFeeStatus.PAID
-    val fee = AdmissionFeeBodyDto(feeStatus.name, if (paid) feeReference.clean() else null, if (paid) feeAmountMinor else null)
+    // The app's confirm form takes the fee at the desk in cash.
+    val fee = AdmissionFeeBodyDto(
+        status = feeStatus.name,
+        reference = if (paid) feeReference.clean() else null,
+        amountMinor = if (paid) feeAmountMinor else null,
+        method = if (paid) "CASH" else null,
+    )
     return ConfirmBodyDto(fee, sectionId, admissionDate)
 }

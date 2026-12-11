@@ -43,6 +43,18 @@ function summary(row: StructureRow | null): StaffSalarySummaryDto | null {
   };
 }
 
+/** Earliest month a future-dated salary starts (staff with no salary yet). */
+export function firstUpcoming(
+  rows: readonly { effectiveFrom: string }[],
+  month: string,
+): string | null {
+  const upcoming = rows
+    .map((r) => r.effectiveFrom)
+    .filter((from) => from > month)
+    .sort();
+  return upcoming[0] ?? null;
+}
+
 /** Who is on payroll in a branch (every staff type) and the principal's record. */
 @Injectable()
 export class PayrollStaffService {
@@ -68,17 +80,25 @@ export class PayrollStaffService {
       orderBy: [{ designation: 'asc' }, { name: 'asc' }],
     });
     const month = currentMonth();
-    const items = staff.map((s) => ({
-      staffId: s.id,
-      name: s.name,
-      designation: s.designation,
-      employeeNo: s.employeeNo,
-      status: s.status,
-      salary: summary(structureFor(s.salaryStructures, month)),
-    }));
+    const items = staff.map((s) => {
+      const salary = summary(structureFor(s.salaryStructures, month));
+      return {
+        staffId: s.id,
+        name: s.name,
+        designation: s.designation,
+        employeeNo: s.employeeNo,
+        status: s.status,
+        salary,
+        salaryStartsFrom: salary
+          ? null
+          : firstUpcoming(s.salaryStructures, month),
+      };
+    });
     return {
       items,
-      missingCount: items.filter((i) => !i.salary).length,
+      // A salary that starts next month is set up, not missing.
+      missingCount: items.filter((i) => !i.salary && !i.salaryStartsFrom)
+        .length,
       principal: await this.principal(branch.id, branch.principalUserId),
     };
   }

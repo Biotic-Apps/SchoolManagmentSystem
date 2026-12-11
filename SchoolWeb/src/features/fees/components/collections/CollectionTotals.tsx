@@ -11,12 +11,18 @@ interface CollectionTotalsProps {
   loading: boolean;
 }
 
-/** Day total plus one card per payment method (methods with nothing collected show zero). */
+/**
+ * Day total plus one card per payment method (methods with nothing collected show zero).
+ * At most three columns: five tiles in one row left too little width at 1440 px and the
+ * total wrapped mid-number ("Rs 11,466.4" / "4"). On wide screens the total is a tall
+ * tile beside a 2 × 2 grid of methods.
+ */
 export function CollectionTotals({ day, loading }: CollectionTotalsProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <StatCard
         label="Total collected"
+        className="sm:col-span-2 lg:col-span-1 lg:row-span-2"
         loading={loading}
         value={<MoneyText amountMinor={day ? (day.netMinor ?? day.totalMinor) : undefined} />}
         hint={

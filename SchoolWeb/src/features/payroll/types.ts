@@ -220,6 +220,8 @@ export interface PayrollStaffRow {
   employeeNo: string | null;
   status: string;
   salary: StaffSalarySummary | null;
+  /** No salary this month, but one starts in this month ("2027-01"). */
+  salaryStartsFrom?: string | null;
 }
 
 export interface PayrollStaffList {

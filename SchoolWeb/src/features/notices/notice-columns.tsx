@@ -1,4 +1,4 @@
-import { BarChart3, Pencil, Pin, Send, Undo2 } from "lucide-react";
+import { BarChart3, Pencil, Pin, Send, Trash2, Undo2 } from "lucide-react";
 import type { DataTableColumn } from "@/components/shared/DataTable";
 import { RowActions } from "@/components/shared/RowActions";
 import { StatusBadge } from "@/components/shared/StatusBadge";
@@ -14,10 +14,22 @@ interface NoticeRowHandlers {
   onReads: (notice: Notice) => void;
   /** Live QA: a published notice could not be taken back. */
   onWithdraw?: (notice: Notice) => void;
+  /** Live QA: drafts could not be deleted. Shown when `canDelete` allows it. */
+  onDelete?: (notice: Notice) => void;
+  canDelete?: (notice: Notice) => boolean;
   nameOf?: (id: string) => string | undefined;
 }
 
-export function noticeColumns({ canPublish, onEdit, onPublish, onReads, onWithdraw, nameOf }: NoticeRowHandlers): DataTableColumn<Notice>[] {
+export function noticeColumns({
+  canPublish,
+  onEdit,
+  onPublish,
+  onReads,
+  onWithdraw,
+  onDelete,
+  canDelete,
+  nameOf,
+}: NoticeRowHandlers): DataTableColumn<Notice>[] {
   return [
     {
       id: "title",
@@ -90,6 +102,13 @@ export function noticeColumns({ canPublish, onEdit, onPublish, onReads, onWithdr
               icon: Undo2,
               onSelect: () => onWithdraw?.(row),
               hidden: !onWithdraw || row.status !== "PUBLISHED",
+            },
+            {
+              id: "delete",
+              label: "Delete draft",
+              icon: Trash2,
+              onSelect: () => onDelete?.(row),
+              hidden: !onDelete || !canDelete?.(row),
             },
           ]}
         />

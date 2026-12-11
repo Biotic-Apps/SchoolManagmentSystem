@@ -4,12 +4,15 @@ import { useActiveBranches } from "@/features/branches/api";
 import { useBranchPicker } from "@/features/branches/use-branch-picker";
 import { useClassOptions } from "@/features/classes/api";
 import { useSectionOptions } from "@/features/classes/sections-api";
-import type { Exam } from "@/features/exams/types";
+import type { Exam, ExamStatus } from "@/features/exams/types";
 import { useSchoolOptions } from "@/features/schools/api";
 import { useSessionOptions } from "@/features/sessions/api";
 import { http } from "@/lib/http";
 import { reportKeys } from "./api";
 import type { Report, ReportParamType } from "./types";
+
+/** Exams that can have accepted mark sheets (drafts and merely scheduled ones cannot). */
+const ANALYSABLE: ReadonlySet<ExamStatus> = new Set(["MARKS_OPEN", "MARKS_CLOSED", "RESULTS_APPROVED", "PUBLISHED"]);
 
 /**
  * Exams of the picked branch, or of every branch in scope when the report has no branch param
@@ -21,7 +24,7 @@ function useExamOptions(branchId: string | null, enabled: boolean, branchName: (
     queryFn: async () => (await http.get<Exam[]>("/exams", { branchId, page: 1, pageSize: 100 })).data,
     enabled,
   });
-  const exams = query.data ?? [];
+  const exams = (query.data ?? []).filter((exam) => ANALYSABLE.has(exam.status));
   const multiBranch = new Set(exams.map((exam) => exam.branchId)).size > 1;
   return exams.map((exam) => {
     const branch = multiBranch ? branchName(exam.branchId) : null;

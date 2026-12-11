@@ -15,6 +15,8 @@ export function useEarlyLeaveTab(branchId: string, date: string) {
   const rejectTarget = useDialogState<EarlyLeave>();
 
   const canDecide = can("pickup.approve") || can("pickup.edit");
+  // Class teachers decide but do not file requests themselves (no pickup.add).
+  const canRequest = can("pickup.add");
   const { show: showApprove } = approveTarget;
   const { show: showReject } = rejectTarget;
   const columns = useMemo(
@@ -30,6 +32,7 @@ export function useEarlyLeaveTab(branchId: string, date: string) {
     query,
     columns,
     canDecide,
+    canRequest,
     status,
     setStatus,
     creating,

@@ -87,7 +87,14 @@ export class MeService {
       phone !== undefined &&
       phone !== (before.phone ? normalizePhone(before.phone) : before.phone);
     const contactChanged = emailChanged || phoneChanged;
-    if (contactChanged) await this.assertReauthenticated(user, before, dto);
+    if (contactChanged) {
+      await this.assertReauthenticated(user, before, dto);
+      // Checked after the password, so the form cannot probe for accounts.
+      await this.assertContactFree(user.id, {
+        email: emailChanged ? email : undefined,
+        phone: phoneChanged ? phone : undefined,
+      });
+    }
 
     const after = await this.repository.updateUser(user.id, {
       name: dto.name?.trim(),
@@ -108,6 +115,34 @@ export class MeService {
       after,
     });
     return after;
+  }
+
+  /** A login email / phone of another account is a field error, not "Record already exists". */
+  private async assertContactFree(
+    userId: string,
+    contact: { email?: string; phone?: string },
+  ): Promise<void> {
+    const taken = await this.repository.contactsTaken(userId, contact);
+    const details = [
+      ...(taken.email
+        ? [
+            {
+              field: 'email',
+              message: 'This email is already used by another account',
+            },
+          ]
+        : []),
+      ...(taken.phone
+        ? [
+            {
+              field: 'phone',
+              message: 'This phone number is already used by another account',
+            },
+          ]
+        : []),
+    ];
+    if (details.length)
+      throw invalid(details.map((d) => d.message).join('; '), details);
   }
 
   /**

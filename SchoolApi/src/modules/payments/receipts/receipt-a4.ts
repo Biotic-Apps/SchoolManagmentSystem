@@ -1,4 +1,4 @@
-import PDFDocument from 'pdfkit';
+import { createPdfDocument } from '../../../core/pdf/pdf-document';
 import { formatMinor } from '../../finance-core/money';
 import {
   balanceLine,
@@ -21,7 +21,7 @@ type Doc = PDFKit.PDFDocument;
 
 /** A4 portrait receipt: school copy on top, student copy below a cut line. */
 export async function renderA4Receipt(data: ReceiptData): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 0 });
+  const doc = createPdfDocument({ size: 'A4', margin: 0 });
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));
   const done = new Promise<Buffer>((resolve, reject) => {

@@ -1,6 +1,7 @@
 import { formatDate } from '../../../core/common/dates';
 import { AGING_COLUMNS, ageBalances } from './aging-buckets';
 import { openBalances, studentLabels } from './open-invoices';
+import { totalRow } from '../report-table';
 import { branchName, str, type ReportQuery } from './report-query';
 
 export const feesAging: ReportQuery = async ({ prisma, params, today }) => {
@@ -10,6 +11,19 @@ export const feesAging: ReportQuery = async ({ prisma, params, today }) => {
     prisma,
     aged.map((r) => r.studentId),
   );
+  const rows = aged.map((r) => {
+    const label = labels.get(r.studentId);
+    return {
+      admissionNo: label?.admissionNo ?? null,
+      student: label?.name ?? null,
+      className: label?.className ?? null,
+      d0_30: r.d0_30,
+      d31_60: r.d31_60,
+      d61_90: r.d61_90,
+      d90plus: r.d90plus,
+      total: r.total,
+    };
+  });
   return {
     title: `Fee aging — ${await branchName(prisma, branchId)} — as of ${formatDate(today)}`,
     columns: [
@@ -18,18 +32,11 @@ export const feesAging: ReportQuery = async ({ prisma, params, today }) => {
       { key: 'className', header: 'Class' },
       ...AGING_COLUMNS,
     ],
-    rows: aged.map((r) => {
-      const label = labels.get(r.studentId);
-      return {
-        admissionNo: label?.admissionNo ?? null,
-        student: label?.name ?? null,
-        className: label?.className ?? null,
-        d0_30: r.d0_30,
-        d31_60: r.d31_60,
-        d61_90: r.d61_90,
-        d90plus: r.d90plus,
-        total: r.total,
-      };
-    }),
+    rows,
+    total: totalRow(
+      rows,
+      'admissionNo',
+      AGING_COLUMNS.map((c) => c.key),
+    ),
   };
 };

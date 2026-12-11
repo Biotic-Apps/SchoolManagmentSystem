@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Option } from "@/components/shared/OptionSelect";
+import { useCan } from "@/features/auth/use-can";
 import { useSectionOptions } from "@/features/classes/sections-api";
 import { localPage } from "@/lib/pagination";
 import { useListState } from "@/lib/use-list-state";
@@ -20,6 +21,7 @@ function uniqueOptions(items: Option[]): Option[] {
 /** Mark sheets of an exam (teachers only see their own); a selected sheet opens in the editor.
  * The endpoint returns the full list, so it is paged here. */
 export function useMarkSheetsTab(exam: Exam) {
+  const can = useCan();
   const list = useListState<SheetFilters>({});
   const query = useMarkSheets(exam.id, list.filters);
   const sections = useSectionOptions(exam.branchId, exam.sessionId);
@@ -44,7 +46,8 @@ export function useMarkSheetsTab(exam: Exam) {
     return uniqueOptions(fromPapers.length ? fromPapers : fromSheets);
   }, [exam.papers, rows]);
 
-  const columns = useMemo(() => markSheetColumns(), []);
+  const entryOpen = can("exams.edit") && exam.status === "MARKS_OPEN";
+  const columns = useMemo(() => markSheetColumns({ entryOpen }), [entryOpen]);
   const visible = localPage(rows, list.page, PAGE_SIZE, list.setPage);
 
   return {

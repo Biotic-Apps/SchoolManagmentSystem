@@ -1,5 +1,6 @@
 import { mapSheet } from '../../validation/sheet';
 import { sectionKey } from '../shared/academic-refs';
+import { GuardianMatcher } from '../shared/guardian-matcher';
 import { StudentValidator, type StudentContext } from './student-validator';
 
 const HEADER = [
@@ -34,6 +35,7 @@ function ctx(overrides: Partial<StudentContext> = {}): StudentContext {
     },
     takenAdmissionNos: new Set(['ESC-2026-0001']),
     today: '2026-10-06',
+    guardians: new GuardianMatcher([]),
     ...overrides,
   };
 }
@@ -117,6 +119,98 @@ describe('StudentValidator', () => {
     ]);
     expect(rows[0].errors[0].message).toMatch(/Roll no 1 is already taken/);
     expect(rows[3].errors[0].message).toMatch(/full/);
+  });
+
+  it('reports a taken roll number even when the row has other problems', () => {
+    const { rows } = run([
+      ['A One', 'M', '2016-01-01', '5', 'A', '1', '', '0300', 'Raza'],
+    ]);
+    expect(rows[0].errors.map((e) => e.column)).toEqual(
+      expect.arrayContaining(['Guardian phone', 'Roll no']),
+    );
+  });
+
+  it('flags a roll number used twice in the file', () => {
+    const { rows } = run([
+      ['A One', 'M', '2016-01-01', '5', 'A', '2', '', '', ''],
+      ['B Two', 'M', '2016-01-01', '5', 'A', '2', '', '', ''],
+    ]);
+    expect(rows[0].errors).toEqual([]);
+    expect(rows[1].errors[0].message).toMatch(/Roll no 2 is already taken/);
+  });
+
+  it('flags a guardian CNIC that belongs to another guardian than the phone', () => {
+    const validator = new StudentValidator();
+    const header = [...HEADER, 'Guardian CNIC'];
+    const sheet = mapSheet(
+      [
+        header,
+        [
+          'A One',
+          'M',
+          '2016-01-01',
+          '5',
+          'A',
+          '',
+          '',
+          '03001234567',
+          'Raza',
+          '35202-1234567-1',
+        ],
+        [
+          'B Two',
+          'M',
+          '2016-01-01',
+          '5',
+          'A',
+          '',
+          '',
+          '03119999999',
+          'Sana',
+          '35202-1234567-1',
+        ],
+        [
+          'C Six',
+          'M',
+          '2016-01-01',
+          '5',
+          'A',
+          '',
+          '',
+          '03001234567',
+          'Raza',
+          '3520212345671',
+        ],
+      ],
+      validator.columns,
+    );
+    const rows = sheet.rows.map((row) => validator.parse(row));
+    const guardians = new GuardianMatcher([
+      {
+        id: 'g-bilal',
+        userId: null,
+        name: 'Bilal Khan',
+        phone: '+923001234567',
+        cnic: null,
+      },
+      {
+        id: 'g-sana',
+        userId: null,
+        name: 'Sana Ali',
+        phone: '+923119999999',
+        cnic: '3520212345671',
+      },
+    ]);
+    validator.check(rows, ctx({ guardians }));
+    expect(rows[0].errors).toEqual([
+      expect.objectContaining({
+        column: 'Guardian CNIC',
+        message:
+          'This CNIC belongs to Sana Ali, but the phone belongs to Bilal Khan',
+      }),
+    ]);
+    expect(rows[1].errors).toEqual([]);
+    expect(rows[2].errors.map((e) => e.column)).toEqual(['Guardian CNIC']);
   });
 
   it('reports a missing required column once', () => {
