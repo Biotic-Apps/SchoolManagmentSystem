@@ -144,10 +144,10 @@ describe('Admissions and child links (e2e)', () => {
     await as(app, parent)
       .post('/auth/password/change', {
         currentPassword: DEMO_PASSWORD,
-        newPassword: 'Parent@2468',
+        newPassword: 'Guardian#Bloom2468',
       })
       .expect(200);
-    parent = (await login(app, parentEmail, 'Parent@2468')).accessToken;
+    parent = (await login(app, parentEmail, 'Guardian#Bloom2468')).accessToken;
 
     jest.spyOn(app.get(OtpService), 'generateCode').mockReturnValue('123456');
     const started = data<{ requestId: string; maskedPhone: string }>(
