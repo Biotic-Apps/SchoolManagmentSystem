@@ -52,6 +52,15 @@ export class QuestionsController {
     return this.questions.create(user, scope, body);
   }
 
+  @Get('subjects')
+  @RequirePermission('questions.add')
+  writableSubjects(
+    @CurrentScope() scope: Scope,
+    @Query('schoolId', ParseUUIDPipe) schoolId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    return this.questions.writableSubjects(scope, schoolId);
+  }
+
   @Get(':id')
   @RequirePermission('questions.view')
   @ApiData(QuestionDto)

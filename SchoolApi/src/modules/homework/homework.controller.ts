@@ -48,6 +48,17 @@ export class HomeworkController {
     return this.homework.list(scope, query);
   }
 
+  /** Subjects the caller may set homework for in a section (the same rule as Create). */
+  @Get('subjects')
+  @RequirePermission('homework.add')
+  subjects(
+    @CurrentUser() user: AuthUser,
+    @CurrentScope() scope: Scope,
+    @Query('sectionId', ParseUUIDPipe) sectionId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    return this.homework.writableSubjects(user, scope, sectionId);
+  }
+
   @Post()
   @RequirePermission('homework.add')
   @ApiData(HomeworkDto)

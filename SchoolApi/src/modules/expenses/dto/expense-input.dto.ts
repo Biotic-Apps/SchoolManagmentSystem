@@ -26,6 +26,7 @@ import {
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
 import { Trim } from '../../../core/common/validation/trim';
+import { MAX_AMOUNT_MESSAGE, MAX_AMOUNT_MINOR } from '../../finance-core/money';
 
 export const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -61,7 +62,7 @@ export class CreateExpenseDto {
 
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
+  @Max(MAX_AMOUNT_MINOR, { message: MAX_AMOUNT_MESSAGE })
   amountMinor!: number;
 
   @IsDateOnly()
@@ -120,7 +121,7 @@ export class ExpenseQueryDto extends PaginationQueryDto {
 export class ExpensePaymentInputDto {
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
+  @Max(MAX_AMOUNT_MINOR, { message: MAX_AMOUNT_MESSAGE })
   amountMinor!: number;
 
   @ApiProperty({ enum: PaymentMethod })

@@ -1,5 +1,6 @@
 import { createPdfDocument } from '../../../core/pdf/pdf-document';
 import { toBuffer as qrToBuffer } from 'qrcode';
+import { fitLine } from '../../students/id-card/id-card-text';
 
 export interface StaffIdCardContent {
   schoolName: string;
@@ -27,6 +28,26 @@ const MUTED = '#5F6E72';
 export const staffIdCardQr = (publicId: string): Promise<Buffer> =>
   qrToBuffer(`ESCHOOL:STAFF:${publicId}`, { margin: 0, width: 160 });
 
+/** One line of text, shrunk (then cut with "...") to fit `width`. */
+function fitted(
+  doc: PDFKit.PDFDocument,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  maxSize: number,
+  minSize: number,
+): void {
+  const line = fitLine(
+    (value, size) => doc.fontSize(size).widthOfString(value),
+    text,
+    width,
+    maxSize,
+    minSize,
+  );
+  doc.fontSize(line.size).text(line.text, x, y, { lineBreak: false });
+}
+
 /** Front of the staff ID card. */
 export function drawStaffIdCardFront(
   doc: PDFKit.PDFDocument,
@@ -40,18 +61,10 @@ export function drawStaffIdCardFront(
   doc.rect(x, y, W, H).clip();
   // Header band
   doc.rect(x, y, W, 34).fill(PRIMARY);
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(11);
-  doc.text(content.schoolName, x + 10, y + 7, {
-    width: W - 20,
-    lineBreak: false,
-    ellipsis: true,
-  });
-  doc.font('Helvetica').fontSize(7.5);
-  doc.text(content.branchName, x + 10, y + 21, {
-    width: W - 20,
-    lineBreak: false,
-    ellipsis: true,
-  });
+  doc.fillColor('#FFFFFF').font('Helvetica-Bold');
+  fitted(doc, content.schoolName, x + 10, y + 7, W - 20, 11, 8);
+  doc.font('Helvetica');
+  fitted(doc, content.branchName, x + 10, y + 21, W - 20, 7.5, 6);
 
   // Photo placeholder
   doc
@@ -68,25 +81,16 @@ export function drawStaffIdCardFront(
   }
 
   // Name and designation
-  doc.fillColor(TEXT).font('Helvetica-Bold').fontSize(10);
-  doc.text(content.staffName, x + 74, y + 46, {
-    width: 110,
-    lineBreak: false,
-    ellipsis: true,
-  });
+  // PDFKit's ellipsis needs a height, so a long name wrapped onto the
+  // "Designation" label (live QA): shrink it to one line instead.
+  doc.fillColor(TEXT).font('Helvetica-Bold');
+  fitted(doc, content.staffName, x + 74, y + 46, 110, 10, 7);
   doc.font('Helvetica').fontSize(8).fillColor(MUTED);
   doc.text('Designation', x + 74, y + 62, { lineBreak: false });
   doc.text('Employee No', x + 74, y + 84, { lineBreak: false });
-  doc.fillColor(TEXT).fontSize(8.5);
-  doc.text(content.designation, x + 74, y + 71, {
-    width: 110,
-    lineBreak: false,
-    ellipsis: true,
-  });
-  doc.text(content.employeeNo || 'N/A', x + 74, y + 93, {
-    width: 110,
-    lineBreak: false,
-  });
+  doc.fillColor(TEXT);
+  fitted(doc, content.designation, x + 74, y + 71, 110, 8.5, 6.5);
+  fitted(doc, content.employeeNo || 'N/A', x + 74, y + 93, 110, 8.5, 6.5);
 
   // Footer
   doc.fillColor(MUTED).fontSize(6.5);
@@ -140,21 +144,16 @@ export function drawStaffIdCardBack(
 
   if (content.email) {
     doc.text('Email:', x + 10, infoY, { lineBreak: false });
-    doc.fillColor(TEXT).text(content.email, x + 60, infoY, {
-      width: W - 70,
-      lineBreak: false,
-      ellipsis: true,
-    });
+    doc.fillColor(TEXT);
+    fitted(doc, content.email, x + 60, infoY, W - 130, 7.5, 5.5);
+    doc.fontSize(7.5);
     infoY += 12;
     doc.fillColor(MUTED);
   }
 
   doc.text('Branch:', x + 10, infoY, { lineBreak: false });
-  doc.fillColor(TEXT).text(content.branchName, x + 60, infoY, {
-    width: W - 70,
-    lineBreak: false,
-    ellipsis: true,
-  });
+  doc.fillColor(TEXT);
+  fitted(doc, content.branchName, x + 60, infoY, W - 130, 7.5, 5.5);
 
   // QR code
   doc.image(qr, x + W - 58, y + 34, { width: 48 });

@@ -429,6 +429,38 @@ export class HomeworkService {
     return this.mapper.toSubmissionDto(row);
   }
 
+  async writableSubjects(
+    user: AuthUser,
+    scope: Scope,
+    sectionId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    const section = await this.prisma.section.findUnique({
+      where: { id: sectionId },
+      select: { id: true, branchId: true, schoolId: true, classId: true },
+    });
+    if (!section || scope.guardian) throw notFound('Section');
+    scope.assertReadSection(section, 'Section');
+    const links = await this.prisma.classSubject.findMany({
+      where: {
+        classId: section.classId,
+        status: 'ACTIVE',
+        subject: { status: 'ACTIVE' },
+      },
+      select: { subject: { select: { id: true, name: true } } },
+      orderBy: [{ sortOrder: 'asc' }, { subject: { name: 'asc' } }],
+    });
+    return links
+      .map((link) => link.subject)
+      .filter((subject) => {
+        try {
+          this.assertTeaches(user, scope, section, subject.id);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+  }
+
   /**
    * Same rule as the diary: the subject (or class) teacher of the section,
    * or branch management with teacherwork.proxy.

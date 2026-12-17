@@ -26,6 +26,7 @@ import {
   COUNTER_METHODS,
   type CounterMethod,
 } from '../../payments/payments/dto/payment.dto';
+import { MAX_AMOUNT_MESSAGE, MAX_AMOUNT_MINOR } from '../../finance-core/money';
 
 export class ApplicationFormDto {
   @ValidateNested()
@@ -176,7 +177,7 @@ export class AdmissionFeeDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
+  @Max(MAX_AMOUNT_MINOR, { message: MAX_AMOUNT_MESSAGE })
   amountMinor?: number;
 }
 

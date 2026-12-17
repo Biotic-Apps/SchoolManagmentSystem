@@ -67,7 +67,8 @@ export class NoticesService {
         include: noticeInclude(user.id),
         orderBy: [
           { pinned: 'desc' },
-          { publishedAt: { sort: 'desc', nulls: 'last' } },
+          // Drafts (no publish date) first: a new draft was on the last page (live QA).
+          { publishedAt: { sort: 'desc', nulls: 'first' } },
           { createdAt: 'desc' },
         ],
         ...toSkipTake(query),

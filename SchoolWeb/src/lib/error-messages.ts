@@ -71,6 +71,8 @@ const FALLBACK = "Something went wrong. Please try again.";
 const GENERIC_FORBIDDEN = "Permission denied";
 /** The API's default text when class-validator rejects the body (details carry the reasons). */
 const GENERIC_VALIDATION = "Validation failed";
+/** The API's default text for an out-of-scope record. */
+const GENERIC_SCOPE = "Outside your scope";
 
 const ROUTE_MISSING = /^Cannot (GET|POST|PUT|PATCH|DELETE) /;
 
@@ -98,6 +100,13 @@ export function errorMessage(error: unknown): string {
     error.code === "FORBIDDEN" &&
     error.message &&
     error.message !== GENERIC_FORBIDDEN
+  )
+    return error.message;
+  // A scope rule (e.g. "You can only add questions for subjects you teach") says what is wrong.
+  if (
+    error.code === "FORBIDDEN_SCOPE" &&
+    error.message &&
+    error.message !== GENERIC_SCOPE
   )
     return error.message;
   // A server rule (e.g. "Class does not belong to this school") tells the user what to fix.

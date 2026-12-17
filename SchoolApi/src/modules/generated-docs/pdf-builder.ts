@@ -139,8 +139,21 @@ export class PdfBuilder {
     const { doc } = this;
     const total = columns.reduce((sum, c) => sum + (c.weight ?? 1), 0);
     const widths = columns.map((c) => ((c.weight ?? 1) / total) * this.width);
+    // Latin text wraps and the row grows (live QA: long names printed over
+    // the next row); RTL text stays on one line, cut with "…", because PDFKit
+    // would break its shaped runs in the wrong order.
+    const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+    const MAX_LINES = 3;
+    const LINE_HEIGHT = 10.5;
     const drawRow = (cells: string[], bold: boolean, fill?: string) => {
-      const height = 18;
+      doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.5);
+      const lines = cells.map((cell, i) => {
+        const text = cell ?? '';
+        if (!text || RTL.test(text)) return 1;
+        const h = doc.heightOfString(text, { width: widths[i] - 8 });
+        return Math.min(MAX_LINES, Math.max(1, Math.round(h / LINE_HEIGHT)));
+      });
+      const height = 8 + Math.max(...lines, 1) * LINE_HEIGHT;
       if (doc.y + height > doc.page.height - 50) doc.addPage();
       const y = doc.y;
       if (fill) doc.rect(40, y, this.width, height).fill(fill);
@@ -150,10 +163,13 @@ export class PdfBuilder {
           .font(bold ? 'Helvetica-Bold' : 'Helvetica')
           .fontSize(8.5)
           .fillColor(TEXT);
-        doc.text(cell ?? '', x + 4, y + 5, {
+        const text = cell ?? '';
+        const single = lines[i] === 1;
+        doc.text(text, x + 4, y + 5, {
           width: widths[i] - 8,
+          height: lines[i] * LINE_HEIGHT,
           align: columns[i].align ?? 'left',
-          lineBreak: false,
+          lineBreak: !single,
           ellipsis: true,
         });
         x += widths[i];

@@ -222,7 +222,7 @@ export class StudentValidator implements KindValidator<
           addError(
             row,
             'Roll no',
-            `Roll no ${d.rollNo} is already taken in ${section.label}`,
+            `Roll no ${d.rollNo} appears more than once for ${section.label} in this file`,
           );
         }
         inFile.add(d.rollNo);

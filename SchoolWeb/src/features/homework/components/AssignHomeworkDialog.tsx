@@ -9,8 +9,7 @@ import { TextField } from "@/components/shared/form/TextField";
 import { TextareaField } from "@/components/shared/form/TextareaField";
 import { AttachmentsField } from "@/features/files/components/AttachmentsField";
 import { useSectionScope } from "@/features/classes/use-section-scope";
-import { useClassSubjectOptions } from "@/features/classes/api";
-import { useCreateHomework } from "../api";
+import { useCreateHomework, useHomeworkSubjects } from "../api";
 import { errorMessage } from "@/lib/error-messages";
 import { isoDate, requiredText } from "@/lib/validation";
 
@@ -36,7 +35,8 @@ type FormValues = z.infer<typeof homeworkSchema>;
 export function AssignHomeworkDialog({ open, onOpenChange, sectionId }: AssignHomeworkDialogProps) {
   const scope = useSectionScope();
   const section = scope.sections.find((s) => s.id === sectionId);
-  const subjects = useClassSubjectOptions(section?.classId);
+  // Only subjects the user may set homework for (a teacher: the ones they teach here).
+  const subjects = useHomeworkSubjects(section?.id, open);
   const create = useCreateHomework();
 
   const form = useForm<FormValues>({
@@ -83,7 +83,7 @@ export function AssignHomeworkDialog({ open, onOpenChange, sectionId }: AssignHo
         <SelectField
           name="subjectId"
           label="Subject"
-          options={subjects.options}
+          options={subjects.data ?? []}
           required
           className="sm:col-span-2"
         />

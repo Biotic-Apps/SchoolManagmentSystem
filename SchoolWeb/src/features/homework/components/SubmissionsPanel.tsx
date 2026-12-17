@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { AttachmentList } from "@/components/shared/AttachmentList";
 import { useHomeworkSubmissions, useReturnSubmission } from "../api";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { GradeDialog } from "./GradeDialog";
 import type { Homework, HomeworkSubmission } from "../types";
 
@@ -38,8 +38,8 @@ export function SubmissionsPanel({ homework, open, onClose }: SubmissionsPanelPr
           <div className="flex flex-col gap-1 border-b border-border px-6 py-4">
             <SheetTitle className="text-card-title font-semibold text-fg">{homework.title}</SheetTitle>
             <SheetDescription className="text-caption text-fg-muted">
-              {homework.subject.name} &middot; Due {homework.dueDate} &middot;{" "}
-              {query.data?.length ?? 0} submissions
+              {homework.subject.name} &middot; Due {formatDate(homework.dueDate)} &middot;{" "}
+              {submissionCount(query.data?.length ?? 0)}
             </SheetDescription>
           </div>
           <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -140,4 +140,8 @@ function SubmissionCard({
       )}
     </div>
   );
+}
+
+function submissionCount(count: number): string {
+  return `${count} ${count === 1 ? "submission" : "submissions"}`;
 }

@@ -136,7 +136,9 @@ describe('StudentValidator', () => {
       ['B Two', 'M', '2016-01-01', '5', 'A', '2', '', '', ''],
     ]);
     expect(rows[0].errors).toEqual([]);
-    expect(rows[1].errors[0].message).toMatch(/Roll no 2 is already taken/);
+    expect(rows[1].errors[0].message).toMatch(
+      /Roll no 2 appears more than once/,
+    );
   });
 
   it('flags a guardian CNIC that belongs to another guardian than the phone', () => {

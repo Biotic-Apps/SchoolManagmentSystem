@@ -33,6 +33,16 @@ describe('assertPasswordPolicy', () => {
     bad('P@ssw0rd');
   });
 
+  it('rejects common words dressed up with digits and symbols', () => {
+    bad('password1!');
+    bad('P@ssw0rd!2026');
+    bad('Pakistan#2030');
+    bad('Abc@12345678');
+    bad('#School2026');
+    ok('Kamran@2026');
+    ok('Blue-Lantern7');
+  });
+
   it('honours a longer minimum length', () => {
     const policy = { minLength: 12, requireDigit: true };
     bad('Start@1234x', policy);

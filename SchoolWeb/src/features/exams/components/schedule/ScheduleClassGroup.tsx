@@ -89,7 +89,7 @@ export function ScheduleClassGroup(props: ScheduleClassGroupProps) {
                   {rowProblems.length > 0 && (
                     <TableRow className="hover:bg-transparent">
                       <TableCell colSpan={HEADERS.length + 1} className="px-2 pb-3 pt-0">
-                        <p role="alert" className="text-caption text-error">
+                        <p role="alert" className="sticky left-2 max-w-[calc(100vw-4rem)] whitespace-normal break-words text-caption text-error sm:max-w-none">
                           {rowProblems.join(" · ")}
                         </p>
                       </TableCell>

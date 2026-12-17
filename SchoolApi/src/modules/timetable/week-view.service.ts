@@ -92,7 +92,11 @@ export class WeekViewService {
         where: {
           staffId,
           published: true,
-          timetable: { session: { status: 'ACTIVE' } },
+          // An archived section has no lessons (live QA).
+          timetable: {
+            session: { status: 'ACTIVE' },
+            section: { status: 'ACTIVE' },
+          },
         },
         include: SLOT_INCLUDE,
       }),
@@ -116,7 +120,11 @@ export class WeekViewService {
       this.prisma.timetableSlot.findMany({
         where: {
           published: true,
-          timetable: { sectionId, session: { status: 'ACTIVE' } },
+          timetable: {
+            sectionId,
+            session: { status: 'ACTIVE' },
+            section: { status: 'ACTIVE' },
+          },
         },
         include: SLOT_INCLUDE,
       }),

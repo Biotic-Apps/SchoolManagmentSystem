@@ -66,7 +66,7 @@ export function ParentFeesView() {
             <SectionHeading title="Invoices" />
             <DataTable
               columns={fees.invoiceColumns}
-              rows={invoices.data}
+              rows={invoices.data ? fees.rows : undefined}
               getRowId={(row) => row.id}
               loading={invoices.isLoading}
               error={invoices.error}

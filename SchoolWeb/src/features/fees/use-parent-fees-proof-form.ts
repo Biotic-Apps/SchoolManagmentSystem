@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import type { Option } from "@/components/shared/OptionSelect";
 import { ApiError } from "@/lib/api-error";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { useServerForm } from "@/lib/use-server-form";
 import { toProofInput, uploadProofDefaults, uploadProofSchema, type UploadProofValues } from "./proof-schemas";
 import { useSubmitProof } from "./proofs-api";
@@ -31,8 +31,17 @@ export function useParentFeesProofForm(
     schema: uploadProofSchema,
     defaultValues: uploadProofDefaults(invoiceId),
     onSubmit: async (values) => {
+      // The API refuses more than the balance; say so on the field before sending (live QA).
+      const invoice = invoices.find((item) => item.id === values.invoiceId);
+      const input = toProofInput(values);
+      if (invoice && input.amountMinor > invoice.balanceMinor) {
+        form.setError("amount", {
+          message: `This invoice has ${formatMoney(invoice.balanceMinor)} left to pay. Enter at most that amount.`,
+        });
+        return false;
+      }
       try {
-        await submitProof.mutateAsync(toProofInput(values));
+        await submitProof.mutateAsync(input);
         return true;
       } catch (error) {
         if (!isUploadOff(error)) throw error;

@@ -16,6 +16,10 @@ import {
 } from '../../../../generated/prisma/client';
 import { IdNameDto } from '../../../../core/common/dto/id-name.dto';
 import { PaginationQueryDto } from '../../../../core/common/pagination/pagination-query.dto';
+import {
+  MAX_AMOUNT_MESSAGE,
+  MAX_AMOUNT_MINOR,
+} from '../../../finance-core/money';
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -34,7 +38,7 @@ export class CreateConcessionDto {
   /** PERCENT: whole percent 1–100; FIXED: minor units per invoice. */
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
+  @Max(MAX_AMOUNT_MINOR, { message: MAX_AMOUNT_MESSAGE })
   value!: number;
 
   @Matches(PERIOD, { message: 'from must be YYYY-MM' })

@@ -28,7 +28,13 @@ export function FinanceTodayCard({ branchId, href }: { branchId: string; href: s
       label: "Collected this month",
       icon: Wallet,
       value: data?.collectedMinor,
-      hint: ratePercent === null ? undefined : `${Math.round(ratePercent)}% of billed`,
+      // Over 100% means old dues and advances were paid too; "261% of billed" read like an error (live QA).
+      hint:
+        ratePercent === null
+          ? undefined
+          : ratePercent > 100
+            ? "Includes old dues and advances"
+            : `${Math.round(ratePercent)}% of this month's bills`,
     },
     { label: "Outstanding", icon: Receipt, value: data?.outstandingMinor },
     { label: "Overdue", icon: AlarmClock, value: data?.overdueMinor },

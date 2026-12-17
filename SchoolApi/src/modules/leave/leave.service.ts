@@ -214,7 +214,11 @@ export class LeaveService {
       select: { month: true, status: true },
     });
     for (const run of runs)
-      assertPayrollOpen(new Date(`${run.month}-01T00:00:00Z`), run);
+      assertPayrollOpen(
+        new Date(`${run.month}-01T00:00:00Z`),
+        run,
+        'leave can no longer be requested or changed for that month',
+      );
   }
 
   private async assertNoOverlap(

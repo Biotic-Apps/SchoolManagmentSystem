@@ -4,38 +4,60 @@ import {
   type PasswordPolicy,
 } from '../../school-settings/school-policies';
 
-const COMMON_PASSWORDS = new Set([
-  'password1',
-  'password123',
-  'passw0rd',
-  '12345678a',
-  'a12345678',
-  'abc12345',
-  'abcd1234',
-  'qwerty123',
-  'qwerty12',
-  'letmein1',
-  'welcome1',
-  'admin123',
-  'iloveyou1',
-  'pakistan1',
-  'pakistan123',
-  'school123',
-  'password@123',
-  'password@1',
-  'p@ssw0rd',
-  'p@ssword1',
-  'p@ssword123',
-  'admin@123',
-  'school@123',
-  'pakistan@123',
-  'welcome@123',
-  'abc@1234',
-  'abcd@1234',
-  'qwerty@123',
-  '12345678a@',
-  'a@12345678',
+/**
+ * Common words people build passwords from. A password whose letters (with
+ * @→a, 0→o, $→s, 3→e read back) are only one of these, plus digits and
+ * symbols, is refused: "password1!", "P@ssw0rd#2026", "Pakistan@123"
+ * (live QA: only exact matches were blocked, so "password1!" passed).
+ */
+const COMMON_WORDS = new Set([
+  'a',
+  'ab',
+  'abc',
+  'abcd',
+  'abcde',
+  'abcdef',
+  'pass',
+  'passw',
+  'password',
+  'passwrd',
+  'pasword',
+  'qwerty',
+  'qwertyuiop',
+  'asdf',
+  'asdfgh',
+  'zxcvbn',
+  'letmein',
+  'welcome',
+  'admin',
+  'administrator',
+  'iloveyou',
+  'pakistan',
+  'school',
+  'eschool',
+  'test',
+  'user',
+  'login',
+  'secret',
+  'teacher',
+  'student',
+  'principal',
+  'parent',
 ]);
+
+const LEET: Record<string, string> = { '@': 'a', '0': 'o', $: 's', '3': 'e' };
+
+/** True when the password is a common word dressed up with digits and symbols. */
+export function isCommonPassword(password: string): boolean {
+  const lower = password.toLowerCase();
+  const letters = lower.replace(/[^a-z]/g, '');
+  // "p@ssw0rd" inside "P@ssw0rd!2026": read the symbols between the letters back.
+  const core = lower.replace(/^[^a-z]+/, '').replace(/[^a-z]+$/, '');
+  const unLeet = core
+    .replace(/[@0$3]/g, (ch) => LEET[ch])
+    .replace(/[^a-z]/g, '');
+  return COMMON_WORDS.has(letters) || COMMON_WORDS.has(unLeet);
+}
 
 const MAX_LENGTH = 128;
 
@@ -69,7 +91,7 @@ export function assertPasswordPolicy(
     /\d/.test(password) &&
     SPECIAL.test(password);
   if (!valid) throw invalid(`Password rule: ${passwordRules(policy)}`);
-  if (COMMON_PASSWORDS.has(password.toLowerCase())) {
+  if (isCommonPassword(password)) {
     throw invalid('Password is too common');
   }
 }

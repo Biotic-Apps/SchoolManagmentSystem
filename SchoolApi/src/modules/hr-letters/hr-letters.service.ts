@@ -214,6 +214,12 @@ export class HrLettersService {
       effectiveDate: letterDate(effectiveDate),
     };
 
+    // A letter that states the salary must not print "salary: ." (live QA).
+    if (!values.salary && /\{\{\s*salary\s*\}\}/.test(template.bodyTemplate)) {
+      throw invalid(
+        `This template shows the salary, but ${staff.name} has no salary set up for ${letterDate(effectiveDate).slice(3)}. Add a salary structure in Payroll first, or choose another template.`,
+      );
+    }
     const body = fillPlaceholders(template.bodyTemplate, values);
     const subject = dto.subject?.trim() || `${template.title} - ${staff.name}`;
 

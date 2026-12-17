@@ -115,18 +115,20 @@ export const LOCKING_PAYROLL_STATUSES = new Set([
 export function payrollLockReason(
   date: Date,
   run: { status: string } | null,
+  what = 'staff attendance of that month can no longer be changed',
 ): string | null {
   if (!run || !LOCKING_PAYROLL_STATUSES.has(run.status)) return null;
   const month = monthLabel(formatDate(date).slice(0, 7));
   const status = run.status.toLowerCase().replace('_', ' ');
-  return `Payroll for ${month} is ${status}, so staff attendance of that month can no longer be changed.`;
+  return `Payroll for ${month} is ${status}, so ${what}.`;
 }
 
 /** 423 when the day's month has a finalised payroll run for the branch. */
 export function assertPayrollOpen(
   date: Date,
   run: { status: string } | null,
+  what?: string,
 ): void {
-  const reason = payrollLockReason(date, run);
+  const reason = payrollLockReason(date, run, what);
   if (reason) throw recordLocked(reason);
 }

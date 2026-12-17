@@ -1,3 +1,4 @@
+import { formatMinor } from '../../finance-core/money';
 import { Injectable } from '@nestjs/common';
 import type { PaymentProof, Prisma } from '../../../generated/prisma/client';
 import { AuditService } from '../../../core/audit/audit.service';
@@ -23,7 +24,7 @@ export function verifiedAmount(claimed: bigint, corrected?: bigint): bigint {
   if (corrected === undefined) return claimed;
   if (corrected <= 0n || corrected > claimed) {
     throw invalid(
-      'The verified amount must be between 1 and the claimed amount',
+      `The verified amount must be more than zero and at most the claimed ${formatMinor(claimed, 'Rs')}`,
       {
         claimedMinor: Number(claimed),
       },

@@ -55,9 +55,8 @@ export function mergePolicies(
     passwordPolicy: {
       minLength:
         patch.passwordPolicy?.minLength ?? current.passwordPolicy.minLength,
-      requireDigit:
-        patch.passwordPolicy?.requireDigit ??
-        current.passwordPolicy.requireDigit,
+      // A number is always required (owner rule 2026-12-11): never store false.
+      requireDigit: true,
     },
     sessionTimeoutMinutes:
       patch.sessionTimeoutMinutes ?? current.sessionTimeoutMinutes,

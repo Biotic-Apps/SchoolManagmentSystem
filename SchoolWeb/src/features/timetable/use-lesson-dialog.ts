@@ -35,8 +35,13 @@ export function useLessonDialog(builder: TimetableBuilder, target: LessonTarget,
   const lesson = builder.lessons.find((item) => item.subject.id === subjectId);
 
   // Picking a subject fills in its teacher, unless the user already chose someone else.
+  // An existing lesson keeps its saved teacher (live QA: opening an Urdu lesson
+  // taught by the class teacher swapped in the subject teacher, and Save stored it).
   const prefilled = useRef(value?.staff.id ?? "");
+  const savedSubject = useRef(value?.subject.id ?? "");
   useEffect(() => {
+    if (savedSubject.current && lesson?.subject.id === savedSubject.current) return;
+    savedSubject.current = "";
     const teacher = lesson?.teacher?.id ?? "";
     const staffNow = form.getValues("staffId");
     if (teacher && (!staffNow || staffNow === prefilled.current)) {

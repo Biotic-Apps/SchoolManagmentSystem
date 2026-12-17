@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { AccountProvisioner } from '../../core/accounts/account-provisioner';
 import { AuditService } from '../../core/audit/audit.service';
 import { normalizePhone } from '../../core/auth/identifier';
+import { phoneForms } from '../../core/common/phone';
+import { AppConfigService } from '../../config/app-config.service';
 import { parseDate } from '../../core/common/dates';
 import { today } from '../../core/common/week';
 import { conflict, invalid } from '../../core/common/errors/errors';
@@ -69,6 +71,7 @@ export class StaffService {
     private readonly files: FileRefService,
     private readonly documents: DocumentsService,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   async list(
@@ -226,7 +229,10 @@ export class StaffService {
     const taken = await this.prisma.staff.count({
       where: {
         schoolId,
-        phone,
+        // 0300-…, +92300… and 92300… are the same number (live QA).
+        phone: {
+          in: phoneForms(phone, this.config.get('DEFAULT_PHONE_COUNTRY')),
+        },
         ...(exceptId ? { id: { not: exceptId } } : {}),
       },
     });

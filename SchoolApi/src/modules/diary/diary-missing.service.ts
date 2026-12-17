@@ -40,7 +40,11 @@ export class DiaryMissingService {
       where: {
         published: true,
         day: isoWeekday(day),
-        timetable: { branchId, session: { status: 'ACTIVE' } },
+        timetable: {
+          branchId,
+          session: { status: 'ACTIVE' },
+          section: { status: 'ACTIVE' },
+        },
       },
       select: {
         subject: { select: { id: true, name: true } },

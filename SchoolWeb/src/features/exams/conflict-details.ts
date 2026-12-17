@@ -69,7 +69,7 @@ const CLASH_TEXT: Record<string, string> = {
  * Schedule clashes; strings become general messages not tied to a row.
  * The API sends `{ kind, date, first, second }` (both papers of the clash).
  */
-export function scheduleClashes(items: unknown[]): ScheduleClash[] {
+export function scheduleClashes(items: unknown[], examId?: string): ScheduleClash[] {
   const id = (value: unknown) => (typeof value === "string" ? value : undefined);
   return items.flatMap((item): ScheduleClash[] => {
     if (typeof item === "string") return [{ message: item }];
@@ -84,12 +84,19 @@ export function scheduleClashes(items: unknown[]): ScheduleClash[] {
         const detail = [text(other.examName), when].filter(Boolean).join(", ");
         return detail ? `${base} (${detail})` : base;
       };
-      return pair.map((paper, index) => ({
-        classId: id(paper.classId),
-        subjectId: id(paper.subjectId),
-        date: id(paper.date) ?? id(raw.date),
-        message: describe(pair[1 - index]),
+      const all = pair.map((paper, index) => ({
+        paperExamId: id(paper.examId),
+        clash: {
+          classId: id(paper.classId),
+          subjectId: id(paper.subjectId),
+          date: id(paper.date) ?? id(raw.date),
+          message: describe(pair[1 - index]),
+        },
       }));
+      // Against another exam only this exam's paper gets a message: the other
+      // paper's row (same class and subject) would read as clashing with itself.
+      const own = examId ? all.filter((entry) => entry.paperExamId === examId) : [];
+      return (own.length > 0 && own.length < all.length ? own : all).map((entry) => entry.clash);
     }
     return [{
       classId: id(raw.classId),

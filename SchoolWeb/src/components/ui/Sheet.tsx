@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { DialogOverlay } from "./Dialog";
 import { focusRing } from "./styles";
-import { useBackToClose } from "./use-back-to-close";
+import { BackToClose } from "./use-back-to-close";
 
 export const Sheet = DialogPrimitive.Root;
 export const SheetTitle = DialogPrimitive.Title;
@@ -16,7 +16,6 @@ export const SheetContent = forwardRef<
   ComponentRef<typeof DialogPrimitive.Content>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(function SheetContent({ className, children, ...props }, ref) {
-  useBackToClose();
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
@@ -29,6 +28,7 @@ export const SheetContent = forwardRef<
         )}
         {...props}
       >
+        <BackToClose />
         {children}
         <DialogPrimitive.Close
           className={cn("absolute right-3 top-4 grid size-9 place-items-center rounded-input text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg sm:size-8", focusRing)}

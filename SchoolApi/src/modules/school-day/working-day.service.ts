@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { formatDate } from '../../core/common/dates';
+import { printDate } from '../fees/challans/challan-data';
 import { invalid, notFound } from '../../core/common/errors/errors';
 import { isoWeekday } from '../../core/common/week';
 import { PrismaService } from '../../core/prisma/prisma.service';
@@ -31,9 +31,12 @@ export class WorkingDayService {
 
   async assertWorkingDay(branchId: string, date: Date): Promise<void> {
     if (!(await this.isWorkingDay(branchId, date))) {
-      throw invalid(`${formatDate(date)} is not a working day`, {
-        reason: 'NON_WORKING_DAY',
-      });
+      throw invalid(
+        `${printDate(date)} is not a working day (weekend or holiday)`,
+        {
+          reason: 'NON_WORKING_DAY',
+        },
+      );
     }
   }
 

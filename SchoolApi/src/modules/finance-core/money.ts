@@ -49,3 +49,7 @@ export function formatMinor(value: bigint | number, currency = 'PKR'): string {
   const minor = (abs % 100n).toString().padStart(2, '0');
   return `${sign}${currency} ${major}.${minor}`;
 }
+
+/** Largest amount a form accepts: Rs 9,999,999,999.99 (the web forms' limit). */
+export const MAX_AMOUNT_MINOR = 999_999_999_999;
+export const MAX_AMOUNT_MESSAGE = 'Amount can be at most Rs 9,999,999,999.99';

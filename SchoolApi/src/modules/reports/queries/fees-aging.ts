@@ -17,6 +17,7 @@ export const feesAging: ReportQuery = async ({ prisma, params, today }) => {
       admissionNo: label?.admissionNo ?? null,
       student: label?.name ?? null,
       className: label?.className ?? null,
+      notDue: r.notDue,
       d0_30: r.d0_30,
       d31_60: r.d31_60,
       d61_90: r.d61_90,

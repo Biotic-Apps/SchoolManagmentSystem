@@ -64,6 +64,15 @@ export function useStudentSubmission(homeworkId: string | null, studentId: strin
 
 // ─── Teacher mutations ────────────────────────────────────────
 
+/** Subjects the signed-in user may set homework for in this section. */
+export function useHomeworkSubjects(sectionId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["homework", "subjects", sectionId],
+    queryFn: async () => (await http.get<{ id: string; name: string }[]>("/homework/subjects", { sectionId })).data,
+    enabled: enabled && !!sectionId,
+  });
+}
+
 export function useCreateHomework() {
   return useApiMutation({
     mutationFn: async (input: CreateHomeworkInput) =>

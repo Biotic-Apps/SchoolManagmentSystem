@@ -72,7 +72,7 @@ export function useScheduleEditor(exam: Exam) {
         const items = conflictItems(error);
         if (!items || items.length === 0) return setFeedback({ rows: {}, general: [errorMessage(error)] });
         const clashes: Feedback = { rows: {}, general: [] };
-        for (const clash of scheduleClashes(items)) {
+        for (const clash of scheduleClashes(items, exam.id)) {
           const affected = rowsForClash(clash, rows);
           if (affected.length === 0) clashes.general.push(clash.message);
           for (const row of affected) clashes.rows[row.key] = [...(clashes.rows[row.key] ?? []), clash.message];

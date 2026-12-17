@@ -27,6 +27,15 @@ export function useQuestions(params: Query, enabled = true) {
   });
 }
 
+/** Subjects the signed-in user may add questions for (teachers: only subjects they teach). */
+export function useWritableQuestionSubjects(schoolId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["questions", "writable-subjects", schoolId],
+    queryFn: async () => (await http.get<{ id: string; name: string }[]>("/questions/subjects", { schoolId })).data,
+    enabled: enabled && !!schoolId,
+  });
+}
+
 export function useQuestion(id: string | null) {
   return useQuery({
     queryKey: questionKeys.detail(id ?? ""),

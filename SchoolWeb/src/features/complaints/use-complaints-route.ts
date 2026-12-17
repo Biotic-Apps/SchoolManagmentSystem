@@ -19,7 +19,8 @@ export function useComplaintsRoute() {
   // Staff work from "Assigned to me" (live QA: they landed on an empty "My complaints"); parents only file.
   const boxes: ComplaintBox[] = role === "PARENT" ? ["mine"] : ["assigned", "mine"];
   if (can("complaints.view") && BRANCH_WIDE_ROLES.has(role)) boxes.push("all");
-  const defaultBox = boxes[0];
+  // Branch managers oversee every complaint (live QA: escalated ones sat unseen in "All").
+  const defaultBox = boxes.includes("all") ? "all" : boxes[0];
 
   const router = useRouter();
   const pathname = usePathname();

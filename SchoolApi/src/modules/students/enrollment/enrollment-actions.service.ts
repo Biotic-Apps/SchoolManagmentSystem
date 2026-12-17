@@ -131,7 +131,8 @@ export class EnrollmentActionsService {
           data: {
             sectionId: target.id,
             rollNo: seat.rollNo,
-            reason: dto.reason,
+            // A correction keeps the row's own reason (e.g. "Admission"); the
+            // correction itself is in the audit log (live QA).
             updatedById: user.id,
           },
           include: ENROLLMENT_INCLUDE,
@@ -142,7 +143,7 @@ export class EnrollmentActionsService {
         data: {
           status: 'SECTION_CHANGED',
           endDate: effective,
-          reason: dto.reason,
+          // The old row keeps why it began; the new row carries the move's reason.
           updatedById: user.id,
         },
       });

@@ -15,6 +15,7 @@ import {
   IsOptionalDateOnly,
 } from '../../../core/common/validation/is-date-only';
 import { Trim } from '../../../core/common/validation/trim';
+import { MAX_AMOUNT_MESSAGE, MAX_AMOUNT_MINOR } from '../../finance-core/money';
 
 export class CreateIncomeDto {
   @IsUUID()
@@ -35,7 +36,7 @@ export class CreateIncomeDto {
 
   @IsInt()
   @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER, { message: 'amount is too large' })
+  @Max(MAX_AMOUNT_MINOR, { message: MAX_AMOUNT_MESSAGE })
   amountMinor!: number;
 
   @IsDateOnly()

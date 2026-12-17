@@ -5,7 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { focusRing } from "./styles";
-import { useBackToClose } from "./use-back-to-close";
+import { BackToClose } from "./use-back-to-close";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -25,7 +25,6 @@ export const DialogContent = forwardRef<
   ComponentRef<typeof DialogPrimitive.Content>,
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(function DialogContent({ className, children, ...props }, ref) {
-  useBackToClose();
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
@@ -41,6 +40,7 @@ export const DialogContent = forwardRef<
         )}
         {...props}
       >
+        <BackToClose />
         {children}
         <DialogPrimitive.Close
           className={cn("absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-input text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg sm:right-4 sm:top-4 sm:size-8", focusRing)}

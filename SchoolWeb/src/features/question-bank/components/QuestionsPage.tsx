@@ -51,7 +51,8 @@ export function QuestionsPage() {
           question={page.editingQuestion}
           schoolId={page.schoolId}
           classOptions={page.classOptions}
-          subjectOptions={page.subjectOptions}
+          // New questions: only subjects the user may add to (teachers: their own); editing keeps the subject.
+          subjectOptions={page.editingQuestion ? page.subjectOptions : page.writableSubjectOptions}
           onClose={page.closeForm}
         />
       )}

@@ -57,6 +57,20 @@ export class QuestionsService {
     return toQuestionDto(row);
   }
 
+  /** Subjects the caller may add questions for (a teacher: only those taught). */
+  async writableSubjects(
+    scope: Scope,
+    schoolId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    if (!canWriteSchoolBank(scope, schoolId)) return [];
+    const subjects = await this.prisma.subject.findMany({
+      where: { schoolId, status: 'ACTIVE' },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    return subjects.filter((s) => canWriteSubject(scope, s.id));
+  }
+
   async create(
     user: AuthUser,
     scope: Scope,

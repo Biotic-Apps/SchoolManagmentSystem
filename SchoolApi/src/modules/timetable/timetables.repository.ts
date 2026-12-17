@@ -55,7 +55,12 @@ export class TimetablesRepository {
   ): Promise<{ published: BusySlot[]; drafts: BusySlot[] }> {
     const rows = await db.timetableSlot.findMany({
       where: {
-        timetable: { sessionId, sectionId: { not: sectionId } },
+        // An archived section no longer books teachers or rooms (live QA).
+        timetable: {
+          sessionId,
+          sectionId: { not: sectionId },
+          section: { status: 'ACTIVE' },
+        },
         OR: [
           { published: true },
           { timetable: { status: { not: 'PUBLISHED' } } },

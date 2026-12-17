@@ -5,7 +5,7 @@ import { useBranchPicker } from "@/features/branches/use-branch-picker";
 import { useClassOptions } from "@/features/classes/api";
 import { useSubjects } from "@/features/classes/subjects-api";
 import { useCan } from "@/features/auth/use-can";
-import { useQuestions, useDeleteQuestion } from "./api";
+import { useQuestions, useDeleteQuestion, useWritableQuestionSubjects } from "./api";
 import type { Question } from "./types";
 
 export function useQuestionsPage() {
@@ -35,6 +35,8 @@ export function useQuestionsPage() {
   );
 
   const canAdd = can("questions.add");
+  const writableQuery = useWritableQuestionSubjects(schoolId, canAdd);
+  const writableSubjectOptions: Option[] = writableQuery.data ?? [];
   const canEdit = can("questions.edit");
   const canDelete = can("questions.delete");
   const deleteQuestion = useDeleteQuestion();
@@ -49,6 +51,7 @@ export function useQuestionsPage() {
     schoolId,
     classOptions: classOpts.options,
     subjectOptions,
+    writableSubjectOptions,
     subjectId,
     setSubjectId,
     classId,
